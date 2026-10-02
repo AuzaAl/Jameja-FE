@@ -6,9 +6,10 @@ import { z } from "zod";
  * Next.js inlines `process.env.NEXT_PUBLIC_*` at build time, so each variable
  * must be referenced statically (not via dynamic indexing).
  *
- * Validation runs once on module import. In development a failure throws with a
- * readable list of problems; in production we degrade gracefully so a missing
- * optional value cannot take the whole app down.
+ * Validation runs once on module import and THROWS on any problem, in every
+ * environment. A missing public variable cannot be recovered at runtime — the
+ * built artifact would be permanently broken — so failing fast at build time
+ * with a readable list is strictly better than a cryptic runtime crash.
  */
 
 const schema = z.object({
@@ -54,24 +55,32 @@ if (!parsed.success) {
   const issues = parsed.error.issues
     .map((issue) => `  - ${issue.path.join(".")}: ${issue.message}`)
     .join("\n");
-  const message = `Invalid environment variables:\n${issues}\n\nCopy .env.example to .env.local and fill in the values.`;
 
-  if (process.env.NODE_ENV === "development") {
-    throw new Error(message);
-  }
-  // Production: log and continue with the raw values so the app still boots.
-  console.error(message);
+  // `NEXT_PUBLIC_*` values are inlined at BUILD time, so a missing value cannot
+  // be recovered at runtime — the artifact would be permanently broken and fail
+  // later with a cryptic error (e.g. "Failed to collect page data").
+  // Fail loudly and immediately, in every environment, with an actionable list.
+  throw new Error(
+    `\n✖ Invalid or missing environment variables:\n${issues}\n\n` +
+      `Fix:\n` +
+      `  Local  : copy .env.example to .env.local and fill in the values.\n` +
+      `  CI/CD  : set these variables in the workflow or hosting dashboard.\n` +
+      `  Vercel : Project Settings → Environment Variables.\n`,
+  );
 }
 
-export const env: Env = parsed.success ? parsed.data : (raw as unknown as Env);
+export const env: Env = parsed.data;
+
+/** Trim a trailing slash so path concatenation never double-slashes. */
+const origin = env.NEXT_PUBLIC_API_URL.replace(/\/+$/, "");
 
 /** Absolute base URL for the Laravel API, e.g. http://localhost:8000/api */
-export const apiBaseUrl = `${env.NEXT_PUBLIC_API_URL.replace(/\/$/, "")}${env.NEXT_PUBLIC_API_PREFIX}`;
+export const apiBaseUrl = `${origin}${env.NEXT_PUBLIC_API_PREFIX}`;
 
 /** Absolute URL of the Sanctum CSRF-cookie endpoint. */
-export const csrfCookieUrl = `${env.NEXT_PUBLIC_API_URL.replace(/\/$/, "")}${env.NEXT_PUBLIC_SANCTUM_CSRF_PATH}`;
+export const csrfCookieUrl = `${origin}${env.NEXT_PUBLIC_SANCTUM_CSRF_PATH}`;
 
 /** Absolute URL of the broadcasting auth endpoint (private Echo channels). */
-export const broadcastAuthUrl = `${env.NEXT_PUBLIC_API_URL.replace(/\/$/, "")}${env.NEXT_PUBLIC_BROADCAST_AUTH_ENDPOINT}`;
+export const broadcastAuthUrl = `${origin}${env.NEXT_PUBLIC_BROADCAST_AUTH_ENDPOINT}`;
 
 export const isSentryEnabled = env.NEXT_PUBLIC_SENTRY_DSN.length > 0;
