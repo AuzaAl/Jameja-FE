@@ -16,7 +16,7 @@
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "api:types": "openapi-typescript ${OPENAPI_URL:-http://localhost:8000/docs/api.json} -o src/types/api.generated.ts",
+    "api:types": "node scripts/generate-api-types.mjs",
     "prepare": "husky"
   },
   "dependencies": {
