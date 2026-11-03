@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Image as ImageIcon } from "lucide-react";
 
-import { LoginForm } from "@/features/auth/login-form";
+import { LoginFormExample } from "@/features/auth/login-form-example";
 
 export const metadata: Metadata = {
   title: "Masuk Kasir",
@@ -69,7 +69,7 @@ export default function LoginPage() {
               </div>
             }
           >
-            <LoginForm />
+            <LoginFormExample />
           </Suspense>
         </div>
       </div>
