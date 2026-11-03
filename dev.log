@@ -1,0 +1,1223 @@
+
+> jameja-fe@0.1.0 dev D:\THE JOURNEY OF CODING\SABIRU\September\Jameja-FE
+> next dev
+
+▲ Next.js 16.3.8 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.1.8:3000
+- Environments: .env.local
+✓ Ready in 894ms
+✓ Running next.config.ts took 51ms
+
+○ Compiling / ...
+ GET / 200 in 12.5s (next.js: 11.2s, proxy.ts: 473ms, application-code: 778ms)
+ GET / 200 in 703ms (next.js: 397ms, proxy.ts: 69ms, application-code: 237ms)
+ GET / 200 in 257ms (next.js: 160ms, proxy.ts: 23ms, application-code: 74ms)
+ GET /auth/login?next=%2Fadmin 307 in 3.0s (proxy.ts: 5ms)
+ GET /auth/login?next=%2Fadmin 200 in 160ms (next.js: 13ms, proxy.ts: 11ms, application-code: 136ms)
+ GET / 200 in 142ms (next.js: 50ms, proxy.ts: 22ms, application-code: 70ms)
+ GET /auth/login?next=%2Fpos 307 in 85ms (proxy.ts: 5ms)
+ GET /auth/login?next=%2Fpos 200 in 58ms (next.js: 6ms, proxy.ts: 5ms, application-code: 47ms)
+ GET /login 404 in 3.5s (next.js: 3.0s, proxy.ts: 69ms, application-code: 427ms)
+ GET / 200 in 117ms (next.js: 19ms, proxy.ts: 12ms, application-code: 86ms)
+ GET /auth/login 200 in 249ms (next.js: 124ms, proxy.ts: 11ms, application-code: 114ms)
+ GET /auth/login 200 in 100ms (next.js: 8ms, proxy.ts: 12ms, application-code: 79ms)
+ GET /auth/login 200 in 78ms (next.js: 10ms, proxy.ts: 7ms, application-code: 61ms)
+ GET / 200 in 1511ms (next.js: 463ms, proxy.ts: 310ms, application-code: 738ms)
+ GET /auth/login 200 in 373ms (next.js: 67ms, proxy.ts: 52ms, application-code: 255ms)
+✓ Compiled in 3.3s
+ GET /auth/login 200 in 1494ms (next.js: 455ms, proxy.ts: 157ms, application-code: 883ms)
+✓ Compiled in 6.9s
+ GET /auth/login 200 in 1448ms (next.js: 538ms, proxy.ts: 305ms, application-code: 605ms)
+○ Compiling /auth/pin ...
+ GET /auth/pin 200 in 13.5s (next.js: 12.5s, proxy.ts: 245ms, application-code: 741ms)
+ GET /auth/pin 200 in 1237ms (next.js: 36ms, proxy.ts: 74ms, application-code: 1127ms)
+ GET /auth/pin 200 in 1576ms (next.js: 86ms, proxy.ts: 93ms, application-code: 1397ms)
+ GET /auth/pin 200 in 1359ms (next.js: 114ms, proxy.ts: 83ms, application-code: 1163ms)
+ GET /auth/pin 200 in 1355ms (next.js: 286ms, proxy.ts: 83ms, application-code: 987ms)
+ GET /auth/pin 200 in 1348ms (next.js: 420ms, proxy.ts: 81ms, application-code: 848ms)
+ GET /auth/pin 200 in 1351ms (next.js: 611ms, proxy.ts: 83ms, application-code: 656ms)
+ GET /auth/pin 200 in 1351ms (next.js: 729ms, proxy.ts: 85ms, application-code: 538ms)
+ GET /auth/pin 200 in 344ms (next.js: 69ms, proxy.ts: 32ms, application-code: 243ms)
+ GET /auth/pin 200 in 231ms (next.js: 49ms, proxy.ts: 23ms, application-code: 159ms)
+✓ Finished filesystem cache database compaction in 12.9s
+✓ Compiled in 4s
+ GET /auth/login 200 in 2.5s (next.js: 646ms, proxy.ts: 577ms, application-code: 1314ms)
+ GET /auth/login 200 in 2.1s (next.js: 267ms, proxy.ts: 166ms, application-code: 1657ms)
+ GET /auth/login 200 in 1028ms (next.js: 71ms, proxy.ts: 135ms, application-code: 822ms)
+✓ Compiled in 2.7s
+ GET /auth/login 200 in 917ms (next.js: 310ms, proxy.ts: 224ms, application-code: 382ms)
+ GET /auth/login 200 in 844ms (next.js: 103ms, proxy.ts: 23ms, application-code: 718ms)
+✓ Compiled in 2.9s
+ GET /auth/login 200 in 835ms (next.js: 377ms, proxy.ts: 113ms, application-code: 344ms)
+[browser] Image with src "/images/auth/bg-login.png" has "fill" but is missing "sizes" prop. Please add it to improve page performance. Read more: https://nextjs.org/docs/api-reference/next/image#sizes
+ GET /auth/login 200 in 2.8s (next.js: 536ms, proxy.ts: 353ms, application-code: 1946ms)
+[browser] Image with src "/images/auth/bg-login.png" has "fill" but is missing "sizes" prop. Please add it to improve page performance. Read more: https://nextjs.org/docs/api-reference/next/image#sizes
+ GET /auth/pin 200 in 1272ms (next.js: 936ms, proxy.ts: 66ms, application-code: 271ms)
+✓ Compiled in 4.3s
+ GET /auth/login 200 in 544ms (next.js: 233ms, proxy.ts: 126ms, application-code: 186ms)
+ GET /auth/login 200 in 1236ms (next.js: 375ms, proxy.ts: 108ms, application-code: 754ms)
+[browser] Image with src "/images/auth/bg-login.png" has "fill" but is missing "sizes" prop. Please add it to improve page performance. Read more: https://nextjs.org/docs/api-reference/next/image#sizes
+ GET /auth/pin 200 in 265ms (next.js: 162ms, proxy.ts: 10ms, application-code: 93ms)
+ GET /auth/pin 200 in 451ms (next.js: 131ms, proxy.ts: 54ms, application-code: 266ms)
+ GET /auth/pin 200 in 103ms (next.js: 18ms, proxy.ts: 13ms, application-code: 71ms)
+✓ Compiled in 1697ms
+ GET /auth/login 200 in 444ms (next.js: 322ms, proxy.ts: 15ms, application-code: 107ms)
+ GET /auth/login 200 in 1173ms (next.js: 382ms, proxy.ts: 142ms, application-code: 649ms)
+ GET /auth/pin 200 in 176ms (next.js: 125ms, proxy.ts: 10ms, application-code: 41ms)
+ GET /auth/pin 200 in 670ms (next.js: 93ms, proxy.ts: 105ms, application-code: 473ms)
+ GET /auth/pin 200 in 97ms (next.js: 8ms, proxy.ts: 8ms, application-code: 81ms)
+ GET /auth/pin 200 in 322ms (next.js: 56ms, proxy.ts: 71ms, application-code: 195ms)
+ GET /auth/login 200 in 243ms (next.js: 44ms, proxy.ts: 45ms, application-code: 155ms)
+ GET /auth/pin 200 in 63ms (next.js: 12ms, proxy.ts: 8ms, application-code: 43ms)
+ GET /auth/pin 200 in 151ms (next.js: 11ms, proxy.ts: 8ms, application-code: 132ms)
+ GET /auth/pin 200 in 1736ms (next.js: 797ms, proxy.ts: 368ms, application-code: 570ms)
+ GET /auth/pin 200 in 282ms (next.js: 15ms, proxy.ts: 13ms, application-code: 254ms)
+ GET /auth/pin 200 in 145ms (next.js: 19ms, proxy.ts: 22ms, application-code: 105ms)
+ GET / 200 in 1200ms (next.js: 178ms, proxy.ts: 32ms, application-code: 989ms)
+ GET /auth/login 200 in 92ms (next.js: 56ms, proxy.ts: 5ms, application-code: 31ms)
+ GET /auth/login 200 in 71ms (next.js: 8ms, proxy.ts: 10ms, application-code: 53ms)
+⨯ ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  [90m2 |[0m [36mimport[0m [36mtype[0m { [33mMetadata[0m } [36mfrom[0m [32m"next"[0m;
+  [90m3 |[0m [36mimport[0m [33mImage[0m [36mfrom[0m [32m"next/image"[0m;
+[31m[1m>[0m [90m4 |[0m [36mimport[0m { [33mImage[0m [36mas[0m [33mImageIcon[0m } [36mfrom[0m [32m"lucide-react"[0m;
+  [90m  |[0m                                                  [31m[1m^[0m
+[31m[1m>[0m [90m5 |[0m
+  [90m  |[0m [31m[1m^[0m
+[31m[1m>[0m [90m6 |[0m [36mimport[0m { [33mLoginForm[0m } [36mfrom[0m [32m"@/features/auth/login-form"[0m;
+  [90m  |[0m [31m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m7 |[0m
+  [90m8 |[0m [36mexport[0m [36mconst[0m metadata: [33mMetadata[0m = {
+  [90m9 |[0m   title: [32m"Masuk Kasir"[0m,
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+⨯ ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  [90m2 |[0m [36mimport[0m [36mtype[0m { [33mMetadata[0m } [36mfrom[0m [32m"next"[0m;
+  [90m3 |[0m [36mimport[0m [33mImage[0m [36mfrom[0m [32m"next/image"[0m;
+[31m[1m>[0m [90m4 |[0m [36mimport[0m { [33mImage[0m [36mas[0m [33mImageIcon[0m } [36mfrom[0m [32m"lucide-react"[0m;
+  [90m  |[0m                                                  [31m[1m^[0m
+[31m[1m>[0m [90m5 |[0m
+  [90m  |[0m [31m[1m^[0m
+[31m[1m>[0m [90m6 |[0m [36mimport[0m { [33mLoginForm[0m } [36mfrom[0m [32m"@/features/auth/login-form"[0m;
+  [90m  |[0m [31m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m7 |[0m
+  [90m8 |[0m [36mexport[0m [36mconst[0m metadata: [33mMetadata[0m = {
+  [90m9 |[0m   title: [32m"Masuk Kasir"[0m,
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+⨯ ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  [90m2 |[0m [36mimport[0m [36mtype[0m { [33mMetadata[0m } [36mfrom[0m [32m"next"[0m;
+  [90m3 |[0m [36mimport[0m [33mImage[0m [36mfrom[0m [32m"next/image"[0m;
+[31m[1m>[0m [90m4 |[0m [36mimport[0m { [33mImage[0m [36mas[0m [33mImageIcon[0m } [36mfrom[0m [32m"lucide-react"[0m;
+  [90m  |[0m                                                  [31m[1m^[0m
+[31m[1m>[0m [90m5 |[0m
+  [90m  |[0m [31m[1m^[0m
+[31m[1m>[0m [90m6 |[0m [36mimport[0m { [33mLoginForm[0m } [36mfrom[0m [32m"@/features/auth/login-form"[0m;
+  [90m  |[0m [31m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m7 |[0m
+  [90m8 |[0m [36mexport[0m [36mconst[0m metadata: [33mMetadata[0m = {
+  [90m9 |[0m   title: [32m"Masuk Kasir"[0m,
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+⨯ ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  [90m2 |[0m [36mimport[0m [36mtype[0m { [33mMetadata[0m } [36mfrom[0m [32m"next"[0m;
+  [90m3 |[0m [36mimport[0m [33mImage[0m [36mfrom[0m [32m"next/image"[0m;
+[31m[1m>[0m [90m4 |[0m [36mimport[0m { [33mImage[0m [36mas[0m [33mImageIcon[0m } [36mfrom[0m [32m"lucide-react"[0m;
+  [90m  |[0m                                                  [31m[1m^[0m
+[31m[1m>[0m [90m5 |[0m
+  [90m  |[0m [31m[1m^[0m
+[31m[1m>[0m [90m6 |[0m [36mimport[0m { [33mLoginForm[0m } [36mfrom[0m [32m"@/features/auth/login-form"[0m;
+  [90m  |[0m [31m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m7 |[0m
+  [90m8 |[0m [36mexport[0m [36mconst[0m metadata: [33mMetadata[0m = {
+  [90m9 |[0m   title: [32m"Masuk Kasir"[0m,
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+⨯ ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  [90m2 |[0m [36mimport[0m [36mtype[0m { [33mMetadata[0m } [36mfrom[0m [32m"next"[0m;
+  [90m3 |[0m [36mimport[0m [33mImage[0m [36mfrom[0m [32m"next/image"[0m;
+[31m[1m>[0m [90m4 |[0m [36mimport[0m { [33mImage[0m [36mas[0m [33mImageIcon[0m } [36mfrom[0m [32m"lucide-react"[0m;
+  [90m  |[0m                                                  [31m[1m^[0m
+[31m[1m>[0m [90m5 |[0m
+  [90m  |[0m [31m[1m^[0m
+[31m[1m>[0m [90m6 |[0m [36mimport[0m { [33mLoginForm[0m } [36mfrom[0m [32m"@/features/auth/login-form"[0m;
+  [90m  |[0m [31m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m7 |[0m
+  [90m8 |[0m [36mexport[0m [36mconst[0m metadata: [33mMetadata[0m = {
+  [90m9 |[0m   title: [32m"Masuk Kasir"[0m,
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+⨯ ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  [90m2 |[0m [36mimport[0m [36mtype[0m { [33mMetadata[0m } [36mfrom[0m [32m"next"[0m;
+  [90m3 |[0m [36mimport[0m [33mImage[0m [36mfrom[0m [32m"next/image"[0m;
+[31m[1m>[0m [90m4 |[0m [36mimport[0m { [33mImage[0m [36mas[0m [33mImageIcon[0m } [36mfrom[0m [32m"lucide-react"[0m;
+  [90m  |[0m                                                  [31m[1m^[0m
+[31m[1m>[0m [90m5 |[0m
+  [90m  |[0m [31m[1m^[0m
+[31m[1m>[0m [90m6 |[0m [36mimport[0m { [33mLoginForm[0m } [36mfrom[0m [32m"@/features/auth/login-form"[0m;
+  [90m  |[0m [31m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m7 |[0m
+  [90m8 |[0m [36mexport[0m [36mconst[0m metadata: [33mMetadata[0m = {
+  [90m9 |[0m   title: [32m"Masuk Kasir"[0m,
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+✓ Compiled in 1348ms
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+⨯ ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  [90m2 |[0m [36mimport[0m [36mtype[0m { [33mMetadata[0m } [36mfrom[0m [32m"next"[0m;
+  [90m3 |[0m [36mimport[0m [33mImage[0m [36mfrom[0m [32m"next/image"[0m;
+[31m[1m>[0m [90m4 |[0m [36mimport[0m { [33mImage[0m [36mas[0m [33mImageIcon[0m } [36mfrom[0m [32m"lucide-react"[0m;
+  [90m  |[0m                                                  [31m[1m^[0m
+[31m[1m>[0m [90m5 |[0m
+  [90m  |[0m [31m[1m^[0m
+[31m[1m>[0m [90m6 |[0m [36mimport[0m { [33mLoginForm[0m } [36mfrom[0m [32m"@/features/auth/login-form"[0m;
+  [90m  |[0m [31m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m7 |[0m
+  [90m8 |[0m [36mexport[0m [36mconst[0m metadata: [33mMetadata[0m = {
+  [90m9 |[0m   title: [32m"Masuk Kasir"[0m,
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+○ Compiling /_error ...
+ GET /auth/login 500 in 5.5s (next.js: 5.1s, proxy.ts: 16ms, application-code: 347ms)
+✓ Compiled in 10ms
+ GET /auth/pin 200 in 241ms (next.js: 44ms, proxy.ts: 27ms, application-code: 171ms)
+[browser] Uncaught Error: ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+    at <unknown> (Error: ./src/app/(auth)/auth/login/page.tsx:4:50)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (Error: (./src/app/(auth)/auth/login/page.tsx:4:50)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+⨯ ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  [90m2 |[0m [36mimport[0m [36mtype[0m { [33mMetadata[0m } [36mfrom[0m [32m"next"[0m;
+  [90m3 |[0m [36mimport[0m [33mImage[0m [36mfrom[0m [32m"next/image"[0m;
+[31m[1m>[0m [90m4 |[0m [36mimport[0m { [33mImage[0m [36mas[0m [33mImageIcon[0m } [36mfrom[0m [32m"lucide-react"[0m;
+  [90m  |[0m                                                  [31m[1m^[0m
+[31m[1m>[0m [90m5 |[0m
+  [90m  |[0m [31m[1m^[0m
+[31m[1m>[0m [90m6 |[0m [36mimport[0m { [33mLoginForm[0m } [36mfrom[0m [32m"@/features/auth/login-form"[0m;
+  [90m  |[0m [31m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m7 |[0m
+  [90m8 |[0m [36mexport[0m [36mconst[0m metadata: [33mMetadata[0m = {
+  [90m9 |[0m   title: [32m"Masuk Kasir"[0m,
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+⨯ ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  [90m2 |[0m [36mimport[0m [36mtype[0m { [33mMetadata[0m } [36mfrom[0m [32m"next"[0m;
+  [90m3 |[0m [36mimport[0m [33mImage[0m [36mfrom[0m [32m"next/image"[0m;
+[31m[1m>[0m [90m4 |[0m [36mimport[0m { [33mImage[0m [36mas[0m [33mImageIcon[0m } [36mfrom[0m [32m"lucide-react"[0m;
+  [90m  |[0m                                                  [31m[1m^[0m
+[31m[1m>[0m [90m5 |[0m
+  [90m  |[0m [31m[1m^[0m
+[31m[1m>[0m [90m6 |[0m [36mimport[0m { [33mLoginForm[0m } [36mfrom[0m [32m"@/features/auth/login-form"[0m;
+  [90m  |[0m [31m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m7 |[0m
+  [90m8 |[0m [36mexport[0m [36mconst[0m metadata: [33mMetadata[0m = {
+  [90m9 |[0m   title: [32m"Masuk Kasir"[0m,
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+⨯ ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  [90m2 |[0m [36mimport[0m [36mtype[0m { [33mMetadata[0m } [36mfrom[0m [32m"next"[0m;
+  [90m3 |[0m [36mimport[0m [33mImage[0m [36mfrom[0m [32m"next/image"[0m;
+[31m[1m>[0m [90m4 |[0m [36mimport[0m { [33mImage[0m [36mas[0m [33mImageIcon[0m } [36mfrom[0m [32m"lucide-react"[0m;
+  [90m  |[0m                                                  [31m[1m^[0m
+[31m[1m>[0m [90m5 |[0m
+  [90m  |[0m [31m[1m^[0m
+[31m[1m>[0m [90m6 |[0m [36mimport[0m { [33mLoginForm[0m } [36mfrom[0m [32m"@/features/auth/login-form"[0m;
+  [90m  |[0m [31m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m7 |[0m
+  [90m8 |[0m [36mexport[0m [36mconst[0m metadata: [33mMetadata[0m = {
+  [90m9 |[0m   title: [32m"Masuk Kasir"[0m,
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+ GET /auth/login 500 in 612ms (next.js: 419ms, proxy.ts: 76ms, application-code: 118ms)
+[browser] Uncaught Error: ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+    at <unknown> (Error: ./src/app/(auth)/auth/login/page.tsx:4:50)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (Error: (./src/app/(auth)/auth/login/page.tsx:4:50)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+ GET /auth/pin 500 in 266ms (next.js: 170ms, proxy.ts: 40ms, application-code: 56ms)
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] Uncaught Error: ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+    at <unknown> (Error: ./src/app/(auth)/auth/login/page.tsx:4:50)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (Error: (./src/app/(auth)/auth/login/page.tsx:4:50)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+ GET /auth/pin 500 in 175ms (next.js: 48ms, proxy.ts: 39ms, application-code: 87ms)
+[browser] Uncaught Error: ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+    at <unknown> (Error: ./src/app/(auth)/auth/login/page.tsx:4:50)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (Error: (./src/app/(auth)/auth/login/page.tsx:4:50)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+ GET /auth/pin 500 in 54ms (next.js: 18ms, proxy.ts: 10ms, application-code: 26ms)
+[browser] Uncaught Error: ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+    at <unknown> (Error: ./src/app/(auth)/auth/login/page.tsx:4:50)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (Error: (./src/app/(auth)/auth/login/page.tsx:4:50)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+ GET /auth/pin 500 in 35ms (next.js: 13ms, proxy.ts: 6ms, application-code: 16ms)
+[browser] Uncaught Error: ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+    at <unknown> (Error: ./src/app/(auth)/auth/login/page.tsx:4:50)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (Error: (./src/app/(auth)/auth/login/page.tsx:4:50)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+ GET /auth/pin 500 in 40ms (next.js: 16ms, proxy.ts: 9ms, application-code: 16ms)
+[browser] Uncaught Error: ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+    at <unknown> (Error: ./src/app/(auth)/auth/login/page.tsx:4:50)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at <unknown> (Error: (./src/app/(auth)/auth/login/page.tsx:4:50)
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
+[browser] ./src/app/(auth)/auth/login/page.tsx:4:50
+Error: Module not found: Can't resolve '@/features/auth/login-form'
+  2 | import type { Metadata } from "next";
+  3 | import Image from "next/image";
+> 4 | import { Image as ImageIcon } from "lucide-react";
+    |                                                  ^
+> 5 |
+    | ^
+> 6 | import { LoginForm } from "@/features/auth/login-form";
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  7 |
+  8 | export const metadata: Metadata = {
+  9 |   title: "Masuk Kasir",
+
+Import map: aliased to relative './src/features/auth/login-form' inside of [project]/
+
+https://nextjs.org/docs/messages/module-not-found 
