@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Image from "next/image";
 import { Image as ImageIcon } from "lucide-react";
 
 import { LoginFormExample } from "@/features/auth/login-form-example";
@@ -40,13 +41,14 @@ export default function LoginPage() {
         <div className="mx-auto flex w-full max-w-[388px] flex-1 flex-col justify-center">
           {/* Logo Table / JaMeja */}
           <div className="mb-5 flex justify-center">
-            <div
-              aria-label="JaMeja Logo"
-              className="flex size-[52px] items-center justify-center rounded-2xl bg-zinc-900 text-lg font-bold tracking-tight text-white dark:bg-zinc-100 dark:text-zinc-900"
-              role="img"
-            >
-              JM
-            </div>
+            <Image
+              src="/images/auth/logo.svg"
+              alt="JaMeja Logo"
+              width={52}
+              height={52}
+              priority
+              className="size-[52px]"
+            />
           </div>
 
           {/* Title & Subtitle */}
