@@ -11,8 +11,8 @@ import type { ReactNode } from "react";
  */
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-muted/40 p-4">
-      <div className="w-full max-w-sm">{children}</div>
+    <div className="flex min-h-dvh items-center justify-center bg-muted/40 p-4 lg:items-stretch lg:justify-start lg:p-0">
+      <div className="w-full max-w-sm lg:max-w-none">{children}</div>
     </div>
   );
 }
