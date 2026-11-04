@@ -48,10 +48,17 @@ const mainEntries: {
     group: "(admin)",
   },
   {
+    href: "/supervisor",
+    icon: ShieldAlert,
+    title: "Supervisor",
+    description: "Dashboard operasional, pantau meja, antrean, dan otorisasi.",
+    group: "(staff)",
+  },
+  {
     href: "/auth/login",
     icon: QrCode,
     title: "Login Staff",
-    description: "Masuk untuk kasir, waiter, dapur, dan admin.",
+    description: "Masuk untuk kasir, waiter, dapur, supervisor, dan admin.",
     group: "(auth)",
   },
 ];
@@ -67,15 +74,15 @@ const authPages: {
     href: "/auth/login",
     icon: QrCode,
     num: "Auth / 1",
-    title: "Masuk Kasir",
-    description: "Login staf kasir dengan ID Kasir / Email dan Kata Sandi.",
+    title: "Masuk POS",
+    description: "Login staf operasional dengan ID Staff / Email dan Kata Sandi.",
   },
   {
     href: "/auth/pin",
     icon: KeyRound,
     num: "Auth / 2",
-    title: "Login PIN",
-    description: "Akses cepat sesi kasir menggunakan 6-digit PIN numpad.",
+    title: "Masuk POS (PIN)",
+    description: "Akses cepat sesi operasional menggunakan 6-digit PIN numpad.",
   },
   {
     href: "/auth/outlet",

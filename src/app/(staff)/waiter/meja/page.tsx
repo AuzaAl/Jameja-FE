@@ -1,13 +1,5 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+import { redirect } from "next/navigation";
 
-export default function Page() {
-  return (
-    <PagePlaceholder
-      title="Table View waiter"
-      route="/waiter/meja"
-      description="Scaffold page. Build the real UI from the design tasks (03.x)."
-      device="Tablet"
-      tags={[]}
-    />
-  );
+export default function WaiterMejaPage() {
+  redirect("/pos");
 }

@@ -50,6 +50,9 @@ export function PagePlaceholder({
         <Button asChild size="sm" variant="outline">
           <Link href="/">Kembali ke beranda</Link>
         </Button>
+        <Button asChild size="sm" variant="secondary" className="text-rose-600 hover:text-rose-700">
+          <Link href="/auth/logout">Keluar (Logout)</Link>
+        </Button>
       </CardContent>
     </Card>
   );
