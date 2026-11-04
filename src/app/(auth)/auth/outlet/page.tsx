@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Check, MapPin } from "lucide-react";
-import { setSessionMarker } from "@/lib/auth-cookie";
+import { setSessionMarker, getSessionRole } from "@/lib/auth-cookie";
+import { resolvePostLoginRoute } from "@/features/auth/routing";
+import { ROLE_LABEL, type Role } from "@/lib/constants";
 import { cn } from "cn";
 
 interface Outlet {
@@ -36,17 +38,134 @@ const OUTLETS: Outlet[] = [
   },
 ];
 
-export default function PilihOutletPage() {
+function OutletSelector() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [selectedOutlet, setSelectedOutlet] = useState<string>("sudirman");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const roleParam = searchParams.get("role") as Role | null;
+  const currentRole: Role = roleParam || getSessionRole() || "kasir";
+
   function handleSelect() {
     setIsSubmitting(true);
-    setSessionMarker();
-    router.push("/auth/buka-shift");
+    setSessionMarker(currentRole);
+    // hasSelectedOutlet = true
+    const destination = resolvePostLoginRoute(currentRole, true);
+    router.push(destination);
   }
 
+  function getButtonLabel() {
+    if (isSubmitting) return "Memproses...";
+    switch (currentRole) {
+      case "kasir":
+        return "Lanjut ke Buka Shift";
+      case "waiter":
+        return "Masuk ke Operasional Meja";
+      case "supervisor":
+        return "Masuk ke Dashboard Supervisor";
+      case "kitchen":
+      case "bar":
+        return "Masuk ke KDS Dapur";
+      case "admin":
+      case "owner":
+        return "Masuk ke Dashboard Admin";
+      default:
+        return "Masuk ke Sistem";
+    }
+  }
+
+  return (
+    <div className="mx-auto flex w-full max-w-[388px] flex-1 flex-col justify-center">
+      {/* Logo */}
+      <div className="mb-5 flex justify-center">
+        <Image
+          src="/images/auth/JamejaLogo.png"
+          alt="JaMeja Logo"
+          width={52}
+          height={52}
+          priority
+          className="size-[52px]"
+        />
+      </div>
+
+      {/* Title */}
+      <div className="mb-6 text-center">
+        <div className="inline-block rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-medium text-zinc-700">
+          Role: {ROLE_LABEL[currentRole] || "Staf"}
+        </div>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#09090B]">
+          Pilih Outlet Aktif
+        </h1>
+        <p className="mt-1 text-[13px] font-normal text-[#71717A]">
+          Tentukan lokasi cabang untuk sesi kerja Anda hari ini.
+        </p>
+      </div>
+
+      {/* Outlet List */}
+      <div className="flex flex-col gap-2.5">
+        {OUTLETS.map((outlet) => {
+          const isSelected = selectedOutlet === outlet.id;
+          return (
+            <button
+              key={outlet.id}
+              type="button"
+              onClick={() => setSelectedOutlet(outlet.id)}
+              className={cn(
+                "flex w-full items-center justify-between rounded-xl border p-3.5 text-left transition-all",
+                isSelected
+                  ? "border-[#92BAEF] bg-[#F0F6FE] shadow-sm"
+                  : "border-[#E4E4E7] bg-white hover:border-zinc-300 hover:bg-zinc-50/60",
+              )}
+            >
+              <div className="flex items-start gap-3">
+                <div
+                  className={cn(
+                    "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg",
+                    isSelected ? "bg-[#09090B] text-white" : "bg-zinc-100 text-zinc-500",
+                  )}
+                >
+                  <MapPin className="size-4" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-[#09090B]">{outlet.name}</p>
+                  <p className="mt-0.5 text-xs text-[#71717A]">{outlet.address}</p>
+                </div>
+              </div>
+              {isSelected && (
+                <div className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#09090B] text-white">
+                  <Check className="size-3 stroke-[2.5]" />
+                </div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Actions */}
+      <div className="mt-6 flex flex-col gap-2.5">
+        <button
+          type="button"
+          onClick={handleSelect}
+          disabled={isSubmitting || !selectedOutlet}
+          className="h-10 w-full rounded-lg bg-[#09090B] text-sm font-semibold text-white transition-colors hover:bg-[#09090B]/90 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {getButtonLabel()}
+        </button>
+        <p className="text-center text-sm">
+          <Link
+            href="/auth/logout"
+            className="text-xs text-[#71717A] underline-offset-2 hover:text-[#09090B] hover:underline"
+          >
+            Ganti Akun / Keluar
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export default function PilihOutletPage() {
   return (
     <div className="grid min-h-dvh w-full bg-zinc-900 lg:grid-cols-[1.15fr_1fr]">
       {/* ── Sisi Kiri: Background Image ───────────────────────────── */}
@@ -77,89 +196,9 @@ export default function PilihOutletPage() {
           <div className="absolute inset-0 bg-black/50" />
         </div>
 
-        <div className="mx-auto flex w-full max-w-[388px] flex-1 flex-col justify-center">
-          {/* Logo */}
-          <div className="mb-5 flex justify-center">
-            <Image
-              src="/images/auth/JamejaLogo.png"
-              alt="JaMeja Logo"
-              width={52}
-              height={52}
-              priority
-              className="size-[52px]"
-            />
-          </div>
-
-          {/* Title */}
-          <div className="mb-6 text-center">
-            <h1 className="text-2xl font-bold tracking-tight text-[#09090B]">
-              Pilih Outlet Transaksi
-            </h1>
-            <p className="mt-1 text-[13px] font-normal text-[#71717A]">
-              Tentukan lokasi outlet aktif untuk operasional kasir terminal ini.
-            </p>
-          </div>
-
-          {/* Outlet List */}
-          <div className="flex flex-col gap-2.5">
-            {OUTLETS.map((outlet) => {
-              const isSelected = selectedOutlet === outlet.id;
-              return (
-                <button
-                  key={outlet.id}
-                  type="button"
-                  onClick={() => setSelectedOutlet(outlet.id)}
-                  className={cn(
-                    "flex w-full items-center justify-between rounded-xl border p-3.5 text-left transition-all",
-                    isSelected
-                      ? "border-[#92BAEF] bg-[#F0F6FE] shadow-sm"
-                      : "border-[#E4E4E7] bg-white hover:border-zinc-300 hover:bg-zinc-50/60",
-                  )}
-                >
-                  <div className="flex items-start gap-3">
-                    <div
-                      className={cn(
-                        "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg",
-                        isSelected ? "bg-[#09090B] text-white" : "bg-zinc-100 text-zinc-500",
-                      )}
-                    >
-                      <MapPin className="size-4" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold text-[#09090B]">{outlet.name}</p>
-                      <p className="mt-0.5 text-xs text-[#71717A]">{outlet.address}</p>
-                    </div>
-                  </div>
-                  {isSelected && (
-                    <div className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#09090B] text-white">
-                      <Check className="size-3 stroke-[2.5]" />
-                    </div>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Actions */}
-          <div className="mt-6 flex flex-col gap-2.5">
-            <button
-              type="button"
-              onClick={handleSelect}
-              disabled={isSubmitting || !selectedOutlet}
-              className="h-10 w-full rounded-lg bg-[#09090B] text-sm font-semibold text-white transition-colors hover:bg-[#09090B]/90 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isSubmitting ? "Memproses..." : "Masuk ke Terminal POS"}
-            </button>
-            <p className="text-center text-sm">
-              <Link
-                href="/auth/login"
-                className="text-xs text-[#71717A] underline-offset-2 hover:text-[#09090B] hover:underline"
-              >
-                Ganti Akun / Keluar
-              </Link>
-            </p>
-          </div>
-        </div>
+        <Suspense fallback={<div className="flex h-64 items-center justify-center text-xs text-muted-foreground">Memuat outlet...</div>}>
+          <OutletSelector />
+        </Suspense>
 
         {/* Footer */}
         <div className="mt-8 flex items-center justify-between text-xs text-[#71717A]">

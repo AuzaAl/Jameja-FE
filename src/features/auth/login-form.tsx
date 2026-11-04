@@ -11,12 +11,13 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { setSessionMarker } from "@/lib/auth-cookie";
+import { detectRoleFromIdentifier, detectRoleFromPin, resolvePostLoginRoute } from "@/features/auth/routing";
 import { cn } from "cn";
 
 /* ─────────────────────────── Schemas ─────────────────────────── */
 
 const emailSchema = z.object({
-  identifier: z.string().min(1, { message: "ID Kasir atau Email wajib diisi." }),
+  identifier: z.string().min(1, { message: "ID Staff atau Email wajib diisi." }),
   password: z.string().min(1, { message: "Kata sandi wajib diisi." }),
 });
 
@@ -52,7 +53,7 @@ function SegmentedTab({ active, onChange }: { active: TabType; onChange: (v: Tab
           active === "email" ? "text-[#09090B]" : "text-[#71717A] hover:text-[#09090B]",
         )}
       >
-        ID Kasir / Email
+        ID Staff / Email
       </button>
       <button
         type="button"
@@ -72,6 +73,14 @@ function SegmentedTab({ active, onChange }: { active: TabType; onChange: (v: Tab
 
 /* ─────────────────────────── Email Form ─────────────────────── */
 
+const DEMO_ROLES = [
+  { label: "Kasir", id: "KSR-01" },
+  { label: "Waiter", id: "WTR-01" },
+  { label: "Supervisor", id: "SPV-01" },
+  { label: "Dapur", id: "KTC-01" },
+  { label: "Admin", id: "ADM-01" },
+] as const;
+
 function EmailForm() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
@@ -81,29 +90,31 @@ function EmailForm() {
     defaultValues: { identifier: "", password: "" },
   });
 
-  const { register, handleSubmit, formState } = form;
+  const { register, handleSubmit, formState, setValue } = form;
   const { errors, isSubmitting } = formState;
 
-  async function onSubmit(_values: EmailValues) {
-    setSessionMarker();
-    router.push("/auth/outlet");
+  async function onSubmit(values: EmailValues) {
+    const role = detectRoleFromIdentifier(values.identifier);
+    setSessionMarker(role);
+    const destination = resolvePostLoginRoute(role);
+    router.push(destination);
   }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
-      {/* ID Kasir / Email */}
+      {/* ID Staff / Email */}
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between">
           <label htmlFor="login-identifier" className="text-sm font-medium text-[#09090B]">
-            ID Kasir atau Email Staff
+            ID Staff atau Email
           </label>
-          <span className="text-xs text-[#71717A]">Kasir Utama</span>
+          <span className="text-xs text-[#71717A]">Multi-Role POS</span>
         </div>
         <Input
           id="login-identifier"
           type="text"
           autoComplete="username"
-          placeholder="KSR-01"
+          placeholder="STF-01 atau nama@jameja.id"
           aria-invalid={!!errors.identifier}
           className={cn(
             "h-10 rounded-lg border border-[#E4E4E7] bg-white px-3 text-sm text-[#09090B] placeholder:text-[#A1A1AA]",
@@ -112,6 +123,24 @@ function EmailForm() {
           {...register("identifier")}
         />
         {errors.identifier && <p className="text-xs text-red-500">{errors.identifier.message}</p>}
+
+        {/* Quick test role helper */}
+        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[#71717A]">
+          <span>Cepat pilih role:</span>
+          {DEMO_ROLES.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => {
+                setValue("identifier", r.id, { shouldValidate: true });
+                setValue("password", "password123", { shouldValidate: true });
+              }}
+              className="rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[11px] text-zinc-700 transition hover:bg-zinc-100"
+            >
+              {r.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Kata Sandi */}
@@ -157,7 +186,7 @@ function EmailForm() {
         disabled={isSubmitting}
         className="mt-2 h-10 w-full rounded-lg bg-[#09090B] text-sm font-semibold text-white hover:bg-[#09090B]/90 disabled:opacity-50"
       >
-        {isSubmitting ? "Memproses..." : "Buka Sesi Kasir"}
+        {isSubmitting ? "Memproses..." : "Masuk POS"}
       </Button>
 
       {/* Switch to PIN */}
@@ -220,6 +249,7 @@ function PinDots({ value }: { value: string }) {
 }
 
 function PinForm() {
+  const router = useRouter();
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -250,8 +280,10 @@ function PinForm() {
     }
     setIsSubmitting(true);
     try {
-      // TODO: integrate with authService.loginWithPin
-      console.log("PIN submitted:", pin);
+      const role = detectRoleFromPin(pin);
+      setSessionMarker(role);
+      const destination = resolvePostLoginRoute(role);
+      router.push(destination);
     } catch {
       setError("PIN salah. Silakan coba lagi.");
       setPin("");
@@ -298,7 +330,7 @@ function PinForm() {
         disabled={isSubmitting || pin.length < 4}
         className="h-10 w-full rounded-lg bg-[#09090B] text-sm font-semibold text-white transition-colors hover:bg-[#09090B]/90 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {isSubmitting ? "Memproses..." : "Buka Sesi Kasir"}
+        {isSubmitting ? "Memproses..." : "Masuk POS"}
       </button>
 
       {/* Switch link */}

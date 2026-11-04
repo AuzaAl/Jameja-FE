@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Delete } from "lucide-react";
 import { setSessionMarker } from "@/lib/auth-cookie";
+import { detectRoleFromPin, resolvePostLoginRoute } from "@/features/auth/routing";
 import { cn } from "cn";
 
 /* ─────────────────────────── Segmented Tab ──────────────────── */
@@ -36,7 +37,7 @@ function SegmentedTab({ active, onChange }: { active: TabType; onChange: (v: Tab
           active === "email" ? "text-[#09090B]" : "text-[#71717A] hover:text-[#09090B]",
         )}
       >
-        ID Kasir / Email
+        ID Staff / Email
       </Link>
       <button
         type="button"
@@ -144,8 +145,10 @@ export default function PinPage() {
     }
     setIsSubmitting(true);
     try {
-      setSessionMarker();
-      router.push("/auth/outlet");
+      const role = detectRoleFromPin(pin);
+      setSessionMarker(role);
+      const destination = resolvePostLoginRoute(role);
+      router.push(destination);
     } catch {
       setError("PIN salah. Silakan coba lagi.");
       setPin("");
@@ -201,9 +204,9 @@ export default function PinPage() {
 
           {/* Title */}
           <div className="text-center">
-            <h1 className="text-2xl font-bold tracking-tight text-[#09090B]">Login PIN Kasir</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-[#09090B]">Masuk POS</h1>
             <p className="mt-1 text-[13px] font-normal text-[#71717A]">
-              Masukkan 6-digit PIN untuk membuka sesi kasir.
+              Masukkan PIN untuk membuka sesi operasional.
             </p>
           </div>
 
@@ -247,7 +250,7 @@ export default function PinPage() {
             disabled={isSubmitting || pin.length < 4}
             className="h-10 w-full rounded-lg bg-[#09090B] text-sm font-semibold text-white transition-colors hover:bg-[#09090B]/90 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isSubmitting ? "Memproses..." : "Buka Sesi Kasir"}
+            {isSubmitting ? "Memproses..." : "Masuk POS"}
           </button>
 
           {/* Switch link */}

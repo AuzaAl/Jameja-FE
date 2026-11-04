@@ -161,7 +161,7 @@ export default function BukaShiftPage() {
               </button>
               <p className="text-center text-sm">
                 <Link
-                  href="/auth/login"
+                  href="/auth/logout"
                   className="text-xs text-[#71717A] underline-offset-2 hover:text-[#09090B] hover:underline"
                 >
                   Keluar &amp; Ganti Akun

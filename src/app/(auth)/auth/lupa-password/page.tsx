@@ -65,10 +65,10 @@ export default function LupaPasswordPage() {
           {/* Title */}
           <div className="mb-6 text-center">
             <h1 className="text-2xl font-bold tracking-tight text-[#09090B]">
-              Pemulihan Akses Kasir
+              Pemulihan Akses Akun
             </h1>
             <p className="mt-1 text-[13px] font-normal text-[#71717A]">
-              Pilih cara pemulihan untuk membuka akses terminal ini.
+              Pilih cara pemulihan untuk membuka akses akun staf ini.
             </p>
           </div>
 
@@ -83,13 +83,13 @@ export default function LupaPasswordPage() {
               <p className="mt-1 text-xs text-emerald-700">
                 {method === "supervisor"
                   ? "Notifikasi otorisasi telah dikirim ke perangkat Supervisor aktif."
-                  : "Tautan reset kata sandi telah dikirim ke alamat email kasir terdaftar."}
+                  : "Tautan reset kata sandi telah dikirim ke alamat email terdaftar."}
               </p>
               <Link
                 href="/auth/login"
                 className="mt-4 inline-block text-xs font-medium text-emerald-950 underline underline-offset-2"
               >
-                Kembali ke Masuk Kasir
+                Kembali ke Masuk POS
               </Link>
             </div>
           ) : (
@@ -154,7 +154,7 @@ export default function LupaPasswordPage() {
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-[#09090B]">
-                        Kirim Link ke Email Kasir
+                        Kirim Link ke Email Terdaftar
                       </p>
                       <p className="mt-0.5 text-xs text-[#71717A]">
                         Tautan pemulihan kata sandi akan dikirim ke email terdaftar.

@@ -5,8 +5,8 @@ import Image from "next/image";
 import { LoginForm } from "@/features/auth/login-form";
 
 export const metadata: Metadata = {
-  title: "Masuk Kasir",
-  description: "Masuk ke terminal POS JaMeja untuk kasir dan staf operasional restoran.",
+  title: "Masuk POS",
+  description: "Masuk ke sistem JaMeja POS untuk seluruh staf operasional dan manajemen restoran.",
 };
 
 export default function LoginPage() {
@@ -57,9 +57,9 @@ export default function LoginPage() {
 
           {/* Title */}
           <div className="mb-6 text-center">
-            <h1 className="text-2xl font-bold tracking-tight text-[#09090B]">Masuk Kasir</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-[#09090B]">Masuk POS</h1>
             <p className="mt-1 text-[13px] font-normal text-[#71717A]">
-              Pilih metode masuk untuk membuka sesi transaksi.
+              Pilih metode masuk untuk mengakses sistem operasional.
             </p>
           </div>
 
