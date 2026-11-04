@@ -85,6 +85,7 @@ export const TABLE_STATUS_LABEL: Record<TableStatus, string> = {
 export const ROLES = {
   OWNER: "owner",
   ADMIN: "admin",
+  SUPERVISOR: "supervisor",
   KASIR: "kasir",
   WAITER: "waiter",
   KITCHEN: "kitchen",
@@ -96,6 +97,7 @@ export type Role = (typeof ROLES)[keyof typeof ROLES];
 export const ROLE_LABEL: Record<Role, string> = {
   owner: "Owner",
   admin: "Admin",
+  supervisor: "Supervisor",
   kasir: "Kasir",
   waiter: "Waiter",
   kitchen: "Kitchen",
@@ -106,8 +108,9 @@ export const ROLE_LABEL: Record<Role, string> = {
 export const ROLE_HOME: Record<Role, string> = {
   owner: "/admin",
   admin: "/admin",
+  supervisor: "/supervisor",
   kasir: "/pos",
-  waiter: "/waiter/meja",
+  waiter: "/pos",
   kitchen: "/kitchen",
   bar: "/kitchen",
 };
