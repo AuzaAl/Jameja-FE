@@ -35,8 +35,8 @@ export function FloorToolbar({
 
   return (
     <div className="relative flex items-center px-6 pt-3 pb-1 select-none">
-      {/* Left: Segmented Floor Switch */}
-      <div className="flex items-center rounded-xl bg-[#F1F5F9] p-1 shadow-2xs">
+      {/* Left: Segmented Floor Switch (UI-KIT Standard: 36px Height, 10px Radius well) */}
+      <div className="flex h-9 items-center rounded-[10px] bg-[#F4F4F5] p-[3px] shadow-2xs dark:bg-zinc-800">
         {FLOORS.map((floor) => {
           const isActive = activeFloor === floor;
           const hasBadge = floor === "2nd Floor";
@@ -47,10 +47,10 @@ export function FloorToolbar({
               type="button"
               onClick={() => onFloorChange(floor)}
               className={cn(
-                "inline-flex items-center rounded-lg px-4 py-1.5 text-xs font-medium transition-all",
+                "inline-flex h-[30px] items-center rounded-[8px] px-3.5 text-xs transition-all",
                 isActive
-                  ? "bg-white font-semibold text-[#0F172A] shadow-xs"
-                  : "text-[#64748B] hover:text-[#0F172A]",
+                  ? "border border-[#E4E4E7] bg-white font-semibold text-[#09090B] shadow-xs dark:border-zinc-700 dark:bg-card dark:text-zinc-100"
+                  : "font-medium text-[#64748B] hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-zinc-200",
               )}
             >
               <span>{floor}</span>
@@ -65,17 +65,17 @@ export function FloorToolbar({
       </div>
 
       {/* Center: Thin Horizontal Connecting Line */}
-      <div className="mx-4 h-px flex-1 bg-[#E2E8F0]" />
+      <div className="mx-4 h-px flex-1 bg-[#E4E4E7] dark:bg-zinc-800" />
 
       {/* Right: Search, Add Table, Inbox */}
       <div className="flex items-center gap-2.5">
-        {/* Search input with live suggestion & clear button */}
+        {/* Search input with live suggestion & clear button (UI-KIT 36px Height) */}
         <div className="relative">
           <div className="relative flex items-center">
             <span
               className={cn(
                 "pointer-events-none absolute left-3 flex items-center transition-colors",
-                searchQuery || isSearchFocused ? "text-[#2563EB]" : "text-[#94A3B8]",
+                searchQuery || isSearchFocused ? "text-[#2563EB]" : "text-[#71717A]",
               )}
             >
               <SearchIcon size={14} />
@@ -89,12 +89,12 @@ export function FloorToolbar({
               onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
               placeholder="Find a table"
               className={cn(
-                "h-8.5 w-48 rounded-xl border bg-white pr-7 pl-8.5 text-xs text-[#0F172A] shadow-2xs transition-all placeholder:text-[#94A3B8] focus:outline-none",
+                "h-9 w-48 rounded-[10px] border bg-white pr-7 pl-8.5 text-xs text-[#0F172A] shadow-2xs transition-all placeholder:text-[#94A3B8] focus:outline-none dark:bg-card dark:text-zinc-100",
                 searchQuery.trim().length > 0
                   ? "w-52 border-[#2563EB] font-bold ring-2 ring-[#2563EB]/20"
                   : isSearchFocused
                     ? "border-[#2563EB] ring-2 ring-[#2563EB]/20"
-                    : "border-[#E2E8F0] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20",
+                    : "border-[#E4E4E7] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 dark:border-zinc-700",
               )}
             />
 
@@ -103,7 +103,7 @@ export function FloorToolbar({
               <button
                 type="button"
                 onClick={() => onSearchChange("")}
-                className="absolute right-2 flex size-4.5 items-center justify-center rounded-full text-[#94A3B8] transition-colors hover:bg-zinc-100 hover:text-zinc-700"
+                className="absolute right-2 flex size-4.5 items-center justify-center rounded-full text-[#94A3B8] transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800"
                 title="Hapus Pencarian"
               >
                 <X className="size-3" />
@@ -113,8 +113,8 @@ export function FloorToolbar({
 
           {/* Search suggestions dropdown (State 7) */}
           {isSearchFocused && searchQuery.trim() && (
-            <div className="absolute top-10 right-0 z-50 w-64 rounded-xl border border-[#E2E8F0] bg-white p-1.5 shadow-xl">
-              <div className="px-2 py-1 text-[10px] font-semibold text-[#64748B] uppercase">
+            <div className="absolute top-11 right-0 z-50 w-64 rounded-xl border border-[#E4E4E7] bg-white p-1.5 shadow-xl dark:border-zinc-800 dark:bg-card">
+              <div className="px-2 py-1 text-[10px] font-semibold text-[#71717A] uppercase">
                 Hasil Pencarian ({filteredTables.length})
               </div>
               {filteredTables.length === 0 ? (
@@ -128,10 +128,12 @@ export function FloorToolbar({
                       key={t.id}
                       type="button"
                       onMouseDown={() => onSelectSearchedTable(t)}
-                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-[#F8FAFC]"
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-[#F8FAFC] dark:hover:bg-zinc-800"
                     >
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-[#0F172A]">{t.number}</span>
+                        <span className="font-bold text-[#0F172A] dark:text-zinc-100">
+                          {t.number}
+                        </span>
                         <span className="text-[11px] text-[#64748B]">· {t.capacity} seats</span>
                       </div>
                       <span className="text-[10px] text-[#64748B]">{t.zone}</span>
@@ -143,23 +145,23 @@ export function FloorToolbar({
           )}
         </div>
 
-        {/* + Add Table Button */}
+        {/* + Add Table Button (UI-KIT Action Button: Height 36px, Radius 10px, Black) */}
         <button
           type="button"
           onClick={onOpenAddTableModal}
-          className="flex h-8.5 items-center gap-1.5 rounded-xl bg-[#0F172A] px-3.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-black"
+          className="flex h-9 items-center gap-1.5 rounded-[10px] bg-[#0A0A0A] px-3.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-black active:scale-[0.99]"
         >
           <Plus className="size-3.5" />
           <span>Add table</span>
         </button>
 
-        {/* Inbox Button */}
+        {/* Inbox Button (UI-KIT Secondary Action: Height 36px, Radius 10px, White) */}
         <button
           type="button"
           onClick={onOpenInbox}
-          className="flex h-8.5 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#0F172A] shadow-2xs transition-colors hover:bg-[#F8FAFC]"
+          className="flex h-9 items-center gap-1.5 rounded-[10px] border border-[#E4E4E7] bg-white px-3 text-xs font-medium text-[#0F172A] shadow-2xs transition-colors hover:bg-[#F8FAFC] dark:border-zinc-800 dark:bg-card dark:text-zinc-200"
         >
-          <Inbox className="size-3.5 text-[#64748B]" />
+          <Inbox className="size-3.5 text-[#71717A]" />
           <span>Inbox</span>
           {unreadInboxCount > 0 && (
             <span className="flex size-4 items-center justify-center rounded-full bg-[#E11D48] text-[9px] font-bold text-white">

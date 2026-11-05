@@ -222,10 +222,10 @@ export function TableVisualNode({
         />
       )}
 
-      {/* Table Body (76x76px) */}
+      {/* Table Body (76x76px inside 86x86 squircle) */}
       <div
         className={cn(
-          "relative z-10 flex size-[76px] flex-col items-center justify-center rounded-[10px] shadow-xs transition-all duration-200",
+          "relative z-10 flex size-[76px] flex-col items-center justify-center rounded-[14px] shadow-xs transition-all duration-200",
           "group-hover:shadow-md",
           style.body,
           isSelected && "scale-102 shadow-[0_0_16px_rgba(37,99,235,0.35)] ring-4 ring-[#2563EB]/25",

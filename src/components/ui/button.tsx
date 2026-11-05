@@ -9,6 +9,10 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/80",
+        obsidian:
+          "border border-black/20 bg-gradient-to-br from-[#525252] to-[#0A0A0A] font-bold text-white shadow-md hover:from-[#404040] hover:to-black active:scale-[0.99]",
+        "secondary-action":
+          "border border-[#E4E4E7] bg-white text-[#0F172A] shadow-2xs hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:text-zinc-100 dark:hover:bg-zinc-800",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
@@ -22,6 +26,9 @@ const buttonVariants = cva(
       size: {
         default:
           "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+        cta: "h-[52px] gap-2 rounded-xl px-5 text-base font-bold",
+        action: "h-9 gap-1.5 rounded-[10px] px-3 text-xs font-semibold",
+        micro: "h-7 gap-1 rounded-lg px-2.5 text-xs font-semibold",
         xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
         lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",

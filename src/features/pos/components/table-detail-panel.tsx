@@ -9,9 +9,11 @@ import {
   MoveUpRight,
   Users,
   Printer,
-  ArrowLeftRight,
-  Receipt,
   CreditCard,
+  ChefHat,
+  Pause,
+  Split,
+  Percent,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -84,7 +86,7 @@ export function TableDetailPanel({
     : `Subtotal (${table.orders.length} items)`;
 
   return (
-    <aside className="relative flex h-full w-[380px] shrink-0 flex-col border-l border-border/80 bg-white shadow-xl select-none lg:w-[395px] dark:bg-card">
+    <aside className="relative flex h-full w-[380px] shrink-0 flex-col border-l border-border/80 bg-white shadow-xl select-none lg:w-[398px] dark:bg-card">
       {/* 1. Table Header (Table T-2 · Occupied · 34m  •  Close) */}
       <div className="border-b border-border/70 px-5 pt-3.5 pb-2.5">
         <div className="flex items-center justify-between">
@@ -133,34 +135,49 @@ export function TableDetailPanel({
 
       {/* 2. Items Subheader (6 items · + Add item) */}
       <div className="flex h-11 shrink-0 items-center justify-between border-b border-border/70 px-5">
-        <span className="text-xs font-medium text-muted-foreground">
+        <span className="text-xs font-semibold text-muted-foreground">
           {table.orders.length} items
         </span>
 
         <Button
           type="button"
           variant="outline"
-          size="sm"
+          size="micro"
           onClick={() => onOpenAddItem(table.id)}
-          className="h-7.5 gap-1.5 rounded-lg border-border px-3 text-xs font-semibold text-foreground shadow-2xs hover:bg-muted/60"
+          className="h-7.5 gap-1.5 rounded-[8px] border-[#E4E4E7] bg-white px-3 text-xs font-semibold text-[#09090B] shadow-2xs hover:bg-[#F4F4F5] dark:border-zinc-700 dark:bg-card dark:text-zinc-100"
         >
           <Plus className="size-3.5 text-foreground" />
           <span>Add item</span>
         </Button>
       </div>
 
-      {/* 3. Scrollable Order Items List */}
-      <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+      {/* 3. KOT Kitchen Ticket Alert Strip (UI-KIT Section 05) */}
+      <div className="px-5 pt-3 pb-1">
+        <div className="flex h-9 w-full items-center justify-between rounded-[10px] border border-[#E4E4E7] bg-[#F1F5F9] px-3 text-xs select-none dark:border-zinc-800 dark:bg-zinc-800/60">
+          <div className="flex items-center gap-2">
+            <ChefHat className="size-3.5 text-[#0F172A] dark:text-zinc-200" />
+            <span className="font-semibold text-[#0F172A] dark:text-zinc-200">
+              Not sent to kitchen yet
+            </span>
+          </div>
+          <span className="text-[11px] font-normal text-[#64748B] dark:text-zinc-400">
+            Prints on charge
+          </span>
+        </div>
+      </div>
+
+      {/* 4. Scrollable Order Items List (UI-KIT Section 04: 358px Width × 100px Height per item) */}
+      <div className="flex-1 space-y-3.5 overflow-y-auto px-5 py-3">
         {table.orders.length === 0 ? (
-          <div className="flex min-h-[200px] flex-col items-center justify-center rounded-xl border border-dashed border-border py-8 text-center text-xs text-muted-foreground">
-            <Receipt className="mb-2 size-6 text-muted-foreground/60" />
+          <div className="flex min-h-[180px] flex-col items-center justify-center rounded-xl border border-dashed border-border py-8 text-center text-xs text-muted-foreground">
+            <ChefHat className="mb-2 size-6 text-muted-foreground/60" />
             <span>Belum ada item pesanan aktif.</span>
             <Button
               type="button"
               variant="outline"
-              size="sm"
+              size="action"
               onClick={() => onOpenAddItem(table.id)}
-              className="mt-3 h-8 text-xs font-medium"
+              className="mt-3 text-xs font-medium"
             >
               + Buka Menu &amp; Tambah Item
             </Button>
@@ -173,9 +190,12 @@ export function TableDetailPanel({
                 : item.notes;
 
             return (
-              <div key={item.id} className="flex items-start gap-3">
-                {/* 64x64 Food Thumbnail */}
-                <div className="relative size-16 shrink-0 overflow-hidden rounded-xl border border-black/5 bg-muted">
+              <div
+                key={item.id}
+                className="flex items-start gap-3 rounded-xl border border-transparent p-1 transition-colors hover:border-[#E4E4E7]/60"
+              >
+                {/* 74x74 Food Thumbnail with 12px Radius (UI-KIT Standard) */}
+                <div className="relative size-[74px] shrink-0 overflow-hidden rounded-[12px] border border-black/6 bg-muted shadow-2xs">
                   {item.thumbnail ? (
                     <Image
                       src={item.thumbnail}
@@ -183,7 +203,7 @@ export function TableDetailPanel({
                       fill
                       unoptimized
                       className="object-cover"
-                      sizes="64px"
+                      sizes="74px"
                     />
                   ) : (
                     <div className="flex size-full items-center justify-center text-xs text-muted-foreground">
@@ -192,16 +212,16 @@ export function TableDetailPanel({
                   )}
                 </div>
 
-                {/* Name, Price, Status & Modifiers */}
-                <div className="min-w-0 flex-1">
-                  <h4 className="truncate text-xs font-bold text-foreground sm:text-[13px]">
+                {/* Name, Price, Status & Modifiers (14px SemiBold / 14px Bold / 12px Regular) */}
+                <div className="min-w-0 flex-1 py-0.5">
+                  <h4 className="truncate text-sm leading-snug font-semibold text-[#09090B] dark:text-zinc-100">
                     {item.name}
                   </h4>
-                  <p className="mt-0.5 text-xs font-bold text-foreground sm:text-[13px]">
+                  <p className="mt-0.5 text-sm font-bold text-[#09090B] tabular-nums dark:text-zinc-100">
                     {formatMoney(item.price)}
                   </p>
 
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
                     {item.status === "COOKING" || item.status === "PREPARING" ? (
                       <span className="flex items-center gap-1 font-semibold text-amber-600">
                         <span className="inline-block size-1.5 rounded-full bg-amber-500" />
@@ -215,39 +235,40 @@ export function TableDetailPanel({
                     )}
 
                     {modifierText && (
-                      <span className="truncate font-normal text-muted-foreground/80">
+                      <span className="truncate font-normal text-[#64748B] dark:text-zinc-400">
                         {modifierText}
                       </span>
                     )}
                   </div>
                 </div>
 
-                {/* Right: + Add note link (top) & Stepper (bottom) */}
+                {/* Right: + Add note link (top) & Emil-Style Stepper Capsule (bottom) */}
                 <div className="flex shrink-0 flex-col items-end justify-between self-stretch py-0.5">
                   <button
                     type="button"
                     onClick={() => toast.info(`Tambah catatan untuk ${item.name}`)}
-                    className="text-[11px] font-medium text-blue-600 hover:text-blue-700 hover:underline"
+                    className="text-xs font-medium text-[#2563EB] hover:text-blue-700 hover:underline"
                   >
                     + Add note
                   </button>
 
-                  <div className="mt-auto flex items-center rounded-lg border border-border bg-muted/40 p-0.5">
+                  {/* Emil-Style Stepper Capsule (Height: 24px, Radius: 9999px / rounded-full) */}
+                  <div className="mt-auto inline-flex h-6 items-center rounded-full border border-[#E4E4E7] bg-[#F4F4F6] p-0.5 shadow-2xs select-none dark:border-zinc-700 dark:bg-zinc-800">
                     <button
                       type="button"
                       onClick={() => onUpdateQty(table.id, item.id, -1)}
-                      className="flex size-5 items-center justify-center rounded text-muted-foreground transition hover:bg-white hover:text-foreground dark:hover:bg-card"
+                      className="flex size-5 items-center justify-center rounded-full text-[#71717A] transition hover:bg-white hover:text-[#09090B] dark:hover:bg-card dark:hover:text-zinc-100"
                       title="Kurang"
                     >
                       <Minus className="size-2.5" />
                     </button>
-                    <span className="min-w-5 text-center text-xs font-semibold text-foreground tabular-nums">
+                    <span className="min-w-5 text-center text-xs font-semibold text-[#09090B] tabular-nums dark:text-zinc-100">
                       {item.qty}
                     </span>
                     <button
                       type="button"
                       onClick={() => onUpdateQty(table.id, item.id, 1)}
-                      className="flex size-5 items-center justify-center rounded text-muted-foreground transition hover:bg-white hover:text-foreground dark:hover:bg-card"
+                      className="flex size-5 items-center justify-center rounded-full text-[#71717A] transition hover:bg-white hover:text-[#09090B] dark:hover:bg-card dark:hover:text-zinc-100"
                       title="Tambah"
                     >
                       <Plus className="size-2.5" />
@@ -260,124 +281,119 @@ export function TableDetailPanel({
         )}
       </div>
 
-      {/* 4. Bottom Pinned Section: Quick Actions + Financial Summary + CTAs */}
+      {/* 5. Bottom Pinned Section: Quick Actions + Financial Summary + CTAs */}
       <div className="shrink-0 border-t border-border/80 bg-white px-5 pt-3.5 pb-4 dark:bg-card">
         {/* Quick Actions Header & 3-Button Row */}
         <div className="mb-3">
-          <div className="mb-2 text-[10px] font-bold tracking-wider text-muted-foreground/70 uppercase">
+          <div className="mb-2 text-[10px] font-bold tracking-wider text-[#71717A] uppercase">
             QUICK ACTIONS
           </div>
           <div className="grid grid-cols-3 gap-2">
-            <Button
+            <button
               type="button"
-              variant="outline"
-              size="sm"
               onClick={() => toast.info("Fitur Transfer Meja aktif.")}
-              className="h-8.5 gap-1.5 rounded-xl border-border bg-white text-xs font-semibold text-foreground shadow-2xs hover:bg-muted/60 dark:bg-card"
+              className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#E4E4E7] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
-              <MoveUpRight className="size-3.5 text-muted-foreground" />
+              <MoveUpRight className="size-3.5 text-[#71717A]" />
               <span>Transfer</span>
-            </Button>
+            </button>
 
-            <Button
+            <button
               type="button"
-              variant="outline"
-              size="sm"
               onClick={() => toast.info("Pilih meja untuk digabungkan.")}
-              className="h-8.5 gap-1.5 rounded-xl border-border bg-white text-xs font-semibold text-foreground shadow-2xs hover:bg-muted/60 dark:bg-card"
+              className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#E4E4E7] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
-              <Users className="size-3.5 text-muted-foreground" />
+              <Users className="size-3.5 text-[#71717A]" />
               <span>Merge</span>
-            </Button>
+            </button>
 
-            <Button
+            <button
               type="button"
-              variant="outline"
-              size="sm"
               onClick={() => onPrintBill(table.id)}
-              className="h-8.5 gap-1.5 rounded-xl border-border bg-white text-xs font-semibold text-foreground shadow-2xs hover:bg-muted/60 dark:bg-card"
+              className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#E4E4E7] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
-              <Printer className="size-3.5 text-muted-foreground" />
+              <Printer className="size-3.5 text-[#71717A]" />
               <span>Reprint</span>
-            </Button>
+            </button>
           </div>
         </div>
 
         {/* Divider */}
-        <div className="border-t border-border/60 pt-3">
+        <div className="border-t border-[#E4E4E7] pt-3 dark:border-zinc-800">
           {/* Subtotal, Member Discount, Tax */}
           <div className="space-y-1.5 text-xs">
-            <div className="flex justify-between text-muted-foreground">
+            <div className="flex justify-between text-[#64748B]">
               <span>{itemCountLabel}</span>
-              <span className="font-medium text-foreground">{formatMoney(subtotal)}</span>
+              <span className="font-semibold text-[#0F172A] tabular-nums dark:text-zinc-100">
+                {formatMoney(subtotal)}
+              </span>
             </div>
 
-            <div className="flex justify-between text-muted-foreground">
+            <div className="flex justify-between text-[#64748B]">
               <span>Member discount (10%)</span>
-              <span className="font-semibold text-[#059669]">-{formatMoney(memberDiscount)}</span>
+              <span className="font-semibold text-[#059669] tabular-nums">
+                -{formatMoney(memberDiscount)}
+              </span>
             </div>
 
-            <div className="flex justify-between text-muted-foreground">
+            <div className="flex justify-between text-[#64748B]">
               <span>Tax (11%)</span>
-              <span className="font-medium text-foreground">{formatMoney(tax)}</span>
+              <span className="font-semibold text-[#0F172A] tabular-nums dark:text-zinc-100">
+                {formatMoney(tax)}
+              </span>
             </div>
           </div>
 
-          {/* Total Due Big Row */}
-          <div className="mt-3 flex items-baseline justify-between border-t border-border/60 pt-2.5">
+          {/* Total Due Big Row (UI-KIT Display Metric: 30px Bold) */}
+          <div className="mt-3 flex items-baseline justify-between border-t border-[#E4E4E7] pt-2.5 dark:border-zinc-800">
             <div>
-              <span className="text-xs font-medium text-muted-foreground">Total due</span>
-              <div className="text-2xl font-black tracking-tight text-foreground">
+              <span className="text-xs font-medium text-[#71717A]">Total due</span>
+              <div className="text-[28px] font-bold tracking-tight text-[#09090B] tabular-nums dark:text-zinc-100">
                 {formatMoney(totalDue)}
               </div>
             </div>
-            <span className="text-[11px] font-medium text-muted-foreground/80">incl. tax</span>
+            <span className="text-xs font-medium text-[#71717A]">incl. tax</span>
           </div>
 
-          {/* Secondary 3 Actions (Merge, Move, Bill) */}
+          {/* Secondary POS Order Actions: Hold, Split, Discount (UI-KIT Section 02 & 06) */}
           <div className="mt-3 grid grid-cols-3 gap-2">
-            <Button
+            <button
               type="button"
-              variant="outline"
-              size="sm"
               onClick={() => onOpenActivityModal(table)}
-              className="h-8.5 gap-1.5 rounded-xl border-border bg-white text-xs font-semibold text-foreground shadow-2xs hover:bg-muted/60 dark:bg-card"
+              className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#E4E4E7] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
-              <Users className="size-3.5 text-muted-foreground" />
-              <span>Merge</span>
-            </Button>
+              <Pause className="size-3 text-[#71717A]" />
+              <span>Hold</span>
+            </button>
 
-            <Button
+            <button
               type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => toast.info("Pindahkan meja ke nomor lain.")}
-              className="h-8.5 gap-1.5 rounded-xl border-border bg-white text-xs font-semibold text-foreground shadow-2xs hover:bg-muted/60 dark:bg-card"
+              onClick={() => toast.info("Pisah tagihan meja aktif.")}
+              className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#E4E4E7] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
-              <ArrowLeftRight className="size-3.5 text-muted-foreground" />
-              <span>Move</span>
-            </Button>
+              <Split className="size-3 text-[#71717A]" />
+              <span>Split</span>
+            </button>
 
-            <Button
+            <button
               type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onPrintBill(table.id)}
-              className="h-8.5 gap-1.5 rounded-xl border-border bg-white text-xs font-semibold text-foreground shadow-2xs hover:bg-muted/60 dark:bg-card"
+              onClick={() => toast.info("Tambah diskon manual.")}
+              className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#E4E4E7] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
-              <Receipt className="size-3.5 text-muted-foreground" />
-              <span>Bill</span>
-            </Button>
+              <Percent className="size-3 text-[#71717A]" />
+              <span>Discount</span>
+            </button>
           </div>
 
-          {/* Primary Charge CTA Button */}
+          {/* Primary Transaction CTA (UI-KIT Tier 1: 52px Obsidian Gradient) */}
           <Button
             asChild
-            size="lg"
-            className="mt-3 h-[50px] w-full gap-2 rounded-xl bg-zinc-900 text-sm font-bold text-white shadow-md transition-all hover:bg-black active:scale-[0.99] dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
+            variant="obsidian"
+            size="cta"
+            className="mt-3 h-[52px] w-full gap-2 rounded-[12px] text-base font-bold text-white shadow-md transition-all active:scale-[0.99]"
           >
             <Link href={`/pos/bayar?meja=${table.id}`}>
-              <CreditCard className="size-4 text-white dark:text-zinc-900" />
+              <CreditCard className="size-4.5 text-white" />
               <span>Charge {formatMoney(totalDue)}</span>
             </Link>
           </Button>
