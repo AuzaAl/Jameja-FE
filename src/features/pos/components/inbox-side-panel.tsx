@@ -1,13 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { X, Check, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BellIcon, ClockIcon } from "@/components/icons/animated";
+import { Inbox, X, CornerDownLeft } from "lucide-react";
 import type { InboxNotification } from "../types";
+import { cn } from "@/lib/utils";
 
 interface InboxSidePanelProps {
   notifications: InboxNotification[];
@@ -24,138 +20,195 @@ export function InboxSidePanel({
   onDismiss,
   onSelectTableFromInbox,
 }: InboxSidePanelProps) {
-  const [activeTab, setActiveTab] = useState<string>("all");
+  const [activeTab, setActiveTab] = useState<"semua" | "panggilan" | "pesanan" | "billing">(
+    "semua",
+  );
 
   if (!isOpen) return null;
 
-  const filtered = notifications.filter((item) => {
-    if (activeTab === "all") return true;
-    return item.type === activeTab;
+  const TABS = [
+    { id: "semua", label: "Semua" },
+    { id: "panggilan", label: "Panggilan" },
+    { id: "pesanan", label: "Pesanan" },
+    { id: "billing", label: "Billing" },
+  ] as const;
+
+  const filteredNotifications = notifications.filter((notif) => {
+    if (activeTab === "semua") return true;
+    if (activeTab === "panggilan") {
+      return notif.type === "panggilan" || notif.type === "call";
+    }
+    if (activeTab === "pesanan") {
+      return notif.type === "pesanan" || notif.type === "ready";
+    }
+    if (activeTab === "billing") {
+      return notif.type === "billing" || notif.type === "bill";
+    }
+    return true;
   });
 
+  function getCardStyles(type: InboxNotification["type"]) {
+    switch (type) {
+      case "buka":
+        return {
+          cardBorder: "border-[#93C5FD]",
+          tablePill: "bg-[#DBEAFE] border-[#3B82F6] text-[#1D4ED8]",
+          titleColor: "text-[#2563EB]",
+        };
+      case "panggilan":
+      case "call":
+        return {
+          cardBorder: "border-[#FECDD3]",
+          tablePill: "bg-[#FFE4E6] border-[#F43F5E] text-[#BE123C]",
+          titleColor: "text-[#DC2626]",
+        };
+      case "pesanan":
+      case "ready":
+        return {
+          cardBorder: "border-[#E4E4E7]",
+          tablePill: "bg-[#FEF3C7] border-[#F59E0B] text-[#92400E]",
+          titleColor: "text-[#D97706]",
+        };
+      case "billing":
+      case "bill":
+        return {
+          cardBorder: "border-[#DDD6FE]",
+          tablePill: "bg-[#EDE9FE] border-[#8B5CF6] text-[#6D28D9]",
+          titleColor: "text-[#7C3AED]",
+        };
+      default:
+        return {
+          cardBorder: "border-[#E4E4E7]",
+          tablePill: "bg-[#F1F5F9] border-[#94A3B8] text-[#0F172A]",
+          titleColor: "text-[#0F172A]",
+        };
+    }
+  }
+
   return (
-    <aside className="relative flex w-full flex-col border-l border-border bg-white shadow-xl sm:w-[400px] dark:bg-card">
-      {/* Header */}
-      <div className="flex h-13 items-center justify-between border-b border-border/80 px-4">
-        <div className="flex items-center gap-2">
-          <BellIcon size={16} className="text-[#075A14] dark:text-emerald-400" />
-          <h2 className="text-sm font-bold text-foreground">Inbox Notifikasi Lantai</h2>
-          <Badge variant="outline" className="h-4 px-1 text-[10px] font-bold">
-            {notifications.length}
-          </Badge>
+    <aside className="relative flex h-full w-full shrink-0 flex-col border-l border-[#E4E4E7] bg-white select-none sm:w-[400px]">
+      {/* Top Header Row */}
+      <div className="flex items-center justify-between px-5 pt-5 pb-3">
+        <div className="flex items-center gap-2.5">
+          <Inbox className="size-6 text-[#09090B]" />
+          <h2 className="text-[20px] font-bold tracking-tight text-[#09090B]">Inbox</h2>
         </div>
 
-        <Button
+        {/* Circular Close Button */}
+        <button
           type="button"
-          variant="ghost"
-          size="sm"
           onClick={onClose}
-          className="size-7 p-0 text-muted-foreground hover:text-foreground"
+          className="flex size-8 items-center justify-center rounded-full border border-[#E4E4E7] text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
         >
           <X className="size-4" />
-        </Button>
+        </button>
       </div>
 
-      {/* Tabs Filter */}
-      <div className="border-b border-border/60 bg-muted/20 px-3 py-2">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid h-7 w-full grid-cols-4 p-0.5">
-            <TabsTrigger value="all" className="py-1 text-[11px] font-medium">
-              Semua ({notifications.length})
-            </TabsTrigger>
-            <TabsTrigger value="bill" className="py-1 text-[11px] font-medium">
-              Bill ({notifications.filter((n) => n.type === "bill").length})
-            </TabsTrigger>
-            <TabsTrigger value="call" className="py-1 text-[11px] font-medium">
-              Panggil ({notifications.filter((n) => n.type === "call").length})
-            </TabsTrigger>
-            <TabsTrigger value="ready" className="py-1 text-[11px] font-medium">
-              Dapur ({notifications.filter((n) => n.type === "ready").length})
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+      {/* Filter Tabs Row */}
+      <div className="flex items-center gap-2 px-5 pb-3">
+        {TABS.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                "rounded-full px-3.5 py-1.5 text-xs font-medium transition-all",
+                isActive
+                  ? "bg-[#09090B] font-semibold text-white shadow-xs"
+                  : "border border-[#E4E4E7] bg-white text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#09090B]",
+              )}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Notification List */}
-      <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
-        {filtered.length === 0 ? (
-          <div className="py-12 text-center text-xs text-muted-foreground">
-            Tidak ada notifikasi aktif pada kategori ini.
+      {/* Notifications List */}
+      <div className="flex-1 space-y-3 overflow-y-auto px-5 pb-6">
+        {filteredNotifications.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 text-center text-xs text-[#71717A]">
+            <Inbox className="mb-2 size-8 text-[#A1A1AA] opacity-40" />
+            <p>Tidak ada notifikasi pada kategori ini.</p>
           </div>
         ) : (
-          filtered.map((item) => (
-            <div
-              key={item.id}
-              className={`rounded-xl border p-3 shadow-2xs transition ${
-                item.type === "bill"
-                  ? "border-rose-200 bg-rose-50/40 dark:border-rose-900/40 dark:bg-rose-950/20"
-                  : item.type === "call"
-                    ? "border-amber-200 bg-amber-50/40 dark:border-amber-900/40 dark:bg-amber-950/20"
-                    : "border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/40 dark:bg-emerald-950/20"
-              }`}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold text-foreground">Meja {item.tableNumber}</span>
-                  <Badge variant="outline" className="h-4 px-1 text-[9px] uppercase">
-                    {item.zone}
-                  </Badge>
+          filteredNotifications.map((notif) => {
+            const styles = getCardStyles(notif.type);
+            const isCall = notif.type === "panggilan" || notif.type === "call";
+
+            return (
+              <div
+                key={notif.id}
+                className={cn(
+                  "flex flex-col gap-2 rounded-[16px] border bg-white p-3.5 shadow-2xs transition-all",
+                  styles.cardBorder,
+                )}
+              >
+                {/* Card Header Row: Table Pill + Title + Timestamp */}
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    {/* Table Pill */}
+                    <span
+                      className={cn(
+                        "rounded-[6px] border px-2 py-0.5 text-[11px] leading-none font-bold",
+                        styles.tablePill,
+                      )}
+                    >
+                      {notif.tableNumber}
+                    </span>
+
+                    {/* Title */}
+                    <div className="flex items-center gap-1.5">
+                      {isCall && <span className="size-2 rounded-full bg-[#DC2626]" />}
+                      <span className={cn("text-[13px] leading-none font-bold", styles.titleColor)}>
+                        {notif.title}
+                      </span>
+                      {isCall && <span className="h-2 w-4 rounded-full border border-[#FCA5A5]" />}
+                    </div>
+                  </div>
+
+                  {/* Timestamp */}
+                  <span className="text-[11px] font-medium text-[#94A3B8]">{notif.timeAgo}</span>
                 </div>
-                <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                  <ClockIcon size={10} className="inline-flex" /> {item.timeAgo}
-                </span>
-              </div>
 
-              <p className="mt-1 text-xs font-semibold text-foreground">{item.title}</p>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
-                {item.description}
-              </p>
-
-              {item.total && (
-                <p className="mt-1 font-mono text-xs font-bold text-foreground">
-                  Tagihan: Rp {item.total.toLocaleString("id-ID")}
+                {/* Description Text */}
+                <p className="text-[12.5px] leading-snug font-normal text-[#1E293B]">
+                  {notif.description}
                 </p>
-              )}
 
-              {/* Action Buttons */}
-              <div className="mt-2.5 flex items-center justify-between border-t border-border/40 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onSelectTableFromInbox(item.tableNumber)}
-                  className="h-6.5 px-2 text-[11px]"
-                >
-                  Buka Meja
-                </Button>
+                {/* Action Buttons Row */}
+                <div className="flex items-center gap-2 pt-0.5">
+                  {/* Primary Action Button (Black) */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectTableFromInbox(notif.tableNumber);
+                      onDismiss(notif.id);
+                    }}
+                    className="flex h-7.5 items-center gap-1.5 rounded-[8px] bg-[#09090B] px-3.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-black"
+                  >
+                    <span>
+                      {notif.primaryActionLabel || (isCall ? "Selesaikan ↵" : "Buka Meja ↵")}
+                    </span>
+                    <CornerDownLeft className="size-3" />
+                  </button>
 
-                <div className="flex items-center gap-1.5">
-                  {item.type === "bill" ? (
-                    <Button
-                      asChild
-                      size="sm"
-                      className="h-6.5 gap-1 bg-[#09090B] px-2 text-[11px] font-semibold text-white hover:bg-black"
-                    >
-                      <Link href="/pos/bayar">
-                        <span>Bayar</span>
-                        <ChevronRight className="size-3" />
-                      </Link>
-                    </Button>
-                  ) : (
-                    <Button
+                  {/* Secondary Action Button (White) */}
+                  {notif.secondaryActionLabel && (
+                    <button
                       type="button"
-                      size="sm"
-                      onClick={() => onDismiss(item.id)}
-                      className="h-6.5 gap-1 bg-emerald-700 px-2 text-[11px] font-semibold text-white hover:bg-emerald-800"
+                      onClick={() => onSelectTableFromInbox(notif.tableNumber)}
+                      className="flex h-7.5 items-center rounded-[8px] border border-[#E4E4E7] bg-white px-3 text-xs font-medium text-[#475569] transition-colors hover:bg-[#F8FAFC] hover:text-[#09090B]"
                     >
-                      <Check className="size-3" />
-                      <span>Selesai</span>
-                    </Button>
+                      {notif.secondaryActionLabel}
+                    </button>
                   )}
                 </div>
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </aside>

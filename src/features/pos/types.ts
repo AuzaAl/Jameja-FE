@@ -60,9 +60,11 @@ export interface InboxNotification {
   id: string;
   tableNumber: string;
   zone: FloorZone;
-  type: "call" | "bill" | "ready";
+  type: "panggilan" | "pesanan" | "billing" | "buka" | "call" | "bill" | "ready";
   title: string;
   description: string;
   timeAgo: string;
+  primaryActionLabel?: string;
+  secondaryActionLabel?: string;
   total?: number;
 }
