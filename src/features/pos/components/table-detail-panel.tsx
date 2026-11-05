@@ -110,6 +110,7 @@ export function TableDetailPanel({
                     src={item.thumbnail}
                     alt={item.name}
                     fill
+                    unoptimized
                     className="object-cover"
                     sizes="74px"
                   />
