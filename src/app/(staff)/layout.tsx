@@ -10,5 +10,5 @@ import type { ReactNode } from "react";
  * app shell; auth enforcement happens in proxy.ts.
  */
 export default function StaffLayout({ children }: { children: ReactNode }) {
-  return <div className="flex min-h-dvh flex-col bg-muted/30">{children}</div>;
+  return <div className="flex min-h-dvh flex-col bg-[#0A0B0C]">{children}</div>;
 }

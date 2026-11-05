@@ -1,6 +1,6 @@
 "use client";
 
-import { Users, Receipt, Bell } from "lucide-react";
+import { Users } from "lucide-react";
 import type { FloorTable, TableStatus } from "../types";
 import { cn } from "@/lib/utils";
 
@@ -19,126 +19,199 @@ export function TableVisualNode({
   isDimmed = false,
   onSelect,
 }: TableVisualNodeProps) {
-  const currentStatus: TableStatus = isSelected ? "SELECTED" : table.status;
+  // Resolve visual styling based on table status & statusTag
+  const isHold = table.statusTag === "Hold";
 
-  // Visual tones by status
-  const STATUS_STYLES: Record<TableStatus, { body: string; chair: string; meta: string }> = {
-    AVAILABLE: {
-      body: "bg-[#F8FAFC] border-[#94A3B8] text-[#0F172A] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100",
-      chair: "bg-[#E2E8F0] border-[#94A3B8] dark:bg-slate-800 dark:border-slate-700",
-      meta: "text-[#64748B]",
-    },
-    OCCUPIED: {
-      body: "bg-[#FEF3C7] border-[#D97706] text-[#78350F] dark:bg-amber-950/80 dark:border-amber-600 dark:text-amber-200",
-      chair: "bg-[#FDE68A] border-[#D97706] dark:bg-amber-900 dark:border-amber-700",
-      meta: "text-[#B45309]",
-    },
-    BILLED: {
-      body: "bg-[#FFE4E6] border-[#E11D48] text-[#881337] dark:bg-rose-950/80 dark:border-rose-600 dark:text-rose-200 animate-pulse",
-      chair: "bg-[#FECDD3] border-[#E11D48] dark:bg-rose-900 dark:border-rose-700",
-      meta: "text-[#BE123C]",
-    },
-    CALLING: {
-      body: "bg-[#FEF08A] border-[#CA8A04] text-[#713F12] dark:bg-yellow-950/80 dark:border-yellow-600 dark:text-yellow-200 ring-2 ring-yellow-400/80",
-      chair: "bg-[#FDE047] border-[#CA8A04] dark:bg-yellow-900 dark:border-yellow-700",
-      meta: "text-[#A16207]",
-    },
-    RESERVED: {
-      body: "bg-[#EDE9FE] border-[#7C3AED] text-[#4C1D95] dark:bg-purple-950/80 dark:border-purple-600 dark:text-purple-200",
-      chair: "bg-[#DDD6FE] border-[#7C3AED] dark:bg-purple-900 dark:border-purple-700",
-      meta: "text-[#6D28D9]",
-    },
-    DIRTY: {
-      body: "bg-[#F1F5F9] border-[#64748B] text-[#334155] dark:bg-slate-900/60 dark:border-slate-600 dark:text-slate-300",
-      chair: "bg-[#CBD5E1] border-[#64748B] dark:bg-slate-800 dark:border-slate-700",
-      meta: "text-[#64748B]",
-    },
-    BLOCKED: {
-      body: "bg-[#E2E8F0] border-[#94A3B8] text-[#64748B] opacity-60 dark:bg-zinc-800 dark:border-zinc-700",
-      chair: "bg-[#CBD5E1] border-[#94A3B8] dark:bg-zinc-700 dark:border-zinc-600",
-      meta: "text-[#94A3B8]",
-    },
-    SELECTED: {
-      body: "bg-[#075A14] border-[#075A14] text-white shadow-md ring-3 ring-[#075A14]/30",
-      chair: "bg-[#075A14] border-[#075A14]",
-      meta: "text-emerald-100",
-    },
-  };
+  function getStyle(status: TableStatus) {
+    switch (status) {
+      case "AVAILABLE":
+        return {
+          body: "bg-[#F1F5F9] border-[#94A3B8] text-[#0F172A]",
+          chair: "bg-[#E2E8F0] border-[#94A3B8]",
+          meta: "text-[#64748B]",
+        };
+      case "OCCUPIED":
+        return {
+          body: "bg-[#FEF3C7] border-[#F59E0B] text-[#78350F]",
+          chair: "bg-[#FDE68A] border-[#D97706]",
+          meta: "text-[#92400E]",
+        };
+      case "DIRTY":
+        return {
+          body: "bg-[#E7E5E4] border-[#A8A29E] text-[#1C1917]",
+          chair: "bg-[#D6D3D1] border-[#78716C]",
+          meta: "text-[#78716C]",
+        };
+      case "RESERVED":
+        if (isHold) {
+          return {
+            body: "bg-[#EEF2FF] border-[#818CF8] text-[#312E81]",
+            chair: "bg-[#E0E7FF] border-[#6366F1]",
+            meta: "text-[#4F46E5]",
+          };
+        }
+        return {
+          body: "bg-[#F3E8FF] border-[#C084FC] text-[#581C87]",
+          chair: "bg-[#E9D5FF] border-[#A855F7]",
+          meta: "text-[#7E22CE]",
+        };
+      case "BILLED":
+        return {
+          body: "bg-[#FFEDD5] border-[#FB923C] text-[#7C2D12]",
+          chair: "bg-[#FED7AA] border-[#EA580C]",
+          meta: "text-[#C2410C]",
+        };
+      case "CALLING":
+        return {
+          body: "bg-[#FFE4E6] border-[#F43F5E] text-[#881337]",
+          chair: "bg-[#FECDD3] border-[#E11D48]",
+          meta: "text-[#BE123C]",
+        };
+      case "BLOCKED":
+        return {
+          body: "bg-[#E2E8F0] border-[#94A3B8] text-[#0F172A]",
+          chair: "bg-[#CBD5E1] border-[#94A3B8]",
+          meta: "text-[#64748B]",
+        };
+      default:
+        return {
+          body: "bg-[#F1F5F9] border-[#94A3B8] text-[#0F172A]",
+          chair: "bg-[#E2E8F0] border-[#94A3B8]",
+          meta: "text-[#64748B]",
+        };
+    }
+  }
 
-  const style = STATUS_STYLES[currentStatus];
+  function getTagColor(tag?: string) {
+    if (!tag) return "";
+    switch (tag.toLowerCase()) {
+      case "in use":
+        return "bg-[#D97706]";
+      case "dirty":
+        return "bg-[#44403C]";
+      case "hold":
+        return "bg-[#4338CA]";
+      case "billed":
+        return "bg-[#EA580C]";
+      case "calling":
+        return "bg-[#E11D48]";
+      case "19:30":
+        return "bg-[#7C3AED]";
+      case "blocked":
+        return "bg-[#0F172A]";
+      default:
+        return "bg-[#D97706]";
+    }
+  }
+
+  const style = getStyle(table.status);
+  const tagColor = getTagColor(table.statusTag);
+  const is2Seats = table.capacity === 2;
+  const is6Seats = table.capacity >= 6;
 
   return (
     <div
       onClick={() => onSelect(table)}
       className={cn(
-        "group relative flex size-24 cursor-pointer items-center justify-center transition-all duration-200 select-none",
+        "group relative flex size-[86px] cursor-pointer items-center justify-center transition-transform duration-150 select-none",
         isDimmed && "opacity-25 grayscale-[30%]",
-        isHighlighted && "scale-105 rounded-2xl ring-4 ring-[#075A14] ring-offset-2",
+        isHighlighted && "scale-105",
       )}
       style={{
-        transform: isSelected ? "scale(1.04)" : undefined,
+        transform: isSelected ? "scale(1.05)" : undefined,
       }}
     >
-      {/* Top Chair */}
-      <span
-        className={cn(
-          "absolute -top-1.5 h-1.5 w-7 rounded-[3px] border transition-colors",
-          style.chair,
-        )}
-      />
+      {/* Status Pill Tag (top-right of frame) */}
+      {table.statusTag && (
+        <span
+          className={cn(
+            "absolute -top-1 -right-1 z-20 flex h-4 min-w-[38px] items-center justify-center rounded-full px-2 text-[9px] leading-none font-bold text-white shadow-xs",
+            tagColor,
+          )}
+        >
+          {table.statusTag}
+        </span>
+      )}
 
-      {/* Bottom Chair */}
-      <span
-        className={cn(
-          "absolute -bottom-1.5 h-1.5 w-7 rounded-[3px] border transition-colors",
-          style.chair,
-        )}
-      />
+      {/* Top Chair(s) */}
+      {is6Seats ? (
+        <div className="absolute -top-0.5 left-1/2 z-0 flex -translate-x-1/2 gap-1.5">
+          <span className={cn("h-[7px] w-[18px] rounded-[3px] border", style.chair)} />
+          <span className={cn("h-[7px] w-[18px] rounded-[3px] border", style.chair)} />
+        </div>
+      ) : (
+        <span
+          className={cn(
+            "absolute -top-0.5 left-1/2 z-0 h-[7px] w-[27px] -translate-x-1/2 rounded-[3px] border",
+            style.chair,
+          )}
+        />
+      )}
 
-      {/* Left Chair */}
-      <span
-        className={cn(
-          "absolute -left-1.5 h-7 w-1.5 rounded-[3px] border transition-colors",
-          style.chair,
-        )}
-      />
+      {/* Bottom Chair(s) */}
+      {is6Seats ? (
+        <div className="absolute -bottom-0.5 left-1/2 z-0 flex -translate-x-1/2 gap-1.5">
+          <span className={cn("h-[7px] w-[18px] rounded-[3px] border", style.chair)} />
+          <span className={cn("h-[7px] w-[18px] rounded-[3px] border", style.chair)} />
+        </div>
+      ) : (
+        <span
+          className={cn(
+            "absolute -bottom-0.5 left-1/2 z-0 h-[7px] w-[27px] -translate-x-1/2 rounded-[3px] border",
+            style.chair,
+          )}
+        />
+      )}
 
-      {/* Right Chair */}
-      <span
-        className={cn(
-          "absolute -right-1.5 h-7 w-1.5 rounded-[3px] border transition-colors",
-          style.chair,
-        )}
-      />
+      {/* Left Chair (only for >= 4 seats) */}
+      {!is2Seats && (
+        <span
+          className={cn(
+            "absolute top-1/2 -left-0.5 z-0 h-[27px] w-[7px] -translate-y-1/2 rounded-[3px] border",
+            style.chair,
+          )}
+        />
+      )}
 
-      {/* Table Body (76x76px equivalent) */}
+      {/* Right Chair (only for >= 4 seats) */}
+      {!is2Seats && (
+        <span
+          className={cn(
+            "absolute top-1/2 -right-0.5 z-0 h-[27px] w-[7px] -translate-y-1/2 rounded-[3px] border",
+            style.chair,
+          )}
+        />
+      )}
+
+      {/* Table Body (76x76px) */}
       <div
         className={cn(
-          "flex size-19 flex-col items-center justify-center rounded-[10px] border shadow-xs transition-all duration-150",
+          "relative z-10 flex size-[76px] flex-col items-center justify-center rounded-[10px] border shadow-xs transition-all duration-150",
           "group-hover:shadow-md",
           style.body,
+          isSelected && "border-[#075A14] ring-3 ring-[#075A14] ring-offset-1",
+          isHighlighted && "ring-3 ring-blue-500 ring-offset-1",
         )}
       >
         {/* Table Number */}
-        <span className="text-base font-bold tracking-tight">{table.number}</span>
+        <span className="text-[16px] leading-tight font-bold tracking-tight">{table.number}</span>
 
-        {/* Capacity & Meta */}
-        <div className={cn("mt-0.5 flex items-center gap-1 text-[10px] font-medium", style.meta)}>
-          <Users className="size-2.5" />
-          <span>{table.capacity} seats</span>
+        {/* Table Meta */}
+        <div
+          className={cn(
+            "mt-1 flex items-center justify-center gap-1 text-[10px] leading-none font-medium",
+            style.meta,
+          )}
+        >
+          {table.status === "BLOCKED" ? (
+            <span>Blocked</span>
+          ) : (
+            <>
+              <Users className="size-2.5 shrink-0" />
+              <span>{table.capacity} seats</span>
+            </>
+          )}
         </div>
-
-        {/* Status Alert Badges if calling or bill */}
-        {table.status === "CALLING" && (
-          <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-amber-500 text-[9px] text-white shadow-xs">
-            <Bell className="size-2.5" />
-          </span>
-        )}
-        {table.status === "BILLED" && (
-          <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-rose-600 text-[9px] text-white shadow-xs">
-            <Receipt className="size-2.5" />
-          </span>
-        )}
       </div>
     </div>
   );

@@ -1,44 +1,55 @@
 "use client";
 
-import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useState } from "react";
+import { Plus, Inbox } from "lucide-react";
 import { SearchIcon } from "@/components/icons/animated";
-import type { FloorZone } from "../types";
+import type { FloorTable, FloorZone } from "../types";
+import { cn } from "@/lib/utils";
 
 interface FloorToolbarProps {
   activeFloor: FloorZone;
-  onSelectFloor: (floor: FloorZone) => void;
+  onFloorChange: (floor: FloorZone) => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
-  onAddTable: () => void;
+  filteredTables: FloorTable[];
+  onSelectSearchedTable: (table: FloorTable) => void;
+  onOpenAddTableModal: () => void;
+  onOpenInbox: () => void;
+  unreadInboxCount: number;
 }
 
 export function FloorToolbar({
   activeFloor,
-  onSelectFloor,
+  onFloorChange,
   searchQuery,
   onSearchChange,
-  onAddTable,
+  filteredTables,
+  onSelectSearchedTable,
+  onOpenAddTableModal,
+  onOpenInbox,
+  unreadInboxCount,
 }: FloorToolbarProps) {
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+
   const FLOORS: FloorZone[] = ["1st Floor", "2nd Floor", "Rooftop"];
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-      {/* Floor Segmented Controller */}
-      <div className="flex items-center rounded-xl bg-[#F4F4F5] p-1 shadow-inner dark:bg-muted/70">
+    <div className="relative flex items-center px-6 pt-3 pb-1 select-none">
+      {/* Left: Segmented Floor Switch */}
+      <div className="flex items-center rounded-xl bg-[#F1F5F9] p-1 shadow-2xs">
         {FLOORS.map((floor) => {
           const isActive = activeFloor === floor;
           return (
             <button
               key={floor}
               type="button"
-              onClick={() => onSelectFloor(floor)}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 ${
+              onClick={() => onFloorChange(floor)}
+              className={cn(
+                "rounded-lg px-4 py-1.5 text-xs font-medium transition-all",
                 isActive
-                  ? "bg-white text-[#09090B] shadow-xs dark:bg-card dark:text-foreground"
-                  : "text-[#71717A] hover:text-foreground dark:text-muted-foreground"
-              }`}
+                  ? "bg-white font-semibold text-[#0F172A] shadow-xs"
+                  : "text-[#64748B] hover:text-[#0F172A]",
+              )}
             >
               {floor}
             </button>
@@ -46,32 +57,84 @@ export function FloorToolbar({
         })}
       </div>
 
-      {/* Right Controls: Find Table Search & Add Table CTA */}
+      {/* Center: Thin Horizontal Connecting Line */}
+      <div className="mx-4 h-px flex-1 bg-[#E2E8F0]" />
+
+      {/* Right: Search, Add Table, Inbox */}
       <div className="flex items-center gap-2.5">
-        {/* Search Bar */}
-        <div className="relative w-48 sm:w-56">
-          <div className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center">
-            <SearchIcon size={13} className="text-[#64748B]" />
+        {/* Search input with live suggestion */}
+        <div className="relative">
+          <div className="relative flex items-center">
+            <span className="pointer-events-none absolute left-3 flex items-center text-[#94A3B8]">
+              <SearchIcon size={14} />
+            </span>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              onFocus={() => setIsSearchFocused(true)}
+              onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
+              placeholder="Find a table"
+              className="h-8.5 w-48 rounded-xl border border-[#E2E8F0] bg-white pr-3 pl-8.5 text-xs text-[#0F172A] shadow-2xs transition-all placeholder:text-[#94A3B8] focus:border-[#94A3B8] focus:ring-2 focus:ring-[#E2E8F0] focus:outline-none"
+            />
           </div>
-          <Input
-            type="search"
-            placeholder="Find a table"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="h-8.5 rounded-xl border-[#E2E8F0] bg-white pl-8 text-xs placeholder:text-[#64748B] focus-visible:ring-1 focus-visible:ring-[#075A14] dark:border-border dark:bg-card"
-          />
+
+          {/* Search suggestions dropdown (State 7) */}
+          {isSearchFocused && searchQuery.trim() && (
+            <div className="absolute top-10 right-0 z-50 w-64 rounded-xl border border-[#E2E8F0] bg-white p-1.5 shadow-xl">
+              <div className="px-2 py-1 text-[10px] font-semibold text-[#64748B] uppercase">
+                Hasil Pencarian ({filteredTables.length})
+              </div>
+              {filteredTables.length === 0 ? (
+                <div className="px-3 py-2 text-xs text-[#94A3B8]">
+                  Tidak ada meja dengan kata kunci &quot;{searchQuery}&quot;
+                </div>
+              ) : (
+                <div className="max-h-48 overflow-y-auto">
+                  {filteredTables.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onMouseDown={() => onSelectSearchedTable(t)}
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-[#F8FAFC]"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-[#0F172A]">{t.number}</span>
+                        <span className="text-[11px] text-[#64748B]">· {t.capacity} seats</span>
+                      </div>
+                      <span className="text-[10px] text-[#64748B]">{t.zone}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Add Table Button */}
-        <Button
+        {/* + Add Table Button */}
+        <button
           type="button"
-          size="sm"
-          onClick={onAddTable}
-          className="h-8.5 gap-1.5 rounded-xl bg-[#075A14] px-3.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#075A14]/90"
+          onClick={onOpenAddTableModal}
+          className="flex h-8.5 items-center gap-1.5 rounded-xl bg-[#0F172A] px-3.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-black"
         >
           <Plus className="size-3.5" />
           <span>Add table</span>
-        </Button>
+        </button>
+
+        {/* Inbox Button */}
+        <button
+          type="button"
+          onClick={onOpenInbox}
+          className="flex h-8.5 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#0F172A] shadow-2xs transition-colors hover:bg-[#F8FAFC]"
+        >
+          <Inbox className="size-3.5 text-[#64748B]" />
+          <span>Inbox</span>
+          {unreadInboxCount > 0 && (
+            <span className="flex size-4 items-center justify-center rounded-full bg-[#E11D48] text-[9px] font-bold text-white">
+              {unreadInboxCount}
+            </span>
+          )}
+        </button>
       </div>
     </div>
   );

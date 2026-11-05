@@ -22,32 +22,18 @@ export default function PosTablePage() {
   // Active Floor Tab: '1st Floor' | '2nd Floor' | 'Rooftop'
   const [activeFloor, setActiveFloor] = useState<FloorZone>("1st Floor");
 
-  // Interaction States (Matching the 8 Artboard States from FigCraft)
-  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false); // State 1: Left Nav Sidebar
-  const [isInboxOpen, setIsInboxOpen] = useState<boolean>(false); // State 3: Right Inbox Panel
-  const [selectedTableId, setSelectedTableId] = useState<string | null>("t-04"); // State 4 & 8: Right Table Panel (Default opens T-4 as in design)
-  const [activityModalTable, setActivityModalTable] = useState<FloorTable | null>(null); // State 5: Table Activity Dialog
+  // Interaction States (Matching the FigCraft Artboard States)
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true); // Left Sidebar active by default
+  const [isInboxOpen, setIsInboxOpen] = useState<boolean>(false); // Right Inbox Panel
+  const [selectedTableId, setSelectedTableId] = useState<string | null>(null); // Selected table
+  const [activityModalTable, setActivityModalTable] = useState<FloorTable | null>(null); // Table Activity Dialog
   const [isAddTableOpen, setIsAddTableOpen] = useState<boolean>(false); // Add Table Modal
-  const [searchQuery, setSearchQuery] = useState<string>(""); // State 7: Search Table
+  const [searchQuery, setSearchQuery] = useState<string>(""); // Search Table
 
   // Get currently selected table object
   const selectedTable = useMemo(() => {
     return tables.find((t) => t.id === selectedTableId) || null;
   }, [tables, selectedTableId]);
-
-  // Search Logic (State 7): Highlight matching table on canvas
-  const highlightedTableId = useMemo(() => {
-    if (!searchQuery.trim()) return null;
-    const q = searchQuery.trim().toLowerCase();
-    const match = tables.find(
-      (t) =>
-        t.zone === activeFloor &&
-        (t.number.toLowerCase() === q ||
-          t.number.toLowerCase().includes(q) ||
-          t.section.toLowerCase().includes(q)),
-    );
-    return match ? match.id : null;
-  }, [searchQuery, tables, activeFloor]);
 
   // Occupancy metrics for active floor
   const floorTables = useMemo(() => {
@@ -56,14 +42,31 @@ export default function PosTablePage() {
 
   const occupiedCount = useMemo(() => {
     return floorTables.filter(
-      (t) => t.status === "OCCUPIED" || t.status === "BILLED" || t.status === "CALLING",
+      (t) =>
+        t.status === "OCCUPIED" ||
+        t.status === "BILLED" ||
+        t.status === "CALLING" ||
+        t.statusTag === "In use" ||
+        t.statusTag === "Billed" ||
+        t.statusTag === "Calling",
     ).length;
   }, [floorTables]);
 
+  const filteredTables = useMemo(() => {
+    if (!searchQuery.trim()) return [];
+    const q = searchQuery.toLowerCase();
+    return tables.filter(
+      (t) =>
+        t.number.toLowerCase().includes(q) ||
+        t.section.toLowerCase().includes(q) ||
+        t.zone.toLowerCase().includes(q),
+    );
+  }, [searchQuery, tables]);
+
   // Handlers
   function handleSelectTable(table: FloorTable) {
-    setSelectedTableId(table.id);
-    setIsInboxOpen(false); // Close inbox when opening table panel
+    setSelectedTableId((prev) => (prev === table.id ? null : table.id));
+    setIsInboxOpen(false); // Close inbox when selecting a table
 
     if (table.zone !== activeFloor) {
       setActiveFloor(table.zone);
@@ -154,89 +157,90 @@ export default function PosTablePage() {
   }
 
   return (
-    <div className="relative flex h-dvh w-full overflow-hidden bg-[#FAFAFA] font-sans dark:bg-background">
-      {/* State 1: Collapsible App Sidebar (Navigation Kiri) */}
-      <PosSidebarNavigation isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+    <div className="flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#0A0B0C] p-3 font-sans antialiased sm:p-5">
+      {/* Outer White Card: Tables Window (rounded-[26px]) */}
+      <div className="relative flex h-[calc(100vh-24px)] w-full max-w-[1560px] overflow-hidden rounded-[26px] bg-white shadow-2xl sm:h-[calc(100vh-40px)]">
+        {/* Left Column: Fixed Navigation Sidebar (240px) */}
+        <PosSidebarNavigation isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
 
-      {/* Main Table View Window Container */}
-      <div className="flex flex-1 flex-col overflow-hidden">
-        {/* Top Window Title Bar */}
-        <FloorWindowHeader
-          isSidebarOpen={isSidebarOpen}
-          onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
-          activeFloor={activeFloor}
-          occupiedCount={occupiedCount}
-          totalCount={floorTables.length}
-          unreadInboxCount={notifications.length}
-          onOpenInbox={handleToggleInbox}
-          isInboxOpen={isInboxOpen}
-        />
-
-        {/* Content Body (Split-screen Master & Detail) */}
-        <div className="flex flex-1 overflow-hidden">
-          {/* Left Master: Floor Browser */}
-          <div className="flex flex-1 flex-col overflow-y-auto">
-            {/* Floor Toolbar */}
-            <FloorToolbar
-              activeFloor={activeFloor}
-              onSelectFloor={setActiveFloor}
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              onAddTable={() => setIsAddTableOpen(true)}
-            />
-
-            {/* Status Legend Bar */}
-            <FloorLegend />
-
-            {/* 2D Architectural Floor Plan Canvas */}
-            <div className="flex-1 p-4 pt-2 sm:p-6">
-              <FloorPlanCanvas
-                tables={tables}
-                selectedTableId={selectedTableId}
-                highlightedTableId={highlightedTableId}
-                searchActive={Boolean(searchQuery.trim())}
-                activeFloor={activeFloor}
-                onSelectTable={handleSelectTable}
-              />
-            </div>
-          </div>
-
-          {/* Right Detail 1: Table Order Panel (State 4 & State 8) */}
-          {selectedTable && !isInboxOpen && (
-            <TableDetailPanel
-              table={selectedTable}
-              onClose={() => setSelectedTableId(null)}
-              onOpenAddItem={(_tblId) =>
-                toast.info(
-                  `Membuka katalog menu untuk menambah pesanan Meja ${selectedTable.number}.`,
-                )
-              }
-              onOpenActivityModal={(tbl) => setActivityModalTable(tbl)}
-              onUpdateQty={handleUpdateQty}
-              onRemoveItem={handleRemoveItem}
-              onPrintBill={handlePrintBill}
-            />
-          )}
-
-          {/* Right Detail 2: Inbox Panel (State 3) */}
-          <InboxSidePanel
-            notifications={notifications}
-            isOpen={isInboxOpen}
-            onClose={() => setIsInboxOpen(false)}
-            onDismiss={handleDismissNotification}
-            onSelectTableFromInbox={handleSelectTableFromInbox}
+        {/* Right Column: Content Column */}
+        <div className="flex flex-1 flex-col overflow-hidden bg-white">
+          {/* Header Title Bar */}
+          <FloorWindowHeader
+            isSidebarOpen={isSidebarOpen}
+            onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
+            activeFloor={activeFloor}
+            occupiedCount={occupiedCount}
+            totalCount={floorTables.length}
           />
+
+          {/* Floor Toolbar */}
+          <FloorToolbar
+            activeFloor={activeFloor}
+            onFloorChange={setActiveFloor}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            filteredTables={filteredTables}
+            onSelectSearchedTable={(tbl) => {
+              handleSelectTable(tbl);
+              setSearchQuery("");
+            }}
+            onOpenAddTableModal={() => setIsAddTableOpen(true)}
+            onOpenInbox={handleToggleInbox}
+            unreadInboxCount={notifications.length}
+          />
+
+          {/* Status Legend Row */}
+          <FloorLegend />
+
+          {/* Floor Canvas & Right Drawer Container */}
+          <div className="relative flex flex-1 overflow-hidden">
+            {/* 2D Floor Plan Canvas */}
+            <FloorPlanCanvas
+              activeFloor={activeFloor}
+              tables={tables}
+              selectedTableId={selectedTableId}
+              onSelectTable={handleSelectTable}
+              searchQuery={searchQuery}
+            />
+
+            {/* Right Drawer 1: Table Order Detail Panel */}
+            {selectedTable && !isInboxOpen && (
+              <TableDetailPanel
+                table={selectedTable}
+                onClose={() => setSelectedTableId(null)}
+                onOpenAddItem={(_tblId) =>
+                  toast.info(
+                    `Membuka katalog menu untuk menambah pesanan Meja ${selectedTable.number}.`,
+                  )
+                }
+                onOpenActivityModal={(tbl) => setActivityModalTable(tbl)}
+                onUpdateQty={handleUpdateQty}
+                onRemoveItem={handleRemoveItem}
+                onPrintBill={handlePrintBill}
+              />
+            )}
+
+            {/* Right Drawer 2: Inbox Panel */}
+            <InboxSidePanel
+              notifications={notifications}
+              isOpen={isInboxOpen}
+              onClose={() => setIsInboxOpen(false)}
+              onDismiss={handleDismissNotification}
+              onSelectTableFromInbox={handleSelectTableFromInbox}
+            />
+          </div>
         </div>
       </div>
 
-      {/* State 5: Table Activity Dialog Modal */}
+      {/* State 5: Table Activity Timeline Modal Dialog */}
       <TableActivityModal
         table={activityModalTable}
         isOpen={Boolean(activityModalTable)}
         onClose={() => setActivityModalTable(null)}
       />
 
-      {/* Add Table Dialog Modal */}
+      {/* Quick Add Table Dialog */}
       <AddTableDialog
         isOpen={isAddTableOpen}
         onClose={() => setIsAddTableOpen(false)}

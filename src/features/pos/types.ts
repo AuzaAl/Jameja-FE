@@ -41,6 +41,7 @@ export interface FloorTable {
   section: string; // e.g. "Main dining", "Outdoor garden", "VIP lounge"
   capacity: number; // e.g. 2, 4, 6
   status: TableStatus;
+  statusTag?: string; // e.g. "In use", "Dirty", "Hold", "Billed", "Calling", "19:30", "Blocked"
   x: number; // visual coordinate x in % or px
   y: number; // visual coordinate y in % or px
   shape?: "square" | "rectangle" | "round";

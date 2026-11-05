@@ -1,9 +1,6 @@
 "use client";
 
-import { PanelLeftClose, PanelLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { BellIcon } from "@/components/icons/animated";
+import { PanelLeftOpen } from "lucide-react";
 import type { FloorZone } from "../types";
 
 interface FloorWindowHeaderProps {
@@ -12,9 +9,6 @@ interface FloorWindowHeaderProps {
   activeFloor: FloorZone;
   occupiedCount: number;
   totalCount: number;
-  unreadInboxCount: number;
-  onOpenInbox: () => void;
-  isInboxOpen: boolean;
 }
 
 export function FloorWindowHeader({
@@ -23,70 +17,28 @@ export function FloorWindowHeader({
   activeFloor,
   occupiedCount,
   totalCount,
-  unreadInboxCount,
-  onOpenInbox,
-  isInboxOpen,
 }: FloorWindowHeaderProps) {
   return (
-    <div className="flex h-13 w-full items-center justify-between border-b border-border/80 bg-white px-4 sm:px-5 dark:bg-card">
-      {/* Left: Sidebar Maximize Toggle + Breadcrumb */}
-      <div className="flex items-center gap-3">
-        <Button
-          type="button"
-          size="sm"
-          onClick={onToggleSidebar}
-          className="flex h-7 w-7 items-center justify-center rounded-md bg-[#075A14] p-0 text-white shadow-xs transition hover:bg-[#075A14]/90"
-          title={isSidebarOpen ? "Tutup Sidebar Navigasi" : "Buka Sidebar Navigasi"}
-          aria-label="Toggle Navigation Sidebar"
-        >
-          {isSidebarOpen ? (
-            <PanelLeftClose className="size-3.5" />
-          ) : (
-            <PanelLeft className="size-3.5" />
-          )}
-        </Button>
-
-        {/* Vertical Divider */}
-        <div className="h-3.5 w-px bg-[#E6EEE6] dark:bg-border" />
-
-        {/* Order Context / Breadcrumb */}
-        <span className="text-[13px] font-medium text-[#5F7261] dark:text-muted-foreground">
-          Tables · {activeFloor}
-        </span>
+    <header className="flex h-11 items-center justify-between border-b border-[#F1F5F9] px-6 select-none">
+      {/* Left: Breadcrumbs & Optional Toggle */}
+      <div className="flex items-center gap-2.5">
+        {!isSidebarOpen && (
+          <button
+            type="button"
+            onClick={onToggleSidebar}
+            title="Buka Navigasi"
+            className="flex h-6 w-6 items-center justify-center rounded-md bg-[#075A14] text-white shadow-xs transition-opacity hover:opacity-90"
+          >
+            <PanelLeftOpen className="size-3.5" />
+          </button>
+        )}
+        <span className="text-xs font-medium text-[#64748B]">Tables · {activeFloor}</span>
       </div>
 
-      {/* Right: Counter + Action Buttons */}
-      <div className="flex items-center gap-3">
-        <span className="text-xs font-normal text-[#71717A] dark:text-muted-foreground">
-          <strong className="font-semibold text-foreground">{occupiedCount}</strong> of {totalCount}{" "}
-          occupied
-        </span>
-
-        {/* Divider */}
-        <div className="h-3.5 w-px bg-border/60" />
-
-        {/* Inbox Button */}
-        <Button
-          type="button"
-          variant={isInboxOpen ? "default" : "outline"}
-          size="sm"
-          onClick={onOpenInbox}
-          className={`relative h-7 gap-1.5 px-2.5 text-xs font-medium transition ${
-            isInboxOpen ? "bg-[#075A14] text-white hover:bg-[#075A14]/90" : ""
-          }`}
-        >
-          <BellIcon size={12} className="inline-flex" />
-          <span>Inbox</span>
-          {unreadInboxCount > 0 && (
-            <Badge
-              variant="destructive"
-              className="ml-1 h-4 min-w-4 px-1 text-[10px] leading-none font-bold"
-            >
-              {unreadInboxCount}
-            </Badge>
-          )}
-        </Button>
+      {/* Right: Occupancy Counter */}
+      <div className="text-xs font-medium text-[#64748B]">
+        {occupiedCount} of {totalCount} occupied
       </div>
-    </div>
+    </header>
   );
 }
