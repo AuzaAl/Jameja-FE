@@ -6,19 +6,19 @@ export function FloorLegend() {
   const items = [
     {
       label: "Available",
-      swatch: "border-[#94A3B8] bg-[#F8FAFC]",
+      swatch: "border-[#94A3B8] bg-gradient-to-b from-[#F8FAFC] to-[#F1F5F9]",
     },
     {
       label: "Occupied",
-      swatch: "border-[#F59E0B] bg-[#FEF3C7]",
+      swatch: "border-[#F59E0B] bg-gradient-to-b from-[#FFFBEB] to-[#FEF3C7]",
     },
     {
       label: "Reserved",
-      swatch: "border-[#818CF8] bg-[#EEF2FF]",
+      swatch: "border-[#8B5CF6] bg-gradient-to-b from-[#F5F3FF] to-[#EDE9FE]",
     },
     {
       label: "Selected",
-      swatch: "border-[#2563EB] bg-[#EFF6FF]",
+      swatch: "border-[#2563EB] bg-gradient-to-b from-[#EFF6FF] to-[#DBEAFE]",
     },
   ];
 
@@ -28,7 +28,7 @@ export function FloorLegend() {
       <div className="flex items-center gap-4">
         {items.map((item) => (
           <div key={item.label} className="flex items-center gap-1.5">
-            <span className={`size-3 rounded-[3px] border ${item.swatch}`} />
+            <span className={`size-3.5 rounded-[4px] border ${item.swatch} shadow-2xs`} />
             <span className="text-[12px] font-medium text-[#475569]">{item.label}</span>
           </div>
         ))}

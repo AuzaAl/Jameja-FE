@@ -19,70 +19,87 @@ export function TableVisualNode({
   isDimmed = false,
   onSelect,
 }: TableVisualNodeProps) {
-  // Resolve visual styling based on table status & statusTag
+  // Check special tags
   const isHold = table.statusTag === "Hold";
 
-  function getStyle(status: TableStatus) {
+  function getStyle(status: TableStatus, selected: boolean) {
+    if (selected) {
+      // 2. Sistem Warna Meja: Selected (Meja T-4)
+      // Fill: #DBEAFE (gradient), Border: #2563EB (2.5px)
+      return {
+        body: "bg-gradient-to-b from-[#EFF6FF] to-[#DBEAFE] border-[2.5px] border-[#2563EB] text-[#1E40AF]",
+        chair: "bg-[#BFDBFE] border-[#2563EB]",
+        meta: "text-[#2563EB]",
+      };
+    }
+
     switch (status) {
       case "AVAILABLE":
+        // Available (Meja Tersedia)
+        // Fill: #F1F5F9 (gradient), Border: #94A3B8 (Slate)
         return {
-          body: "bg-[#F1F5F9] border-[#94A3B8] text-[#0F172A]",
+          body: "bg-gradient-to-b from-[#F8FAFC] to-[#F1F5F9] border border-[#94A3B8] text-[#0F172A]",
           chair: "bg-[#E2E8F0] border-[#94A3B8]",
           meta: "text-[#64748B]",
         };
       case "OCCUPIED":
+        // Occupied (In use / Terisi)
+        // Fill: #FEF3C7 (gradient), Border: #F59E0B
         return {
-          body: "bg-[#FEF3C7] border-[#F59E0B] text-[#78350F]",
+          body: "bg-gradient-to-b from-[#FFFBEB] to-[#FEF3C7] border border-[#F59E0B] text-[#78350F]",
           chair: "bg-[#FDE68A] border-[#D97706]",
           meta: "text-[#92400E]",
         };
       case "DIRTY":
         return {
-          body: "bg-[#E7E5E4] border-[#A8A29E] text-[#1C1917]",
+          body: "bg-gradient-to-b from-[#FAFAF9] to-[#E7E5E4] border border-[#A8A29E] text-[#1C1917]",
           chair: "bg-[#D6D3D1] border-[#78716C]",
           meta: "text-[#78716C]",
         };
       case "RESERVED":
         if (isHold) {
           return {
-            body: "bg-[#EEF2FF] border-[#818CF8] text-[#312E81]",
-            chair: "bg-[#E0E7FF] border-[#6366F1]",
+            body: "bg-gradient-to-b from-[#EEF2FF] to-[#E0E7FF] border border-[#818CF8] text-[#312E81]",
+            chair: "bg-[#C7D2FE] border-[#6366F1]",
             meta: "text-[#4F46E5]",
           };
         }
+        // Reserved (Hold / Booking / 19:30)
+        // Fill: #EDE9FE (gradient), Border: #8B5CF6
         return {
-          body: "bg-[#F3E8FF] border-[#C084FC] text-[#581C87]",
-          chair: "bg-[#E9D5FF] border-[#A855F7]",
-          meta: "text-[#7E22CE]",
+          body: "bg-gradient-to-b from-[#F5F3FF] to-[#EDE9FE] border border-[#8B5CF6] text-[#4C1D95]",
+          chair: "bg-[#DDD6FE] border-[#7C3AED]",
+          meta: "text-[#6D28D9]",
         };
       case "BILLED":
         return {
-          body: "bg-[#FFEDD5] border-[#FB923C] text-[#7C2D12]",
+          body: "bg-gradient-to-b from-[#FFF7ED] to-[#FFEDD5] border border-[#FB923C] text-[#7C2D12]",
           chair: "bg-[#FED7AA] border-[#EA580C]",
           meta: "text-[#C2410C]",
         };
       case "CALLING":
         return {
-          body: "bg-[#FFE4E6] border-[#F43F5E] text-[#881337]",
+          body: "bg-gradient-to-b from-[#FFF1F2] to-[#FFE4E6] border border-[#F43F5E] text-[#881337]",
           chair: "bg-[#FECDD3] border-[#E11D48]",
           meta: "text-[#BE123C]",
         };
       case "BLOCKED":
         return {
-          body: "bg-[#E2E8F0] border-[#94A3B8] text-[#0F172A]",
+          body: "bg-gradient-to-b from-[#F1F5F9] to-[#E2E8F0] border border-[#94A3B8] text-[#0F172A]",
           chair: "bg-[#CBD5E1] border-[#94A3B8]",
           meta: "text-[#64748B]",
         };
       default:
         return {
-          body: "bg-[#F1F5F9] border-[#94A3B8] text-[#0F172A]",
+          body: "bg-gradient-to-b from-[#F8FAFC] to-[#F1F5F9] border border-[#94A3B8] text-[#0F172A]",
           chair: "bg-[#E2E8F0] border-[#94A3B8]",
           meta: "text-[#64748B]",
         };
     }
   }
 
-  function getTagColor(tag?: string) {
+  function getTagColor(tag?: string, selected?: boolean) {
+    if (selected) return "bg-[#2563EB]";
     if (!tag) return "";
     switch (tag.toLowerCase()) {
       case "in use":
@@ -104,8 +121,8 @@ export function TableVisualNode({
     }
   }
 
-  const style = getStyle(table.status);
-  const tagColor = getTagColor(table.statusTag);
+  const style = getStyle(table.status, isSelected);
+  const tagColor = getTagColor(table.statusTag, isSelected);
   const is2Seats = table.capacity === 2;
   const is6Seats = table.capacity >= 6;
 
@@ -186,10 +203,10 @@ export function TableVisualNode({
       {/* Table Body (76x76px) */}
       <div
         className={cn(
-          "relative z-10 flex size-[76px] flex-col items-center justify-center rounded-[10px] border shadow-xs transition-all duration-150",
+          "relative z-10 flex size-[76px] flex-col items-center justify-center rounded-[10px] shadow-xs transition-all duration-150",
           "group-hover:shadow-md",
           style.body,
-          isSelected && "border-[#075A14] ring-3 ring-[#075A14] ring-offset-1",
+          isSelected && "shadow-md ring-2 ring-[#2563EB]/40",
           isHighlighted && "ring-3 ring-blue-500 ring-offset-1",
         )}
       >

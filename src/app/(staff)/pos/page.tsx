@@ -157,79 +157,76 @@ export default function PosTablePage() {
   }
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#0A0B0C] p-3 font-sans antialiased sm:p-5">
-      {/* Outer White Card: Tables Window (rounded-[26px]) */}
-      <div className="relative flex h-[calc(100vh-24px)] w-full max-w-[1560px] overflow-hidden rounded-[26px] bg-white shadow-2xl sm:h-[calc(100vh-40px)]">
-        {/* Left Column: Fixed Navigation Sidebar (240px) */}
-        <PosSidebarNavigation isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+    <div className="flex h-dvh w-full overflow-hidden bg-white font-sans antialiased select-none">
+      {/* Left Column: Fixed Navigation Sidebar (240px) */}
+      <PosSidebarNavigation isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
 
-        {/* Right Column: Content Column */}
-        <div className="flex flex-1 flex-col overflow-hidden bg-white">
-          {/* Header Title Bar */}
-          <FloorWindowHeader
-            isSidebarOpen={isSidebarOpen}
-            onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
-            activeFloor={activeFloor}
-            occupiedCount={occupiedCount}
-            totalCount={floorTables.length}
-          />
+      {/* Right Column: Content Column */}
+      <div className="flex flex-1 flex-col overflow-hidden bg-white">
+        {/* Header Title Bar */}
+        <FloorWindowHeader
+          isSidebarOpen={isSidebarOpen}
+          onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
+          activeFloor={activeFloor}
+          occupiedCount={occupiedCount}
+          totalCount={floorTables.length}
+        />
 
-          {/* Floor Toolbar */}
-          <FloorToolbar
+        {/* Floor Toolbar */}
+        <FloorToolbar
+          activeFloor={activeFloor}
+          onFloorChange={setActiveFloor}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          filteredTables={filteredTables}
+          onSelectSearchedTable={(tbl) => {
+            handleSelectTable(tbl);
+            setSearchQuery("");
+          }}
+          onOpenAddTableModal={() => setIsAddTableOpen(true)}
+          onOpenInbox={handleToggleInbox}
+          unreadInboxCount={notifications.length}
+        />
+
+        {/* Status Legend Row */}
+        <FloorLegend />
+
+        {/* Floor Canvas & Right Drawer Container */}
+        <div className="relative flex flex-1 overflow-hidden">
+          {/* 2D Floor Plan Canvas */}
+          <FloorPlanCanvas
             activeFloor={activeFloor}
-            onFloorChange={setActiveFloor}
+            tables={tables}
+            selectedTableId={selectedTableId}
+            onSelectTable={handleSelectTable}
             searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            filteredTables={filteredTables}
-            onSelectSearchedTable={(tbl) => {
-              handleSelectTable(tbl);
-              setSearchQuery("");
-            }}
-            onOpenAddTableModal={() => setIsAddTableOpen(true)}
-            onOpenInbox={handleToggleInbox}
-            unreadInboxCount={notifications.length}
           />
 
-          {/* Status Legend Row */}
-          <FloorLegend />
-
-          {/* Floor Canvas & Right Drawer Container */}
-          <div className="relative flex flex-1 overflow-hidden">
-            {/* 2D Floor Plan Canvas */}
-            <FloorPlanCanvas
-              activeFloor={activeFloor}
-              tables={tables}
-              selectedTableId={selectedTableId}
-              onSelectTable={handleSelectTable}
-              searchQuery={searchQuery}
+          {/* Right Drawer 1: Table Order Detail Panel */}
+          {selectedTable && !isInboxOpen && (
+            <TableDetailPanel
+              table={selectedTable}
+              onClose={() => setSelectedTableId(null)}
+              onOpenAddItem={(_tblId) =>
+                toast.info(
+                  `Membuka katalog menu untuk menambah pesanan Meja ${selectedTable.number}.`,
+                )
+              }
+              onOpenActivityModal={(tbl) => setActivityModalTable(tbl)}
+              onUpdateQty={handleUpdateQty}
+              onRemoveItem={handleRemoveItem}
+              onPrintBill={handlePrintBill}
             />
+          )}
 
-            {/* Right Drawer 1: Table Order Detail Panel */}
-            {selectedTable && !isInboxOpen && (
-              <TableDetailPanel
-                table={selectedTable}
-                onClose={() => setSelectedTableId(null)}
-                onOpenAddItem={(_tblId) =>
-                  toast.info(
-                    `Membuka katalog menu untuk menambah pesanan Meja ${selectedTable.number}.`,
-                  )
-                }
-                onOpenActivityModal={(tbl) => setActivityModalTable(tbl)}
-                onUpdateQty={handleUpdateQty}
-                onRemoveItem={handleRemoveItem}
-                onPrintBill={handlePrintBill}
-              />
-            )}
-
-            {/* Right Drawer 2: Inbox Panel */}
-            <InboxSidePanel
-              notifications={notifications}
-              isOpen={isInboxOpen}
-              onClose={() => setIsInboxOpen(false)}
-              onDismiss={handleDismissNotification}
-              onSelectTableFromInbox={handleSelectTableFromInbox}
-            />
-          </div>
+          {/* Right Drawer 2: Inbox Panel */}
+          <InboxSidePanel
+            notifications={notifications}
+            isOpen={isInboxOpen}
+            onClose={() => setIsInboxOpen(false)}
+            onDismiss={handleDismissNotification}
+            onSelectTableFromInbox={handleSelectTableFromInbox}
+          />
         </div>
       </div>
 
