@@ -3,17 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, ChevronRight } from "lucide-react";
-import {
-  BellIcon,
-  ClockIcon,
-  CookingPotIcon,
-  ReceiptIcon,
-} from "@/components/icons/animated";
+import { BellIcon, ClockIcon, CookingPotIcon, ReceiptIcon } from "@/components/icons/animated";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
 interface InboxItem {

@@ -9,19 +9,39 @@ export function PosMetrics({ tables }: PosMetricsProps) {
   const total = tables.length;
   const available = tables.filter((t) => t.status === "AVAILABLE").length;
   const occupied = tables.filter(
-    (t) => t.status === "OCCUPIED" || t.status === "ORDERING",
+    (t) => t.status === "OCCUPIED" || t.status === "CALLING" || t.status === "SELECTED",
   ).length;
-  const preparing = tables.filter((t) => t.status === "PREPARING").length;
-  const ready = tables.filter((t) => t.status === "READY").length;
-  const payment = tables.filter((t) => t.status === "PAYMENT").length;
+  const billed = tables.filter((t) => t.status === "BILLED").length;
+  const reserved = tables.filter((t) => t.status === "RESERVED").length;
+  const dirty = tables.filter((t) => t.status === "DIRTY" || t.status === "BLOCKED").length;
 
   const metrics = [
     { label: "Total Meja", value: total, tone: "text-foreground bg-muted/40" },
-    { label: "Kosong", value: available, tone: "text-zinc-600 bg-zinc-100 dark:bg-zinc-800 dark:text-zinc-300" },
-    { label: "Terisi & Pesan", value: occupied, tone: "text-blue-700 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-300" },
-    { label: "Dapur Memasak", value: preparing, tone: "text-amber-800 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-300" },
-    { label: "Siap Saji", value: ready, tone: "text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300" },
-    { label: "Minta Bill / Bayar", value: payment, tone: "text-violet-700 bg-violet-50 dark:bg-violet-950/60 dark:text-violet-300" },
+    {
+      label: "Kosong (Available)",
+      value: available,
+      tone: "text-zinc-600 bg-zinc-100 dark:bg-zinc-800 dark:text-zinc-300",
+    },
+    {
+      label: "Terisi (Occupied)",
+      value: occupied,
+      tone: "text-amber-800 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-300",
+    },
+    {
+      label: "Minta Bill (Billed)",
+      value: billed,
+      tone: "text-rose-700 bg-rose-50 dark:bg-rose-950/60 dark:text-rose-300",
+    },
+    {
+      label: "Dipesan (Reserved)",
+      value: reserved,
+      tone: "text-purple-700 bg-purple-50 dark:bg-purple-950/60 dark:text-purple-300",
+    },
+    {
+      label: "Kotor / Blokir",
+      value: dirty,
+      tone: "text-slate-700 bg-slate-100 dark:bg-slate-800 dark:text-slate-300",
+    },
   ];
 
   return (

@@ -1,27 +1,67 @@
-import type { TableStatus } from "@/lib/constants";
+export type TableStatus =
+  "AVAILABLE" | "OCCUPIED" | "BILLED" | "CALLING" | "RESERVED" | "DIRTY" | "BLOCKED" | "SELECTED";
+
+export type OrderItemStatus =
+  "PENDING" | "PREPARING" | "COOKING" | "READY" | "SERVED" | "CANCELLED";
+
+export type OrderStatus = OrderItemStatus;
+
+export type FloorZone = "1st Floor" | "2nd Floor" | "Rooftop";
+
+export interface OrderItemModifier {
+  name: string;
+  price?: number;
+}
 
 export interface OrderItem {
   id: string;
   name: string;
-  qty: number;
+  category: "food" | "drink" | "dessert";
   price: number;
+  qty: number;
+  thumbnail: string;
+  status: OrderStatus;
   notes?: string;
-  status: "NEW" | "PREPARING" | "READY" | "SERVED";
+  modifiers?: OrderItemModifier[];
+}
+
+export interface TableActivityLog {
+  id: string;
+  timestamp: string;
+  type: "OPEN" | "ORDER" | "STATUS" | "CALL" | "BILL" | "PAYMENT";
+  title: string;
+  description: string;
+  actor: string;
 }
 
 export interface FloorTable {
   id: string;
-  number: string;
-  capacity: number;
-  zone: "indoor" | "outdoor" | "vip";
+  number: string; // e.g. "T-1", "T-4"
+  zone: FloorZone;
+  section: string; // e.g. "Main dining", "Outdoor garden", "VIP lounge"
+  capacity: number; // e.g. 2, 4, 6
   status: TableStatus;
+  x: number; // visual coordinate x in % or px
+  y: number; // visual coordinate y in % or px
+  shape?: "square" | "rectangle" | "round";
   guestCount?: number;
   openedAt?: string;
   durationMinutes?: number;
-  orders: OrderItem[];
+  serverName?: string;
   subtotal: number;
+  orders: OrderItem[];
+  activities?: TableActivityLog[];
   hasCall?: boolean;
   hasBillRequest?: boolean;
 }
 
-export type ZoneFilter = "all" | "indoor" | "outdoor" | "vip";
+export interface InboxNotification {
+  id: string;
+  tableNumber: string;
+  zone: FloorZone;
+  type: "call" | "bill" | "ready";
+  title: string;
+  description: string;
+  timeAgo: string;
+  total?: number;
+}

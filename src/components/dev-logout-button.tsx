@@ -14,10 +14,15 @@ import { ROLE_LABEL, type Role } from "@/lib/constants";
 export function DevLogoutButton() {
   const pathname = usePathname();
   const router = useRouter();
-  const [role, setRole] = useState<Role | null>(null);
+  const [role, setRole] = useState<Role | null>(() =>
+    typeof window !== "undefined" ? getSessionRole() : null,
+  );
 
   useEffect(() => {
-    setRole(getSessionRole());
+    const timer = setTimeout(() => {
+      setRole(getSessionRole());
+    }, 0);
+    return () => clearTimeout(timer);
   }, [pathname]);
 
   // Sembunyikan jika sedang di layar login / pin
@@ -31,7 +36,7 @@ export function DevLogoutButton() {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2.5 rounded-full border border-zinc-200 bg-white/95 px-4 py-2 shadow-xl backdrop-blur transition-all hover:scale-105 hover:shadow-2xl dark:border-zinc-800 dark:bg-zinc-900/95">
+    <div className="fixed right-4 bottom-4 z-50 flex items-center gap-2.5 rounded-full border border-zinc-200 bg-white/95 px-4 py-2 shadow-xl backdrop-blur transition-all hover:scale-105 hover:shadow-2xl dark:border-zinc-800 dark:bg-zinc-900/95">
       {role ? (
         <span className="flex items-center gap-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-200">
           <User className="size-3.5 text-zinc-500" />

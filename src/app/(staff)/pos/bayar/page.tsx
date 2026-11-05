@@ -2,16 +2,8 @@
 
 import { useState, useMemo, Suspense } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import {
-  ArrowLeft,
-  Banknote,
-  QrCode,
-  CheckCircle2,
-  Printer,
-  Users,
-  Clock,
-} from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { ArrowLeft, Banknote, QrCode, CheckCircle2, Printer } from "lucide-react";
 import { CreditCardIcon, ReceiptIcon } from "@/components/icons/animated";
 import { toast } from "sonner";
 
@@ -25,7 +17,6 @@ import { INITIAL_TABLES } from "@/features/pos/mock-data";
 import type { FloorTable } from "@/features/pos/types";
 
 function PaymentContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const tableParam = searchParams.get("meja");
 
@@ -52,7 +43,9 @@ function PaymentContent() {
       <div className="flex min-h-[60vh] flex-col items-center justify-center p-6 text-center">
         <ReceiptIcon size={48} className="text-muted-foreground" />
         <h2 className="mt-3 text-lg font-bold">Tidak Ada Tagihan Aktif</h2>
-        <p className="mt-1 text-xs text-muted-foreground">Semua meja dalam kondisi kosong atau lunas.</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Semua meja dalam kondisi kosong atau lunas.
+        </p>
         <Button asChild className="mt-4" size="sm">
           <Link href="/pos">Kembali ke Table View</Link>
         </Button>
@@ -92,10 +85,10 @@ function PaymentContent() {
             </Link>
           </Button>
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-foreground">
-              Kasir Pembayaran
-            </h1>
-            <p className="text-xs text-muted-foreground">Proses pelunasan tagihan &amp; tutup sesi meja</p>
+            <h1 className="text-xl font-bold tracking-tight text-foreground">Kasir Pembayaran</h1>
+            <p className="text-xs text-muted-foreground">
+              Proses pelunasan tagihan &amp; tutup sesi meja
+            </p>
           </div>
         </div>
 
@@ -137,7 +130,7 @@ function PaymentContent() {
           <div className="my-5 rounded-lg border border-border bg-card p-3.5 text-left text-xs">
             <div className="flex justify-between py-1 text-muted-foreground">
               <span>Metode</span>
-              <span className="font-semibold uppercase text-foreground">{payMethod}</span>
+              <span className="font-semibold text-foreground uppercase">{payMethod}</span>
             </div>
             <div className="flex justify-between py-1 text-muted-foreground">
               <span>Total Tagihan</span>
@@ -188,7 +181,8 @@ function PaymentContent() {
                     </Badge>
                   </div>
                   <CardDescription className="mt-0.5 text-xs">
-                    {currentTable.guestCount ?? 2} Tamu · Dibuka pukul {currentTable.openedAt ?? "12:00"}
+                    {currentTable.guestCount ?? 2} Tamu · Dibuka pukul{" "}
+                    {currentTable.openedAt ?? "12:00"}
                   </CardDescription>
                 </div>
                 {currentTable.hasBillRequest && (
@@ -361,11 +355,12 @@ function PaymentContent() {
                       placeholder="Contoh: APPR-882914"
                       value={edcRef}
                       onChange={(e) => setEdcRef(e.target.value)}
-                      className="mt-1 h-10 text-xs font-mono"
+                      className="mt-1 h-10 font-mono text-xs"
                     />
                   </div>
                   <p className="text-[11px] text-muted-foreground">
-                    Gesek kartu di mesin EDC kasir, lalu masukkan nomor approval sebagai bukti audit.
+                    Gesek kartu di mesin EDC kasir, lalu masukkan nomor approval sebagai bukti
+                    audit.
                   </p>
                 </TabsContent>
               </Tabs>

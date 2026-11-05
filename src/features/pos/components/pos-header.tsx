@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
 import {
   BellIcon,
   ReceiptIcon,
@@ -15,7 +14,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Role } from "@/lib/constants";
-import { ROLE_LABEL } from "@/lib/constants";
 
 interface PosHeaderProps {
   currentRole: Role;
@@ -106,7 +104,7 @@ export function PosHeader({
           <Link href="/pos/minta-bill">
             <Badge
               variant="destructive"
-              className="flex cursor-pointer items-center gap-1.5 px-2.5 py-1 text-xs animate-pulse font-medium hover:opacity-90"
+              className="flex animate-pulse cursor-pointer items-center gap-1.5 px-2.5 py-1 text-xs font-medium hover:opacity-90"
             >
               <ReceiptIcon size={14} />
               <span>{billRequestsCount} Minta Bill</span>
@@ -116,9 +114,7 @@ export function PosHeader({
 
         {activeCallsCount > 0 && (
           <Link href="/pos/minta-bill">
-            <Badge
-              className="flex cursor-pointer items-center gap-1.5 border-transparent bg-amber-500 px-2.5 py-1 text-xs text-white font-medium hover:opacity-90"
-            >
+            <Badge className="flex cursor-pointer items-center gap-1.5 border-transparent bg-amber-500 px-2.5 py-1 text-xs font-medium text-white hover:opacity-90">
               <BellIcon size={14} />
               <span>{activeCallsCount} Panggilan</span>
             </Badge>
@@ -127,9 +123,7 @@ export function PosHeader({
 
         {readyOrdersCount > 0 && (
           <Link href="/pos/minta-bill">
-            <Badge
-              className="flex cursor-pointer items-center gap-1.5 border-transparent bg-emerald-600 px-2.5 py-1 text-xs text-white font-medium hover:opacity-90"
-            >
+            <Badge className="flex cursor-pointer items-center gap-1.5 border-transparent bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:opacity-90">
               <CookingPotIcon size={14} />
               <span>{readyOrdersCount} Siap Saji</span>
             </Badge>
