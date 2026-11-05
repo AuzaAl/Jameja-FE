@@ -25,7 +25,7 @@ export default function PosTablePage() {
   // Interaction States (Matching the FigCraft Artboard States)
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true); // Left Sidebar active by default
   const [isInboxOpen, setIsInboxOpen] = useState<boolean>(false); // Right Inbox Panel
-  const [selectedTableId, setSelectedTableId] = useState<string | null>(null); // Selected table
+  const [selectedTableId, setSelectedTableId] = useState<string | null>("t-04"); // Table T-4 opened by default
   const [activityModalTable, setActivityModalTable] = useState<FloorTable | null>(null); // Table Activity Dialog
   const [isAddTableOpen, setIsAddTableOpen] = useState<boolean>(false); // Add Table Modal
   const [searchQuery, setSearchQuery] = useState<string>(""); // Search Table

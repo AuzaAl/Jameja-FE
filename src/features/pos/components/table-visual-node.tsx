@@ -1,6 +1,6 @@
 "use client";
 
-import { Users } from "lucide-react";
+import { Users, Check } from "lucide-react";
 import type { FloorTable, TableStatus } from "../types";
 import { cn } from "@/lib/utils";
 
@@ -138,8 +138,12 @@ export function TableVisualNode({
         transform: isSelected ? "scale(1.05)" : undefined,
       }}
     >
-      {/* Status Pill Tag (top-right of frame) */}
-      {table.statusTag && (
+      {/* Status Pill Tag / Selected Checkmark (top-right of frame) */}
+      {isSelected ? (
+        <span className="ring-1.5 absolute -top-1 -right-1 z-20 flex size-4.5 items-center justify-center rounded-full bg-[#2563EB] text-white shadow-xs ring-white">
+          <Check className="size-2.5 stroke-[3]" />
+        </span>
+      ) : table.statusTag ? (
         <span
           className={cn(
             "absolute -top-1 -right-1 z-20 flex h-4 min-w-[38px] items-center justify-center rounded-full px-2 text-[9px] leading-none font-bold text-white shadow-xs",
@@ -148,7 +152,7 @@ export function TableVisualNode({
         >
           {table.statusTag}
         </span>
-      )}
+      ) : null}
 
       {/* Top Chair(s) */}
       {is6Seats ? (
@@ -222,11 +226,13 @@ export function TableVisualNode({
         >
           {table.status === "BLOCKED" ? (
             <span>Blocked</span>
-          ) : (
+          ) : table.number === "T-1" ? (
             <>
               <Users className="size-2.5 shrink-0" />
-              <span>{table.capacity} seats</span>
+              <span>{table.capacity}</span>
             </>
+          ) : (
+            <span>{table.capacity} seats</span>
           )}
         </div>
       </div>
