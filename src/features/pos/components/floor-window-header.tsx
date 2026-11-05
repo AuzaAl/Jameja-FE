@@ -9,6 +9,7 @@ interface FloorWindowHeaderProps {
   activeFloor: FloorZone;
   occupiedCount: number;
   totalCount: number;
+  selectedTableNumber?: string | null;
 }
 
 export function FloorWindowHeader({
@@ -17,6 +18,7 @@ export function FloorWindowHeader({
   activeFloor,
   occupiedCount,
   totalCount,
+  selectedTableNumber,
 }: FloorWindowHeaderProps) {
   return (
     <header className="flex h-11 items-center justify-between border-b border-[#F1F5F9] px-6 select-none">
@@ -32,7 +34,11 @@ export function FloorWindowHeader({
             <PanelLeftOpen className="size-3.5" />
           </button>
         )}
-        <span className="text-xs font-medium text-[#64748B]">Tables · {activeFloor}</span>
+        <span className="text-xs font-medium text-[#64748B]">
+          {selectedTableNumber
+            ? `Table ${selectedTableNumber} · ${activeFloor}`
+            : `Tables · ${activeFloor}`}
+        </span>
       </div>
 
       {/* Right: Occupancy Counter */}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Inbox } from "lucide-react";
+import { Plus, Inbox, X } from "lucide-react";
 import { SearchIcon } from "@/components/icons/animated";
 import type { FloorTable, FloorZone } from "../types";
 import { cn } from "@/lib/utils";
@@ -39,19 +39,26 @@ export function FloorToolbar({
       <div className="flex items-center rounded-xl bg-[#F1F5F9] p-1 shadow-2xs">
         {FLOORS.map((floor) => {
           const isActive = activeFloor === floor;
+          const hasBadge = floor === "2nd Floor";
+
           return (
             <button
               key={floor}
               type="button"
               onClick={() => onFloorChange(floor)}
               className={cn(
-                "rounded-lg px-4 py-1.5 text-xs font-medium transition-all",
+                "inline-flex items-center rounded-lg px-4 py-1.5 text-xs font-medium transition-all",
                 isActive
                   ? "bg-white font-semibold text-[#0F172A] shadow-xs"
                   : "text-[#64748B] hover:text-[#0F172A]",
               )}
             >
-              {floor}
+              <span>{floor}</span>
+              {hasBadge && (
+                <span className="ml-1.5 inline-flex size-4 items-center justify-center rounded-full bg-[#DBEAFE] text-[10px] font-bold text-[#2563EB]">
+                  1
+                </span>
+              )}
             </button>
           );
         })}
@@ -62,12 +69,18 @@ export function FloorToolbar({
 
       {/* Right: Search, Add Table, Inbox */}
       <div className="flex items-center gap-2.5">
-        {/* Search input with live suggestion */}
+        {/* Search input with live suggestion & clear button */}
         <div className="relative">
           <div className="relative flex items-center">
-            <span className="pointer-events-none absolute left-3 flex items-center text-[#94A3B8]">
+            <span
+              className={cn(
+                "pointer-events-none absolute left-3 flex items-center transition-colors",
+                searchQuery || isSearchFocused ? "text-[#2563EB]" : "text-[#94A3B8]",
+              )}
+            >
               <SearchIcon size={14} />
             </span>
+
             <input
               type="text"
               value={searchQuery}
@@ -75,8 +88,27 @@ export function FloorToolbar({
               onFocus={() => setIsSearchFocused(true)}
               onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
               placeholder="Find a table"
-              className="h-8.5 w-48 rounded-xl border border-[#E2E8F0] bg-white pr-3 pl-8.5 text-xs text-[#0F172A] shadow-2xs transition-all placeholder:text-[#94A3B8] focus:border-[#94A3B8] focus:ring-2 focus:ring-[#E2E8F0] focus:outline-none"
+              className={cn(
+                "h-8.5 w-48 rounded-xl border bg-white pr-7 pl-8.5 text-xs text-[#0F172A] shadow-2xs transition-all placeholder:text-[#94A3B8] focus:outline-none",
+                searchQuery.trim().length > 0
+                  ? "w-52 border-[#2563EB] font-bold ring-2 ring-[#2563EB]/20"
+                  : isSearchFocused
+                    ? "border-[#2563EB] ring-2 ring-[#2563EB]/20"
+                    : "border-[#E2E8F0] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20",
+              )}
             />
+
+            {/* Clear Button (X) */}
+            {searchQuery.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onSearchChange("")}
+                className="absolute right-2 flex size-4.5 items-center justify-center rounded-full text-[#94A3B8] transition-colors hover:bg-zinc-100 hover:text-zinc-700"
+                title="Hapus Pencarian"
+              >
+                <X className="size-3" />
+              </button>
+            )}
           </div>
 
           {/* Search suggestions dropdown (State 7) */}

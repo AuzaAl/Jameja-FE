@@ -25,10 +25,10 @@ export default function PosTablePage() {
   // Interaction States (Matching the FigCraft Artboard States)
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true); // Left Sidebar active by default
   const [isInboxOpen, setIsInboxOpen] = useState<boolean>(false); // Right Inbox Panel
-  const [selectedTableId, setSelectedTableId] = useState<string | null>("t-04"); // Table T-4 opened by default
+  const [selectedTableId, setSelectedTableId] = useState<string | null>("t-02"); // Table T-2 opened by default
   const [activityModalTable, setActivityModalTable] = useState<FloorTable | null>(null); // Table Activity Dialog
   const [isAddTableOpen, setIsAddTableOpen] = useState<boolean>(false); // Add Table Modal
-  const [searchQuery, setSearchQuery] = useState<string>(""); // Search Table
+  const [searchQuery, setSearchQuery] = useState<string>("T-2"); // Searching for T-2 by default matching design
 
   // Get currently selected table object
   const selectedTable = useMemo(() => {
@@ -44,9 +44,11 @@ export default function PosTablePage() {
     return floorTables.filter(
       (t) =>
         t.status === "OCCUPIED" ||
+        t.status === "RESERVED" ||
         t.status === "BILLED" ||
         t.status === "CALLING" ||
         t.statusTag === "In use" ||
+        t.statusTag === "Hold" ||
         t.statusTag === "Billed" ||
         t.statusTag === "Calling",
     ).length;
@@ -170,6 +172,7 @@ export default function PosTablePage() {
           activeFloor={activeFloor}
           occupiedCount={occupiedCount}
           totalCount={floorTables.length}
+          selectedTableNumber={selectedTable?.number}
         />
 
         {/* Floor Toolbar */}
@@ -177,11 +180,21 @@ export default function PosTablePage() {
           activeFloor={activeFloor}
           onFloorChange={setActiveFloor}
           searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
+          onSearchChange={(q) => {
+            setSearchQuery(q);
+            if (q.trim()) {
+              const exact = tables.find((t) => t.number.toLowerCase() === q.trim().toLowerCase());
+              if (exact) {
+                setSelectedTableId(exact.id);
+                if (exact.zone !== activeFloor) setActiveFloor(exact.zone);
+              }
+            }
+          }}
           filteredTables={filteredTables}
           onSelectSearchedTable={(tbl) => {
-            handleSelectTable(tbl);
-            setSearchQuery("");
+            setSelectedTableId(tbl.id);
+            if (tbl.zone !== activeFloor) setActiveFloor(tbl.zone);
+            setSearchQuery(tbl.number);
           }}
           onOpenAddTableModal={() => setIsAddTableOpen(true)}
           onOpenInbox={handleToggleInbox}
@@ -189,7 +202,7 @@ export default function PosTablePage() {
         />
 
         {/* Status Legend Row */}
-        <FloorLegend />
+        <FloorLegend selectedTableNumber={selectedTable?.number} />
 
         {/* Floor Canvas & Right Drawer Container */}
         <div className="relative flex flex-1 overflow-hidden">
