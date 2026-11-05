@@ -4,7 +4,6 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { env } from "@/config/env";
 import { cn } from "@/lib/utils";
 import { Providers } from "./providers";
-import { DevLogoutButton } from "@/components/dev-logout-button";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -40,7 +39,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="id" suppressHydrationWarning className={cn(geist.variable, geistMono.variable)}>
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
         <Providers>{children}</Providers>
-        <DevLogoutButton />
         <Toaster position="top-right" richColors />
       </body>
     </html>
