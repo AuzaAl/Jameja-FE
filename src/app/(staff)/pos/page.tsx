@@ -24,11 +24,11 @@ export default function PosTablePage() {
 
   // Interaction States (Matching the FigCraft Artboard States)
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true); // Left Sidebar active by default
-  const [isInboxOpen, setIsInboxOpen] = useState<boolean>(false); // Right Inbox Panel
-  const [selectedTableId, setSelectedTableId] = useState<string | null>("t-02"); // Table T-2 opened by default
+  const [isInboxOpen, setIsInboxOpen] = useState<boolean>(false); // Right Inbox Panel closed initially
+  const [selectedTableId, setSelectedTableId] = useState<string | null>(null); // No table selected initially
   const [activityModalTable, setActivityModalTable] = useState<FloorTable | null>(null); // Table Activity Dialog
   const [isAddTableOpen, setIsAddTableOpen] = useState<boolean>(false); // Add Table Modal
-  const [searchQuery, setSearchQuery] = useState<string>("T-2"); // Searching for T-2 by default matching design
+  const [searchQuery, setSearchQuery] = useState<string>(""); // Search empty initially
 
   // Get currently selected table object
   const selectedTable = useMemo(() => {
