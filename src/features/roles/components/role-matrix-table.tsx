@@ -20,7 +20,7 @@ import type { Role } from "@/lib/constants";
 interface RoleMatrixTableProps {
   matrix: RolePermissionsMatrix;
   onTogglePermission: (role: Role, permissionId: string, nextValue: boolean) => void;
-  onToggleCategoryForRole: (
+  onToggleCategoryForRole?: (
     role: Role,
     categoryId: PermissionCategoryId,
     nextValue: boolean,
@@ -32,7 +32,6 @@ interface RoleMatrixTableProps {
 export function RoleMatrixTable({
   matrix,
   onTogglePermission,
-  onToggleCategoryForRole,
   searchQuery,
   selectedCategory,
 }: RoleMatrixTableProps) {
@@ -121,11 +120,9 @@ export function RoleMatrixTable({
                   key={category.id}
                   categoryName={category.name}
                   categoryDesc={category.description}
-                  categoryId={category.id}
                   items={items}
                   matrix={matrix}
                   onTogglePermission={onTogglePermission}
-                  onToggleCategoryForRole={onToggleCategoryForRole}
                 />
               ))}
             </TableBody>
@@ -139,15 +136,9 @@ export function RoleMatrixTable({
 interface CategorySectionProps {
   categoryName: string;
   categoryDesc: string;
-  _categoryId?: PermissionCategoryId;
   items: PermissionItem[];
   matrix: RolePermissionsMatrix;
   onTogglePermission: (role: Role, permissionId: string, nextValue: boolean) => void;
-  _onToggleCategoryForRole?: (
-    role: Role,
-    categoryId: PermissionCategoryId,
-    nextValue: boolean,
-  ) => void;
 }
 
 function CategorySection({
