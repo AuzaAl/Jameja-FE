@@ -7,5 +7,7 @@ export default function PosOrderTambahItemPage() {
   const params = useParams();
   const id = typeof params?.id === "string" ? params.id : "t-04";
 
-  return <OrderBuilderView initialTableId={id} initialMode="Dine In" />;
+  return (
+    <OrderBuilderView initialTableId={id} initialMode="Dine In" isAddingToExistingOrder={true} />
+  );
 }

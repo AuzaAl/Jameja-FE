@@ -94,11 +94,13 @@ const DEMO_ORDER_ITEMS: OrderItem[] = [
 interface OrderBuilderViewProps {
   initialTableId?: string | null;
   initialMode?: FulfilmentType;
+  isAddingToExistingOrder?: boolean;
 }
 
 export function OrderBuilderView({
   initialTableId = null,
   initialMode = "Dine In",
+  isAddingToExistingOrder = false,
 }: OrderBuilderViewProps) {
   const router = useRouter();
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -145,10 +147,10 @@ export function OrderBuilderView({
   const [guestCount, setGuestCount] = useState<number>(selectedTable?.guestCount || 2);
 
   // Order Items in Cart:
-  // Starts clean and empty ([]) for any new order session.
-  // If an existing occupied table with active orders is passed via initialTableId, load those orders.
+  // Starts clean and empty ([]) for any new order session (Option A).
+  // ONLY load existing orders if explicitly navigating via "Tambah Item" (isAddingToExistingOrder === true)
   const [orderItems, setOrderItems] = useState<OrderItem[]>(() => {
-    if (initialTableId && selectedTable && selectedTable.orders.length > 0) {
+    if (isAddingToExistingOrder && selectedTable && selectedTable.orders.length > 0) {
       return [...selectedTable.orders];
     }
     return [];
