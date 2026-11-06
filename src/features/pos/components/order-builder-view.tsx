@@ -43,6 +43,54 @@ import type { CatalogDish, FloorTable, OrderItem } from "../types";
 
 const CATEGORIES = ["All", "Mains", "Breads", "Rice", "Salad", "Desserts", "Beverages"];
 
+// 4-Item Showcase Mock Data for Review & Demo Testing
+const DEMO_ORDER_ITEMS: OrderItem[] = [
+  {
+    id: "ord-item-1",
+    name: "Gulab Jamun",
+    category: "dessert",
+    price: 6.9,
+    qty: 1,
+    thumbnail:
+      "https://images.unsplash.com/photo-1605197148560-6bdfd807656d?w=600&auto=format&fit=crop&q=80",
+    status: "PENDING",
+    modifiers: [{ name: "Warm · 2 pieces" }],
+  },
+  {
+    id: "ord-item-2",
+    name: "Garlic Naan",
+    category: "food",
+    price: 5.5,
+    qty: 1,
+    thumbnail:
+      "https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=600&auto=format&fit=crop&q=80",
+    status: "PENDING",
+    modifiers: [{ name: "Butter brushed" }],
+  },
+  {
+    id: "ord-item-3",
+    name: "Vegetable Pakoras",
+    category: "food",
+    price: 10.9,
+    qty: 1,
+    thumbnail:
+      "https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=600&auto=format&fit=crop&q=80",
+    status: "PENDING",
+    modifiers: [{ name: "6 pieces · Mint chutney" }],
+  },
+  {
+    id: "ord-item-4",
+    name: "Chicken Kadai",
+    category: "food",
+    price: 20.9,
+    qty: 1,
+    thumbnail:
+      "https://images.unsplash.com/photo-1599488615731-7e5c2823ff28?w=600&auto=format&fit=crop&q=80",
+    status: "PENDING",
+    modifiers: [{ name: "Spicy wok curry" }],
+  },
+];
+
 interface OrderBuilderViewProps {
   initialTableId?: string | null;
   initialMode?: FulfilmentType;
@@ -96,58 +144,21 @@ export function OrderBuilderView({
   // Guest count for dine-in
   const [guestCount, setGuestCount] = useState<number>(selectedTable?.guestCount || 2);
 
-  // Order Items in Cart - Matches the 4 items in the design screenshot (#A-118, $47.74 total)
+  // Order Items in Cart:
+  // Starts clean and empty ([]) for any new order session.
+  // If an existing occupied table with active orders is passed via initialTableId, load those orders.
   const [orderItems, setOrderItems] = useState<OrderItem[]>(() => {
-    if (selectedTable && selectedTable.orders.length > 0) {
+    if (initialTableId && selectedTable && selectedTable.orders.length > 0) {
       return [...selectedTable.orders];
     }
-    return [
-      {
-        id: "ord-item-1",
-        name: "Gulab Jamun",
-        category: "dessert",
-        price: 6.9,
-        qty: 1,
-        thumbnail:
-          "https://images.unsplash.com/photo-1605197148560-6bdfd807656d?w=600&auto=format&fit=crop&q=80",
-        status: "PENDING",
-        modifiers: [{ name: "Warm · 2 pieces" }],
-      },
-      {
-        id: "ord-item-2",
-        name: "Garlic Naan",
-        category: "food",
-        price: 5.5,
-        qty: 1,
-        thumbnail:
-          "https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=600&auto=format&fit=crop&q=80",
-        status: "PENDING",
-        modifiers: [{ name: "Butter brushed" }],
-      },
-      {
-        id: "ord-item-3",
-        name: "Vegetable Pakoras",
-        category: "food",
-        price: 10.9,
-        qty: 1,
-        thumbnail:
-          "https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=600&auto=format&fit=crop&q=80",
-        status: "PENDING",
-        modifiers: [{ name: "6 pieces · Mint chutney" }],
-      },
-      {
-        id: "ord-item-4",
-        name: "Chicken Kadai",
-        category: "food",
-        price: 20.9,
-        qty: 1,
-        thumbnail:
-          "https://images.unsplash.com/photo-1599488615731-7e5c2823ff28?w=600&auto=format&fit=crop&q=80",
-        status: "PENDING",
-        modifiers: [{ name: "Spicy wok curry" }],
-      },
-    ];
+    return [];
   });
+
+  // Handler to quickly populate 4-item demo showcase
+  function handleLoadDemoOrder() {
+    setOrderItems([...DEMO_ORDER_ITEMS]);
+    toast.success("Contoh pesanan demo (4 item) dimuat.");
+  }
 
   // Note editing state
   const [editingNoteItemId, setEditingNoteItemId] = useState<string | null>(null);
@@ -200,17 +211,19 @@ export function OrderBuilderView({
     return (subtotal * discountPercent) / 100;
   }, [subtotal, discountPercent]);
 
-  // Packaging fee (Pickup only: $0.80)
+  // Packaging fee (Pickup only: $0.80 when items exist)
   const packagingFee = useMemo(() => {
+    if (subtotal === 0) return 0;
     if (fulfilment === "Pickup") return 0.8;
     return 0;
-  }, [fulfilment]);
+  }, [fulfilment, subtotal]);
 
-  // Delivery fee (Delivery only: $3.50)
+  // Delivery fee (Delivery only: $3.50 when items exist)
   const deliveryFee = useMemo(() => {
+    if (subtotal === 0) return 0;
     if (fulfilment === "Delivery") return 3.5;
     return 0;
-  }, [fulfilment]);
+  }, [fulfilment, subtotal]);
 
   // Service charge: 3% ($44.20 * 0.03 = $1.33) - Dine In only
   const serviceCharge = useMemo(() => {
@@ -520,7 +533,8 @@ export function OrderBuilderView({
                   {filteredDishes.map((dish) => (
                     <div
                       key={dish.id}
-                      className="group relative flex h-[240px] flex-col overflow-hidden rounded-[12px] border border-[#E4E4E7] bg-white shadow-2xs transition-all hover:shadow-md dark:border-zinc-800 dark:bg-card"
+                      onClick={() => handleAddDish(dish)}
+                      className="group relative flex h-[240px] cursor-pointer flex-col overflow-hidden rounded-[12px] border border-[#E4E4E7] bg-white shadow-2xs transition-all hover:border-[#CBD5E1] hover:shadow-md active:scale-[0.99] dark:border-zinc-800 dark:bg-card"
                     >
                       {/* Top Image: 168px Height */}
                       <div className="relative h-[168px] w-full overflow-hidden bg-zinc-100 dark:bg-zinc-800">
@@ -578,7 +592,8 @@ export function OrderBuilderView({
                   {filteredDishes.map((dish) => (
                     <div
                       key={dish.id}
-                      className="flex items-center justify-between rounded-xl border border-[#E4E4E7] bg-white p-3 shadow-2xs dark:border-zinc-800 dark:bg-card"
+                      onClick={() => handleAddDish(dish)}
+                      className="flex cursor-pointer items-center justify-between rounded-xl border border-[#E4E4E7] bg-white p-3 shadow-2xs transition-all hover:border-[#CBD5E1] hover:shadow-xs active:scale-[0.99] dark:border-zinc-800 dark:bg-card"
                     >
                       <div className="flex items-center gap-3">
                         <div className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-zinc-100">
@@ -865,25 +880,40 @@ export function OrderBuilderView({
               />
             </div>
 
-            {/* 3. Items Subheader: '4 items' · '+ Add item' */}
+            {/* 3. Items Subheader: 'X items' · 'Kosongkan' · '+ Add item' */}
             <div className="flex h-10 shrink-0 items-center justify-between border-b border-[#F1F5F9] px-4 dark:border-zinc-800">
               <span className="text-xs font-semibold text-[#71717A] dark:text-zinc-400">
                 {orderItems.length} items
               </span>
 
-              <Button
-                type="button"
-                variant="outline"
-                size="micro"
-                onClick={() => {
-                  searchInputRef.current?.focus();
-                  toast.info("Pilih hidangan dari katalog menu.");
-                }}
-                className="h-7 gap-1 rounded-lg border-[#E4E4E7] bg-white px-2.5 text-xs font-semibold text-[#09090B] shadow-2xs hover:bg-[#F4F4F5] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-              >
-                <Plus className="size-3.5" />
-                <span>Add item</span>
-              </Button>
+              <div className="flex items-center gap-1.5">
+                {orderItems.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOrderItems([]);
+                      toast.info("Daftar pesanan dikosongkan.");
+                    }}
+                    className="h-7 px-2 text-[11px] font-medium text-[#71717A] transition hover:text-rose-600"
+                  >
+                    Kosongkan
+                  </button>
+                )}
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="micro"
+                  onClick={() => {
+                    searchInputRef.current?.focus();
+                    toast.info("Pilih hidangan dari katalog menu di sebelah kiri.");
+                  }}
+                  className="h-7 gap-1 rounded-lg border-[#E4E4E7] bg-white px-2.5 text-xs font-semibold text-[#09090B] shadow-2xs hover:bg-[#F4F4F5] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                >
+                  <Plus className="size-3.5" />
+                  <span>Add item</span>
+                </Button>
+              </div>
             </div>
 
             {/* 4. Items List Container */}
@@ -897,16 +927,27 @@ export function OrderBuilderView({
                     Belum ada item pesanan
                   </h4>
                   <p className="mt-1 max-w-[220px] text-[11px] text-[#71717A]">
-                    Pilih menu dari katalog di sebelah kiri untuk menambah pesanan.
+                    Pilih hidangan dari katalog menu di sebelah kiri untuk menambah pesanan.
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => handleAddDish(CATALOG_DISHES[0])}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-semibold text-[#09090B] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
-                  >
-                    <Sparkles className="size-3 text-amber-500" />
-                    <span>+ Tambah Onion Bhajia ($10.90)</span>
-                  </button>
+
+                  <div className="mt-4 flex flex-col items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleAddDish(CATALOG_DISHES[0])}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-semibold text-[#09090B] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                    >
+                      <Sparkles className="size-3 text-amber-500" />
+                      <span>+ Tambah Onion Bhajia ($10.90)</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleLoadDemoOrder}
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 transition hover:underline dark:text-blue-400"
+                    >
+                      <span>Muat contoh pesanan demo (4 items)</span>
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <div className="flex flex-col gap-2.5">
