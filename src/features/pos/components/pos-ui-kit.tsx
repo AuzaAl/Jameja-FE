@@ -203,7 +203,13 @@ export function SecondaryPosActions({
 // 05. STATUS & FEEDBACK ALERT STRIPS (358px Width × 36px Height)
 // ============================================================================
 
-export function KotAlertStrip({ className }: { className?: string }) {
+export function KotAlertStrip({
+  hint = "Prints on charge",
+  className,
+}: {
+  hint?: string;
+  className?: string;
+}) {
   return (
     <div
       className={cn(
@@ -217,9 +223,7 @@ export function KotAlertStrip({ className }: { className?: string }) {
           Not sent to kitchen yet
         </span>
       </div>
-      <span className="text-[11px] font-normal text-[#64748B] dark:text-zinc-400">
-        Prints on charge
-      </span>
+      <span className="text-[11px] font-normal text-[#64748B] dark:text-zinc-400">{hint}</span>
     </div>
   );
 }

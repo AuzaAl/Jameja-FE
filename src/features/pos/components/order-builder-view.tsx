@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useRef, useEffect } from "react";
+import { useState, useMemo, useRef, useEffect, Fragment } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
@@ -25,6 +25,8 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   UserCheck,
+  Clock,
+  ShoppingBag,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -80,11 +82,10 @@ export function OrderBuilderView({
   const [guestDetailInput, setGuestDetailInput] = useState<string>("");
 
   // Pickup / Delivery Metadata states
-  const [pickupCustomer] = useState({
-    name: "John Doe",
-    phone: "+62 812-3456-7890",
-    pickupTime: "Ready in 15m (12:30)",
-  });
+  const [pickupContact, setPickupContact] = useState<string>("Guest · no name");
+  const [isEditingPickupContact, setIsEditingPickupContact] = useState<boolean>(false);
+  const [pickupContactInput, setPickupContactInput] = useState<string>("");
+  const [pickupNote] = useState<string>("Customer arriving by car. Bag separately.");
 
   const [deliveryInfo] = useState({
     platform: "GrabFood",
@@ -191,7 +192,7 @@ export function OrderBuilderView({
     });
   }, [activeCategory, searchQuery]);
 
-  // Financial calculations
+  // Fees & Financial calculations
   const subtotal = useMemo(() => {
     return orderItems.reduce((acc, item) => acc + item.price * item.qty, 0);
   }, [orderItems]);
@@ -200,20 +201,35 @@ export function OrderBuilderView({
     return (subtotal * discountPercent) / 100;
   }, [subtotal, discountPercent]);
 
-  // Service charge: 3% ($44.20 * 0.03 = $1.33)
-  const serviceCharge = useMemo(() => {
-    return subtotal > 0 ? (subtotal - discountAmount) * 0.03 : 0;
-  }, [subtotal, discountAmount]);
+  // Packaging fee (Pickup & Delivery: $0.80)
+  const packagingFee = useMemo(() => {
+    if (fulfilment === "Pickup" || fulfilment === "Delivery") return 0.8;
+    return 0;
+  }, [fulfilment]);
 
-  // Tax: 5% ($44.20 * 0.05 = $2.21)
+  // Delivery fee ($2.50)
+  const deliveryFee = useMemo(() => {
+    if (fulfilment === "Delivery") return 2.5;
+    return 0;
+  }, [fulfilment]);
+
+  // Service charge: 3% ($44.20 * 0.03 = $1.33) - Dine In only
+  const serviceCharge = useMemo(() => {
+    if (fulfilment !== "Dine In" || subtotal === 0) return 0;
+    return (subtotal - discountAmount) * 0.03;
+  }, [fulfilment, subtotal, discountAmount]);
+
+  // Tax: 5% (Pickup: ($44.20 + $0.80) * 0.05 = $2.25 | Dine In: $44.20 * 0.05 = $2.21)
   const tax = useMemo(() => {
-    return subtotal > 0 ? (subtotal - discountAmount) * 0.05 : 0;
-  }, [subtotal, discountAmount]);
+    if (subtotal === 0) return 0;
+    const taxableBase = subtotal - discountAmount + packagingFee;
+    return taxableBase * 0.05;
+  }, [subtotal, discountAmount, packagingFee]);
 
   const totalDue = useMemo(() => {
     if (subtotal === 0) return 0;
-    return subtotal - discountAmount + serviceCharge + tax;
-  }, [subtotal, discountAmount, serviceCharge, tax]);
+    return subtotal - discountAmount + serviceCharge + packagingFee + deliveryFee + tax;
+  }, [subtotal, discountAmount, serviceCharge, packagingFee, deliveryFee, tax]);
 
   // Reset button handler
   function handleReset() {
@@ -289,6 +305,14 @@ export function OrderBuilderView({
     setIsEditingGuestDetails(false);
   }
 
+  function handleSavePickupContact() {
+    if (pickupContactInput.trim()) {
+      setPickupContact(pickupContactInput.trim());
+      toast.success("Kontak pickup diperbarui.");
+    }
+    setIsEditingPickupContact(false);
+  }
+
   function handleToggleDiscount() {
     if (discountPercent === 0) {
       setDiscountPercent(10);
@@ -346,7 +370,11 @@ export function OrderBuilderView({
             )}
 
             <span className="text-xs font-semibold text-[#09090B] dark:text-zinc-100">
-              {fulfilment === "Dine In" ? "New order · Dine In" : "New order · Counter"}
+              {fulfilment === "Dine In"
+                ? "New order · Dine In"
+                : fulfilment === "Pickup"
+                  ? "New order · Pick Up"
+                  : "New order · Delivery"}
             </span>
           </div>
 
@@ -577,14 +605,18 @@ export function OrderBuilderView({
 
           {/* RIGHT: Current Order Dock (398px Fixed Width) */}
           <aside className="flex w-[398px] shrink-0 flex-col border-l border-[#E5E7EB] bg-white select-none dark:border-zinc-800 dark:bg-zinc-950">
-            {/* 1. Header: Current order & Badge #A-118 */}
+            {/* 1. Header: Current order & Badge */}
             <div className="border-b border-[#F1F5F9] p-4 pb-3 dark:border-zinc-800">
               <div className="mb-3 flex items-center justify-between">
                 <h3 className="text-base font-bold text-[#09090B] dark:text-zinc-100">
                   Current order
                 </h3>
                 <span className="rounded-md bg-[#F4F4F5] px-2 py-0.5 text-xs font-semibold text-[#71717A] dark:bg-zinc-800 dark:text-zinc-300">
-                  #A-118
+                  {fulfilment === "Pickup"
+                    ? "#A-120"
+                    : fulfilment === "Delivery"
+                      ? "#A-122"
+                      : "#A-118"}
                 </span>
               </div>
 
@@ -597,7 +629,7 @@ export function OrderBuilderView({
                 }}
               />
 
-              {/* Line 1: Table & Server Metadata */}
+              {/* Line 1: Table & Server / Pickup Metadata */}
               <div className="mt-3 flex items-center gap-3 text-xs text-[#71717A] dark:text-zinc-300">
                 {fulfilment === "Dine In" && (
                   <>
@@ -634,13 +666,13 @@ export function OrderBuilderView({
 
                 {fulfilment === "Pickup" && (
                   <>
-                    <span className="inline-flex items-center gap-1 font-medium">
-                      <User className="size-3.5 text-[#71717A]" />
-                      <span>{pickupCustomer.name}</span>
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <Clock className="size-3.5 text-[#71717A]" />
+                      <span>Ready in 15 min</span>
                     </span>
-                    <span className="inline-flex items-center gap-1 font-medium">
-                      <Phone className="size-3.5 text-[#71717A]" />
-                      <span>{pickupCustomer.phone}</span>
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <ShoppingBag className="size-3.5 text-[#71717A]" />
+                      <span>Counter pickup</span>
                     </span>
                   </>
                 )}
@@ -659,21 +691,40 @@ export function OrderBuilderView({
                 )}
               </div>
 
-              {/* Line 2: Walk-in guest / Add details (Matching FigCraft screenshot) */}
-              <div className="mt-2.5 flex items-center justify-between border-t border-[#F1F5F9] pt-2 text-xs dark:border-zinc-800/80">
-                <div className="flex items-center gap-1.5 text-[#71717A] dark:text-zinc-400">
-                  <UserCheck className="size-3.5" />
-                  <span className="font-medium">{guestName}</span>
-                </div>
+              {/* Line 2: Walk-in guest / Pickup Contact */}
+              {fulfilment === "Dine In" && (
+                <div className="mt-2.5 flex items-center justify-between border-t border-[#F1F5F9] pt-2 text-xs dark:border-zinc-800/80">
+                  <div className="flex items-center gap-1.5 text-[#71717A] dark:text-zinc-400">
+                    <UserCheck className="size-3.5" />
+                    <span className="font-medium">{guestName}</span>
+                  </div>
 
-                <button
-                  type="button"
-                  onClick={() => setIsEditingGuestDetails((prev) => !prev)}
-                  className="font-medium text-blue-600 transition hover:underline dark:text-blue-400"
-                >
-                  {isEditingGuestDetails ? "Tutup" : "Add details"}
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingGuestDetails((prev) => !prev)}
+                    className="font-medium text-blue-600 transition hover:underline dark:text-blue-400"
+                  >
+                    {isEditingGuestDetails ? "Tutup" : "Add details"}
+                  </button>
+                </div>
+              )}
+
+              {fulfilment === "Pickup" && (
+                <div className="mt-2.5 flex items-center justify-between border-t border-[#F1F5F9] pt-2 text-xs dark:border-zinc-800/80">
+                  <div className="flex items-center gap-1.5 text-[#71717A] dark:text-zinc-400">
+                    <Phone className="size-3.5" />
+                    <span className="font-medium">{pickupContact}</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingPickupContact((prev) => !prev)}
+                    className="font-medium text-blue-600 transition hover:underline dark:text-blue-400"
+                  >
+                    {isEditingPickupContact ? "Tutup" : "Add contact"}
+                  </button>
+                </div>
+              )}
 
               {/* Guest Detail Inline Drawer */}
               {isEditingGuestDetails && (
@@ -706,11 +757,45 @@ export function OrderBuilderView({
                   </div>
                 </div>
               )}
+
+              {/* Pickup Contact Inline Drawer */}
+              {isEditingPickupContact && (
+                <div className="mt-2 rounded-lg border border-[#E4E4E7] bg-[#F8FAFC] p-2 dark:border-zinc-800 dark:bg-zinc-900">
+                  <input
+                    type="text"
+                    value={pickupContactInput}
+                    onChange={(e) => setPickupContactInput(e.target.value)}
+                    placeholder="Nama & Nomor HP Pemesan (misal John Doe · 0812...)"
+                    className="h-7 w-full rounded border border-[#E4E4E7] bg-white px-2 text-xs text-[#09090B] dark:border-zinc-700 dark:bg-card dark:text-zinc-100"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") handleSavePickupContact();
+                    }}
+                  />
+                  <div className="mt-1.5 flex justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingPickupContact(false)}
+                      className="px-2 py-0.5 text-[11px] text-[#71717A]"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSavePickupContact}
+                      className="rounded bg-[#09090B] px-2 py-0.5 text-[11px] font-semibold text-white"
+                    >
+                      Simpan
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* 2. KOT Alert Strip */}
             <div className="px-4 pt-3 pb-1">
-              <KotAlertStrip />
+              <KotAlertStrip
+                hint={fulfilment === "Pickup" ? "Prints on send" : "Prints on charge"}
+              />
             </div>
 
             {/* 3. Items Subheader: '4 items' · '+ Add item' */}
@@ -758,154 +843,133 @@ export function OrderBuilderView({
                 </div>
               ) : (
                 <div className="flex flex-col gap-2.5">
-                  {orderItems.map((item) => (
-                    <div
-                      key={item.id}
-                      className="group relative flex flex-col rounded-[12px] border border-[#E4E4E7] bg-white p-3 shadow-2xs transition-all hover:border-[#CBD5E1] dark:border-zinc-800 dark:bg-zinc-900"
-                    >
-                      {/* Main Item Row */}
-                      <div className="flex items-start gap-3">
-                        {/* Thumbnail: 64x64px */}
-                        <div className="relative size-16 shrink-0 overflow-hidden rounded-[12px] border border-black/5 bg-muted dark:border-zinc-800">
-                          <Image
-                            src={item.thumbnail}
-                            alt={item.name}
-                            fill
-                            unoptimized
-                            className="object-cover"
-                            sizes="64px"
-                          />
-                        </div>
-
-                        {/* Middle Details: Name, Price, Modifiers (Vertical Stack) */}
-                        <div className="min-w-0 flex-1 py-0.5">
-                          <h4 className="truncate text-xs font-bold text-[#09090B] dark:text-zinc-100">
-                            {item.name}
-                          </h4>
-                          <p className="mt-0.5 text-xs font-bold text-[#09090B] tabular-nums dark:text-zinc-100">
-                            ${(item.price * item.qty).toFixed(2)}
-                          </p>
-
-                          {/* Modifiers */}
-                          {item.modifiers && item.modifiers.length > 0 && (
-                            <p className="mt-0.5 text-[11px] text-[#71717A] dark:text-zinc-400">
-                              {item.modifiers.map((m) => m.name).join(" · ")}
-                            </p>
-                          )}
-
-                          {/* Item Note Display */}
-                          {item.notes && (
-                            <p className="mt-1 text-[10.5px] text-amber-700 italic dark:text-amber-400">
-                              &ldquo;{item.notes}&rdquo;
-                            </p>
-                          )}
-                        </div>
-
-                        {/* Right: + Add note (top) & EmilStepper (bottom) */}
-                        <div className="flex shrink-0 flex-col items-end justify-between self-stretch py-0.5">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenNote(item)}
-                            className="text-xs font-medium text-blue-600 transition hover:text-blue-700 hover:underline dark:text-blue-400"
-                          >
-                            {item.notes ? "Edit note" : "+ Add note"}
-                          </button>
-
-                          <div className="mt-auto flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveItem(item.id)}
-                              className="text-zinc-400 opacity-0 transition group-hover:opacity-100 hover:text-rose-600"
-                              title="Hapus item"
-                            >
-                              <Trash2 className="size-3.5" />
-                            </button>
-
-                            <EmilStepper
-                              qty={item.qty}
-                              onIncrease={() => handleUpdateQty(item.id, 1)}
-                              onDecrease={() => handleUpdateQty(item.id, -1)}
+                  {orderItems.map((item, idx) => (
+                    <Fragment key={item.id}>
+                      <div className="group relative flex flex-col rounded-[12px] border border-[#E4E4E7] bg-white p-3 shadow-2xs transition-all hover:border-[#CBD5E1] dark:border-zinc-800 dark:bg-zinc-900">
+                        {/* Main Item Row */}
+                        <div className="flex items-start gap-3">
+                          {/* Thumbnail: 64x64px */}
+                          <div className="relative size-16 shrink-0 overflow-hidden rounded-[12px] border border-black/5 bg-muted dark:border-zinc-800">
+                            <Image
+                              src={item.thumbnail}
+                              alt={item.name}
+                              fill
+                              unoptimized
+                              className="object-cover"
+                              sizes="64px"
                             />
                           </div>
+
+                          {/* Middle Details: Name, Price, Modifiers (Vertical Stack) */}
+                          <div className="min-w-0 flex-1 py-0.5">
+                            <h4 className="truncate text-xs font-bold text-[#09090B] dark:text-zinc-100">
+                              {item.name}
+                            </h4>
+                            <p className="mt-0.5 text-xs font-bold text-[#09090B] tabular-nums dark:text-zinc-100">
+                              ${(item.price * item.qty).toFixed(2)}
+                            </p>
+
+                            {/* Modifiers */}
+                            {item.modifiers && item.modifiers.length > 0 && (
+                              <p className="mt-0.5 text-[11px] text-[#71717A] dark:text-zinc-400">
+                                {item.modifiers.map((m) => m.name).join(" · ")}
+                              </p>
+                            )}
+
+                            {/* Item Note Display */}
+                            {item.notes && (
+                              <p className="mt-1 text-[10.5px] text-amber-700 italic dark:text-amber-400">
+                                &ldquo;{item.notes}&rdquo;
+                              </p>
+                            )}
+                          </div>
+
+                          {/* Right: + Add note (top) & EmilStepper (bottom) */}
+                          <div className="flex shrink-0 flex-col items-end justify-between self-stretch py-0.5">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenNote(item)}
+                              className="text-xs font-medium text-blue-600 transition hover:text-blue-700 hover:underline dark:text-blue-400"
+                            >
+                              {item.notes ? "Edit note" : "+ Add note"}
+                            </button>
+
+                            <div className="mt-auto flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveItem(item.id)}
+                                className="text-zinc-400 opacity-0 transition group-hover:opacity-100 hover:text-rose-600"
+                                title="Hapus item"
+                              >
+                                <Trash2 className="size-3.5" />
+                              </button>
+
+                              <EmilStepper
+                                qty={item.qty}
+                                onIncrease={() => handleUpdateQty(item.id, 1)}
+                                onDecrease={() => handleUpdateQty(item.id, -1)}
+                              />
+                            </div>
+                          </div>
                         </div>
+
+                        {/* Inline Note Box (Expands directly under this item) */}
+                        {editingNoteItemId === item.id && (
+                          <div className="mt-2.5 rounded-lg border border-[#E4E4E7] bg-[#F8FAFC] p-2.5 text-xs dark:border-zinc-800 dark:bg-zinc-950">
+                            <div className="flex items-center gap-1.5 font-semibold text-[#09090B] dark:text-zinc-100">
+                              <FileText className="size-3 text-[#71717A]" />
+                              <span>Kitchen Note</span>
+                            </div>
+                            <input
+                              type="text"
+                              value={editingNoteText}
+                              onChange={(e) => setEditingNoteText(e.target.value)}
+                              placeholder="e.g. Extra spicy, less oil, separate sauce"
+                              className="mt-1.5 h-7.5 w-full rounded border border-[#E4E4E7] bg-white px-2.5 text-xs text-[#09090B] shadow-2xs dark:border-zinc-700 dark:bg-card dark:text-zinc-100"
+                              autoFocus
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") handleSaveNote();
+                              }}
+                            />
+                            <div className="mt-2 flex justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setEditingNoteItemId(null)}
+                                className="px-2 py-0.5 text-xs text-[#71717A] hover:text-[#09090B]"
+                              >
+                                Batal
+                              </button>
+                              <button
+                                type="button"
+                                onClick={handleSaveNote}
+                                className="rounded bg-[#09090B] px-2.5 py-0.5 text-xs font-semibold text-white shadow-xs hover:bg-black/90"
+                              >
+                                Simpan
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
 
-                      {/* Inline Note Box (Expands directly under this item) */}
-                      {editingNoteItemId === item.id && (
-                        <div className="mt-2.5 rounded-lg border border-[#E4E4E7] bg-[#F8FAFC] p-2.5 text-xs dark:border-zinc-800 dark:bg-zinc-950">
-                          <div className="flex items-center gap-1.5 font-semibold text-[#09090B] dark:text-zinc-100">
-                            <FileText className="size-3 text-[#71717A]" />
-                            <span>Kitchen Note</span>
+                      {/* Standalone Pickup Note Card (Matching FigCraft Pickup frame right after item 3: Vegetable Pakoras) */}
+                      {fulfilment === "Pickup" && idx === 2 && (
+                        <div className="rounded-[12px] border border-[#E4E4E7] bg-[#FAFAFA] p-3 text-xs shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/60">
+                          <div className="flex items-center gap-1.5 text-[10.5px] font-bold tracking-wider text-[#71717A] uppercase">
+                            <FileText className="size-3.5 text-[#71717A]" />
+                            <span>PICKUP NOTE</span>
                           </div>
-                          <input
-                            type="text"
-                            value={editingNoteText}
-                            onChange={(e) => setEditingNoteText(e.target.value)}
-                            placeholder="e.g. Extra spicy, less oil, separate sauce"
-                            className="mt-1.5 h-7.5 w-full rounded border border-[#E4E4E7] bg-white px-2.5 text-xs text-[#09090B] shadow-2xs dark:border-zinc-700 dark:bg-card dark:text-zinc-100"
-                            autoFocus
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") handleSaveNote();
-                            }}
-                          />
-                          <div className="mt-2 flex justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setEditingNoteItemId(null)}
-                              className="px-2 py-0.5 text-xs text-[#71717A] hover:text-[#09090B]"
-                            >
-                              Batal
-                            </button>
-                            <button
-                              type="button"
-                              onClick={handleSaveNote}
-                              className="rounded bg-[#09090B] px-2.5 py-0.5 text-xs font-semibold text-white shadow-xs hover:bg-black/90"
-                            >
-                              Simpan
-                            </button>
-                          </div>
+                          <p className="mt-1 text-xs font-medium text-[#09090B] dark:text-zinc-200">
+                            {pickupNote}
+                          </p>
                         </div>
                       )}
-                    </div>
+                    </Fragment>
                   ))}
                 </div>
               )}
             </div>
 
-            {/* Inline Note Drawer */}
-            {editingNoteItemId && (
-              <div className="border-t border-[#E4E4E7] bg-[#F8FAFC] p-3 text-xs dark:border-zinc-800 dark:bg-zinc-900">
-                <span className="font-semibold text-[#09090B] dark:text-zinc-100">
-                  Kitchen Instruction Note:
-                </span>
-                <input
-                  type="text"
-                  value={editingNoteText}
-                  onChange={(e) => setEditingNoteText(e.target.value)}
-                  placeholder="e.g. Extra spicy, no onions, mint sauce separate"
-                  className="mt-1.5 h-8 w-full rounded-lg border border-[#E4E4E7] bg-white px-2.5 text-xs text-[#09090B] dark:border-zinc-700 dark:bg-card dark:text-zinc-100"
-                  autoFocus
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") handleSaveNote();
-                  }}
-                />
-                <div className="mt-2 flex justify-end gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="micro"
-                    onClick={() => setEditingNoteItemId(null)}
-                  >
-                    Batal
-                  </Button>
-                  <Button type="button" size="micro" onClick={handleSaveNote}>
-                    Simpan Catatan
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {/* 5. Summary & Financial Breakdown (Subtotal $44.20, Service $1.33, Tax $2.21, Total $47.74) */}
+            {/* 5. Summary & Financial Breakdown */}
             <div className="border-t border-[#E5E7EB] bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950">
               <div className="flex flex-col gap-1 text-xs">
                 <div className="flex items-center justify-between text-[#71717A]">
@@ -922,12 +986,32 @@ export function OrderBuilderView({
                   </div>
                 )}
 
-                <div className="flex items-center justify-between text-[#71717A]">
-                  <span>Service charge (3%)</span>
-                  <span className="font-medium text-[#09090B] tabular-nums dark:text-zinc-100">
-                    {serviceCharge === 0 ? "$0" : `$${serviceCharge.toFixed(2)}`}
-                  </span>
-                </div>
+                {fulfilment === "Dine In" && (
+                  <div className="flex items-center justify-between text-[#71717A]">
+                    <span>Service charge (3%)</span>
+                    <span className="font-medium text-[#09090B] tabular-nums dark:text-zinc-100">
+                      {serviceCharge === 0 ? "$0" : `$${serviceCharge.toFixed(2)}`}
+                    </span>
+                  </div>
+                )}
+
+                {(fulfilment === "Pickup" || fulfilment === "Delivery") && (
+                  <div className="flex items-center justify-between text-[#71717A]">
+                    <span>Packaging</span>
+                    <span className="font-medium text-[#09090B] tabular-nums dark:text-zinc-100">
+                      {packagingFee === 0 ? "$0" : `$${packagingFee.toFixed(2)}`}
+                    </span>
+                  </div>
+                )}
+
+                {fulfilment === "Delivery" && (
+                  <div className="flex items-center justify-between text-[#71717A]">
+                    <span>Delivery fee</span>
+                    <span className="font-medium text-[#09090B] tabular-nums dark:text-zinc-100">
+                      ${deliveryFee.toFixed(2)}
+                    </span>
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between text-[#71717A]">
                   <span>Tax (5%)</span>
@@ -994,8 +1078,26 @@ export function OrderBuilderView({
                   totalDue === 0 ? "opacity-90" : ""
                 }`}
               >
-                <CreditCard className="size-4.5 text-white" />
-                <span>Charge {totalDue === 0 ? "$0" : `$${totalDue.toFixed(2)}`}</span>
+                {fulfilment === "Pickup" ? (
+                  <>
+                    <ShoppingBag className="size-4.5 text-white" />
+                    <span>
+                      Charge &amp; complete {totalDue === 0 ? "$0" : `$${totalDue.toFixed(2)}`}
+                    </span>
+                  </>
+                ) : fulfilment === "Delivery" ? (
+                  <>
+                    <Truck className="size-4.5 text-white" />
+                    <span>
+                      Charge &amp; dispatch {totalDue === 0 ? "$0" : `$${totalDue.toFixed(2)}`}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <CreditCard className="size-4.5 text-white" />
+                    <span>Charge {totalDue === 0 ? "$0" : `$${totalDue.toFixed(2)}`}</span>
+                  </>
+                )}
               </Button>
             </div>
           </aside>
