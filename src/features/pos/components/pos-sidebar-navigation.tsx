@@ -136,7 +136,7 @@ export function PosSidebarNavigation({
 
         {/* WORKSPACE Section Label */}
         <div className="px-4 pt-4 pb-1">
-          <span className="text-[11px] font-bold tracking-[0.7px] text-[#5F7261] uppercase">
+          <span className="text-[11px] font-bold tracking-[0.7px] text-[#71717A] uppercase">
             WORKSPACE
           </span>
         </div>
