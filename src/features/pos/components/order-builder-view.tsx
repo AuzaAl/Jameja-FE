@@ -19,7 +19,6 @@ import {
   FileText,
   Trash2,
   Phone,
-  Truck,
   MapPin,
   Sparkles,
   PanelLeftClose,
@@ -27,6 +26,8 @@ import {
   UserCheck,
   Clock,
   ShoppingBag,
+  Bike,
+  Send,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -87,12 +88,10 @@ export function OrderBuilderView({
   const [pickupContactInput, setPickupContactInput] = useState<string>("");
   const [pickupNote] = useState<string>("Customer arriving by car. Bag separately.");
 
-  const [deliveryInfo] = useState({
-    platform: "GrabFood",
-    driverName: "Budi Santoso",
-    vehiclePlate: "B 1234 XYZ",
-    address: "Jl. Senopati No. 42, Kebayoran Baru",
-  });
+  const [deliveryAddress, setDeliveryAddress] = useState<string>("No address yet");
+  const [isEditingDeliveryAddress, setIsEditingDeliveryAddress] = useState<boolean>(false);
+  const [deliveryAddressInput, setDeliveryAddressInput] = useState<string>("");
+  const [deliveryNote] = useState<string>("Leave at reception. Call on arrival.");
 
   // Guest count for dine-in
   const [guestCount, setGuestCount] = useState<number>(selectedTable?.guestCount || 2);
@@ -201,15 +200,15 @@ export function OrderBuilderView({
     return (subtotal * discountPercent) / 100;
   }, [subtotal, discountPercent]);
 
-  // Packaging fee (Pickup & Delivery: $0.80)
+  // Packaging fee (Pickup only: $0.80)
   const packagingFee = useMemo(() => {
-    if (fulfilment === "Pickup" || fulfilment === "Delivery") return 0.8;
+    if (fulfilment === "Pickup") return 0.8;
     return 0;
   }, [fulfilment]);
 
-  // Delivery fee ($2.50)
+  // Delivery fee (Delivery only: $3.50)
   const deliveryFee = useMemo(() => {
-    if (fulfilment === "Delivery") return 2.5;
+    if (fulfilment === "Delivery") return 3.5;
     return 0;
   }, [fulfilment]);
 
@@ -219,16 +218,27 @@ export function OrderBuilderView({
     return (subtotal - discountAmount) * 0.03;
   }, [fulfilment, subtotal, discountAmount]);
 
-  // Tax: 5% (Pickup: ($44.20 + $0.80) * 0.05 = $2.25 | Dine In: $44.20 * 0.05 = $2.21)
+  // Tax: 5% (Dine In: $2.21 | Pickup: $2.25 | Delivery: ($44.20 + $3.50) * 0.05 = $2.39)
   const tax = useMemo(() => {
     if (subtotal === 0) return 0;
-    const taxableBase = subtotal - discountAmount + packagingFee;
-    return taxableBase * 0.05;
-  }, [subtotal, discountAmount, packagingFee]);
+    const taxableBase = subtotal - discountAmount + packagingFee + deliveryFee;
+    return Math.round((taxableBase * 0.05 + Number.EPSILON) * 100) / 100;
+  }, [subtotal, discountAmount, packagingFee, deliveryFee]);
 
   const totalDue = useMemo(() => {
     if (subtotal === 0) return 0;
-    return subtotal - discountAmount + serviceCharge + packagingFee + deliveryFee + tax;
+    return (
+      Math.round(
+        (subtotal -
+          discountAmount +
+          serviceCharge +
+          packagingFee +
+          deliveryFee +
+          tax +
+          Number.EPSILON) *
+          100,
+      ) / 100
+    );
   }, [subtotal, discountAmount, serviceCharge, packagingFee, deliveryFee, tax]);
 
   // Reset button handler
@@ -313,6 +323,14 @@ export function OrderBuilderView({
     setIsEditingPickupContact(false);
   }
 
+  function handleSaveDeliveryAddress() {
+    if (deliveryAddressInput.trim()) {
+      setDeliveryAddress(deliveryAddressInput.trim());
+      toast.success("Alamat pengantaran diperbarui.");
+    }
+    setIsEditingDeliveryAddress(false);
+  }
+
   function handleToggleDiscount() {
     if (discountPercent === 0) {
       setDiscountPercent(10);
@@ -374,7 +392,7 @@ export function OrderBuilderView({
                 ? "New order · Dine In"
                 : fulfilment === "Pickup"
                   ? "New order · Pick Up"
-                  : "New order · Delivery"}
+                  : "New order · Deliver"}
             </span>
           </div>
 
@@ -615,7 +633,7 @@ export function OrderBuilderView({
                   {fulfilment === "Pickup"
                     ? "#A-120"
                     : fulfilment === "Delivery"
-                      ? "#A-122"
+                      ? "#A-119"
                       : "#A-118"}
                 </span>
               </div>
@@ -629,7 +647,7 @@ export function OrderBuilderView({
                 }}
               />
 
-              {/* Line 1: Table & Server / Pickup Metadata */}
+              {/* Line 1: Table & Server / Pickup Metadata / Delivery Metadata */}
               <div className="mt-3 flex items-center gap-3 text-xs text-[#71717A] dark:text-zinc-300">
                 {fulfilment === "Dine In" && (
                   <>
@@ -679,19 +697,19 @@ export function OrderBuilderView({
 
                 {fulfilment === "Delivery" && (
                   <>
-                    <span className="inline-flex items-center gap-1 font-medium">
-                      <Truck className="size-3.5 text-emerald-600" />
-                      <span>{deliveryInfo.platform}</span>
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <Clock className="size-3.5 text-[#71717A]" />
+                      <span>ETA 25 min</span>
                     </span>
-                    <span className="inline-flex items-center gap-1 font-medium">
-                      <MapPin className="size-3.5 text-[#71717A]" />
-                      <span className="max-w-[140px] truncate">{deliveryInfo.address}</span>
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <Bike className="size-3.5 text-[#71717A]" />
+                      <span>Rider unassigned</span>
                     </span>
                   </>
                 )}
               </div>
 
-              {/* Line 2: Walk-in guest / Pickup Contact */}
+              {/* Line 2: Walk-in guest / Pickup Contact / Delivery Address */}
               {fulfilment === "Dine In" && (
                 <div className="mt-2.5 flex items-center justify-between border-t border-[#F1F5F9] pt-2 text-xs dark:border-zinc-800/80">
                   <div className="flex items-center gap-1.5 text-[#71717A] dark:text-zinc-400">
@@ -722,6 +740,23 @@ export function OrderBuilderView({
                     className="font-medium text-blue-600 transition hover:underline dark:text-blue-400"
                   >
                     {isEditingPickupContact ? "Tutup" : "Add contact"}
+                  </button>
+                </div>
+              )}
+
+              {fulfilment === "Delivery" && (
+                <div className="mt-2.5 flex items-center justify-between border-t border-[#F1F5F9] pt-2 text-xs dark:border-zinc-800/80">
+                  <div className="flex items-center gap-1.5 text-[#71717A] dark:text-zinc-400">
+                    <MapPin className="size-3.5" />
+                    <span className="font-medium">{deliveryAddress}</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingDeliveryAddress((prev) => !prev)}
+                    className="font-medium text-blue-600 transition hover:underline dark:text-blue-400"
+                  >
+                    {isEditingDeliveryAddress ? "Tutup" : "Add address"}
                   </button>
                 </div>
               )}
@@ -789,12 +824,44 @@ export function OrderBuilderView({
                   </div>
                 </div>
               )}
+
+              {/* Delivery Address Inline Drawer */}
+              {isEditingDeliveryAddress && (
+                <div className="mt-2 rounded-lg border border-[#E4E4E7] bg-[#F8FAFC] p-2 dark:border-zinc-800 dark:bg-zinc-900">
+                  <input
+                    type="text"
+                    value={deliveryAddressInput}
+                    onChange={(e) => setDeliveryAddressInput(e.target.value)}
+                    placeholder="Alamat pengantaran lengkap (misal Jl. Senopati No. 42)"
+                    className="h-7 w-full rounded border border-[#E4E4E7] bg-white px-2 text-xs text-[#09090B] dark:border-zinc-700 dark:bg-card dark:text-zinc-100"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") handleSaveDeliveryAddress();
+                    }}
+                  />
+                  <div className="mt-1.5 flex justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingDeliveryAddress(false)}
+                      className="px-2 py-0.5 text-[11px] text-[#71717A]"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSaveDeliveryAddress}
+                      className="rounded bg-[#09090B] px-2 py-0.5 text-[11px] font-semibold text-white"
+                    >
+                      Simpan
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* 2. KOT Alert Strip */}
             <div className="px-4 pt-3 pb-1">
               <KotAlertStrip
-                hint={fulfilment === "Pickup" ? "Prints on send" : "Prints on charge"}
+                hint={fulfilment === "Dine In" ? "Prints on charge" : "Prints on send"}
               />
             </div>
 
@@ -963,6 +1030,19 @@ export function OrderBuilderView({
                           </p>
                         </div>
                       )}
+
+                      {/* Standalone Delivery Note Card (Matching FigCraft Delivery frame right after item 3: Vegetable Pakoras) */}
+                      {fulfilment === "Delivery" && idx === 2 && (
+                        <div className="rounded-[12px] border border-[#E4E4E7] bg-[#FAFAFA] p-3 text-xs shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/60">
+                          <div className="flex items-center gap-1.5 text-[10.5px] font-bold tracking-wider text-[#71717A] uppercase">
+                            <FileText className="size-3.5 text-[#71717A]" />
+                            <span>DELIVERY NOTE</span>
+                          </div>
+                          <p className="mt-1 text-xs font-medium text-[#09090B] dark:text-zinc-200">
+                            {deliveryNote}
+                          </p>
+                        </div>
+                      )}
                     </Fragment>
                   ))}
                 </div>
@@ -995,7 +1075,7 @@ export function OrderBuilderView({
                   </div>
                 )}
 
-                {(fulfilment === "Pickup" || fulfilment === "Delivery") && (
+                {fulfilment === "Pickup" && (
                   <div className="flex items-center justify-between text-[#71717A]">
                     <span>Packaging</span>
                     <span className="font-medium text-[#09090B] tabular-nums dark:text-zinc-100">
@@ -1087,7 +1167,7 @@ export function OrderBuilderView({
                   </>
                 ) : fulfilment === "Delivery" ? (
                   <>
-                    <Truck className="size-4.5 text-white" />
+                    <Send className="size-4.5 text-white" />
                     <span>
                       Charge &amp; dispatch {totalDue === 0 ? "$0" : `$${totalDue.toFixed(2)}`}
                     </span>
