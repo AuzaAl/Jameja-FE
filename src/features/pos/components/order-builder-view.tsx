@@ -761,59 +761,57 @@ export function OrderBuilderView({
                   {orderItems.map((item) => (
                     <div
                       key={item.id}
-                      className="group relative flex items-start gap-3 rounded-[12px] border border-[#E4E4E7] bg-white p-3 shadow-2xs transition-all hover:border-[#CBD5E1] dark:border-zinc-800 dark:bg-zinc-900"
+                      className="group relative flex flex-col rounded-[12px] border border-[#E4E4E7] bg-white p-3 shadow-2xs transition-all hover:border-[#CBD5E1] dark:border-zinc-800 dark:bg-zinc-900"
                     >
-                      {/* Thumbnail: 64x64px */}
-                      <div className="relative size-16 shrink-0 overflow-hidden rounded-xl border border-[#E4E4E7]/60 bg-muted dark:border-zinc-800">
-                        <Image
-                          src={item.thumbnail}
-                          alt={item.name}
-                          fill
-                          unoptimized
-                          className="object-cover"
-                          sizes="64px"
-                        />
-                      </div>
+                      {/* Main Item Row */}
+                      <div className="flex items-start gap-3">
+                        {/* Thumbnail: 64x64px */}
+                        <div className="relative size-16 shrink-0 overflow-hidden rounded-[12px] border border-black/5 bg-muted dark:border-zinc-800">
+                          <Image
+                            src={item.thumbnail}
+                            alt={item.name}
+                            fill
+                            unoptimized
+                            className="object-cover"
+                            sizes="64px"
+                          />
+                        </div>
 
-                      {/* Item Details */}
-                      <div className="flex flex-1 flex-col justify-between self-stretch">
-                        <div>
-                          <div className="flex items-start justify-between gap-1">
-                            <h4 className="text-xs font-semibold text-[#09090B] dark:text-zinc-100">
-                              {item.name}
-                            </h4>
-                            <span className="text-xs font-bold text-[#09090B] tabular-nums dark:text-zinc-100">
-                              ${(item.price * item.qty).toFixed(2)}
-                            </span>
-                          </div>
+                        {/* Middle Details: Name, Price, Modifiers (Vertical Stack) */}
+                        <div className="min-w-0 flex-1 py-0.5">
+                          <h4 className="truncate text-xs font-bold text-[#09090B] dark:text-zinc-100">
+                            {item.name}
+                          </h4>
+                          <p className="mt-0.5 text-xs font-bold text-[#09090B] tabular-nums dark:text-zinc-100">
+                            ${(item.price * item.qty).toFixed(2)}
+                          </p>
 
                           {/* Modifiers */}
                           {item.modifiers && item.modifiers.length > 0 && (
-                            <p className="mt-0.5 text-[11px] text-[#71717A]">
+                            <p className="mt-0.5 text-[11px] text-[#71717A] dark:text-zinc-400">
                               {item.modifiers.map((m) => m.name).join(" · ")}
                             </p>
                           )}
 
-                          {/* Item Note */}
+                          {/* Item Note Display */}
                           {item.notes && (
-                            <p className="mt-0.5 text-[10.5px] text-amber-700 italic dark:text-amber-400">
+                            <p className="mt-1 text-[10.5px] text-amber-700 italic dark:text-amber-400">
                               &ldquo;{item.notes}&rdquo;
                             </p>
                           )}
                         </div>
 
-                        {/* Bottom Row: Add Note + Stepper */}
-                        <div className="mt-2 flex items-center justify-between">
+                        {/* Right: + Add note (top) & EmilStepper (bottom) */}
+                        <div className="flex shrink-0 flex-col items-end justify-between self-stretch py-0.5">
                           <button
                             type="button"
                             onClick={() => handleOpenNote(item)}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 transition hover:underline dark:text-blue-400"
+                            className="text-xs font-medium text-blue-600 transition hover:text-blue-700 hover:underline dark:text-blue-400"
                           >
-                            <FileText className="size-3" />
-                            <span>{item.notes ? "Edit note" : "+ Add note"}</span>
+                            {item.notes ? "Edit note" : "+ Add note"}
                           </button>
 
-                          <div className="flex items-center gap-1.5">
+                          <div className="mt-auto flex items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => handleRemoveItem(item.id)}
@@ -831,6 +829,43 @@ export function OrderBuilderView({
                           </div>
                         </div>
                       </div>
+
+                      {/* Inline Note Box (Expands directly under this item) */}
+                      {editingNoteItemId === item.id && (
+                        <div className="mt-2.5 rounded-lg border border-[#E4E4E7] bg-[#F8FAFC] p-2.5 text-xs dark:border-zinc-800 dark:bg-zinc-950">
+                          <div className="flex items-center gap-1.5 font-semibold text-[#09090B] dark:text-zinc-100">
+                            <FileText className="size-3 text-[#71717A]" />
+                            <span>Kitchen Note</span>
+                          </div>
+                          <input
+                            type="text"
+                            value={editingNoteText}
+                            onChange={(e) => setEditingNoteText(e.target.value)}
+                            placeholder="e.g. Extra spicy, less oil, separate sauce"
+                            className="mt-1.5 h-7.5 w-full rounded border border-[#E4E4E7] bg-white px-2.5 text-xs text-[#09090B] shadow-2xs dark:border-zinc-700 dark:bg-card dark:text-zinc-100"
+                            autoFocus
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") handleSaveNote();
+                            }}
+                          />
+                          <div className="mt-2 flex justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setEditingNoteItemId(null)}
+                              className="px-2 py-0.5 text-xs text-[#71717A] hover:text-[#09090B]"
+                            >
+                              Batal
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleSaveNote}
+                              className="rounded bg-[#09090B] px-2.5 py-0.5 text-xs font-semibold text-white shadow-xs hover:bg-black/90"
+                            >
+                              Simpan
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
