@@ -1,4 +1,4 @@
-import type { FloorTable, InboxNotification } from "./types";
+import type { CatalogDish, FloorTable, InboxNotification } from "./types";
 
 export const INITIAL_TABLES: FloorTable[] = [
   // --- 1st Floor (14 Meja) ---
@@ -480,5 +480,140 @@ export const INITIAL_NOTIFICATIONS: InboxNotification[] = [
     timeAgo: "8m lalu",
     primaryActionLabel: "Cetak Bill ↵",
     secondaryActionLabel: "Proses Kasir",
+  },
+];
+
+export const CATALOG_DISHES: CatalogDish[] = [
+  {
+    id: "dish-1",
+    name: "Onion Bhajia",
+    category: "Mains",
+    prepTime: "12 min",
+    price: 10.9,
+    imageUrl:
+      "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=500&auto=format&fit=crop&q=80",
+    isPopular: true,
+    defaultModifiers: ["Crispy", "Mint chutney"],
+  },
+  {
+    id: "dish-2",
+    name: "Dal Makhani",
+    category: "Mains",
+    prepTime: "18 min",
+    price: 14.9,
+    imageUrl:
+      "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=500&auto=format&fit=crop&q=80",
+    isPopular: false,
+    defaultModifiers: ["Slow cooked", "Cream top"],
+  },
+  {
+    id: "dish-3",
+    name: "Butter Chicken",
+    category: "Mains",
+    prepTime: "15 min",
+    price: 16.5,
+    imageUrl:
+      "https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?w=500&auto=format&fit=crop&q=80",
+    isPopular: true,
+    defaultModifiers: ["Medium spice", "Boneless"],
+  },
+  {
+    id: "dish-4",
+    name: "Tandoori Chicken",
+    category: "Mains",
+    prepTime: "20 min",
+    price: 18.9,
+    imageUrl:
+      "https://images.unsplash.com/photo-1599488615731-7e5c2823ff28?w=500&auto=format&fit=crop&q=80",
+    isPopular: false,
+    defaultModifiers: ["Whole leg", "Mint dip"],
+  },
+  {
+    id: "dish-5",
+    name: "Paneer Tikka",
+    category: "Mains",
+    prepTime: "14 min",
+    price: 14.0,
+    imageUrl:
+      "https://images.unsplash.com/photo-1567184109-22a894676527?w=500&auto=format&fit=crop&q=80",
+    isPopular: false,
+    defaultModifiers: ["Bell peppers", "Smoky"],
+  },
+  {
+    id: "dish-6",
+    name: "Garlic Naan",
+    category: "Breads",
+    prepTime: "8 min",
+    price: 5.5,
+    imageUrl:
+      "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=500&auto=format&fit=crop&q=80",
+    isPopular: true,
+    defaultModifiers: ["Crispy", "Extra butter"],
+  },
+  {
+    id: "dish-7",
+    name: "Mango Lassi",
+    category: "Beverages",
+    prepTime: "5 min",
+    price: 4.9,
+    imageUrl:
+      "https://images.unsplash.com/photo-1543362906-acfc16c67564?w=500&auto=format&fit=crop&q=80",
+    isPopular: false,
+    defaultModifiers: ["Chilled", "Fresh mango"],
+  },
+  {
+    id: "dish-8",
+    name: "Gulab Jamun",
+    category: "Desserts",
+    prepTime: "5 min",
+    price: 6.9,
+    imageUrl:
+      "https://images.unsplash.com/photo-1605197148560-6bdfd807656d?w=500&auto=format&fit=crop&q=80",
+    isPopular: false,
+    defaultModifiers: ["Warm", "2 pieces"],
+  },
+  {
+    id: "dish-9",
+    name: "Biryani Rice",
+    category: "Rice",
+    prepTime: "10 min",
+    price: 8.5,
+    imageUrl:
+      "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=500&auto=format&fit=crop&q=80",
+    isPopular: false,
+    defaultModifiers: ["Aromatic basmati", "Fried onions"],
+  },
+  {
+    id: "dish-10",
+    name: "Cucumber Raita",
+    category: "Salad",
+    prepTime: "4 min",
+    price: 4.5,
+    imageUrl:
+      "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=500&auto=format&fit=crop&q=80",
+    isPopular: false,
+    defaultModifiers: ["Cool yogurt", "Roasted cumin"],
+  },
+  {
+    id: "dish-11",
+    name: "Masala Chai",
+    category: "Beverages",
+    prepTime: "5 min",
+    price: 3.5,
+    imageUrl:
+      "https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=500&auto=format&fit=crop&q=80",
+    isPopular: false,
+    defaultModifiers: ["Hot", "Cardamom aroma"],
+  },
+  {
+    id: "dish-12",
+    name: "Samosa Chaat",
+    category: "Mains",
+    prepTime: "8 min",
+    price: 7.9,
+    imageUrl:
+      "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=500&auto=format&fit=crop&q=80",
+    isPopular: true,
+    defaultModifiers: ["Tangy tamarind", "Crispy sev"],
   },
 ];

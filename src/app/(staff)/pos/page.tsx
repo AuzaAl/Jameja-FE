@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { FloorWindowHeader } from "@/features/pos/components/floor-window-header";
 import { PosSidebarNavigation } from "@/features/pos/components/pos-sidebar-navigation";
@@ -15,6 +16,8 @@ import { INITIAL_TABLES, INITIAL_NOTIFICATIONS } from "@/features/pos/mock-data"
 import type { FloorTable, FloorZone, InboxNotification } from "@/features/pos/types";
 
 export default function PosTablePage() {
+  const router = useRouter();
+
   // Data State
   const [tables, setTables] = useState<FloorTable[]>(INITIAL_TABLES);
   const [notifications, setNotifications] = useState<InboxNotification[]>(INITIAL_NOTIFICATIONS);
@@ -220,11 +223,7 @@ export default function PosTablePage() {
             <TableDetailPanel
               table={selectedTable}
               onClose={() => setSelectedTableId(null)}
-              onOpenAddItem={(_tblId) =>
-                toast.info(
-                  `Membuka katalog menu untuk menambah pesanan Meja ${selectedTable.number}.`,
-                )
-              }
+              onOpenAddItem={(tblId) => router.push(`/pos/order/baru?meja=${tblId}`)}
               onOpenActivityModal={(tbl) => setActivityModalTable(tbl)}
               onUpdateQty={handleUpdateQty}
               onRemoveItem={handleRemoveItem}

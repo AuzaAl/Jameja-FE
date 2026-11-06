@@ -1,13 +1,18 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+"use client";
 
-export default function Page() {
+import { Suspense } from "react";
+import { OrderBuilderView } from "@/features/pos/components/order-builder-view";
+
+export default function PosOrderTakeawayPage() {
   return (
-    <PagePlaceholder
-      title="Bawa pulang (tanpa meja)"
-      route="/pos/order/baru/takeaway"
-      description="Scaffold page. Build the real UI from the design tasks (03.x)."
-      device="Desktop"
-      tags={[]}
-    />
+    <Suspense
+      fallback={
+        <div className="flex h-dvh w-full items-center justify-center bg-white text-xs text-zinc-500">
+          Memuat Takeaway Order Builder...
+        </div>
+      }
+    >
+      <OrderBuilderView initialMode="Pickup" />
+    </Suspense>
   );
 }

@@ -19,55 +19,77 @@ import { cn } from "@/lib/utils";
 interface PosSidebarNavigationProps {
   isOpen: boolean;
   onClose?: () => void;
+  activeItem?:
+    "dashboard" | "pos" | "tables" | "orders" | "kitchen" | "inventory" | "reports" | "settings";
 }
 
-export function PosSidebarNavigation({ isOpen, onClose }: PosSidebarNavigationProps) {
+export function PosSidebarNavigation({
+  isOpen,
+  onClose,
+  activeItem = "tables",
+}: PosSidebarNavigationProps) {
   const NAV_ITEMS: Array<{
+    id: string;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
     href: Route;
     isActive?: boolean;
   }> = [
     {
+      id: "dashboard",
       label: "Dashboard",
       icon: LayoutDashboard,
       href: "/admin" as Route,
+      isActive: activeItem === "dashboard",
     },
     {
+      id: "pos",
       label: "POS",
       icon: Store,
-      href: "/pos" as Route,
+      href: "/pos/order/baru" as Route,
+      isActive: activeItem === "pos",
     },
     {
+      id: "tables",
       label: "Tables",
       icon: Grid3X3,
       href: "/pos" as Route,
-      isActive: true, // Currently on Tables Floor Plan
+      isActive: activeItem === "tables",
     },
     {
+      id: "orders",
       label: "Orders",
       icon: Receipt,
       href: "/pos/minta-bill" as Route,
+      isActive: activeItem === "orders",
     },
     {
+      id: "kitchen",
       label: "Kitchen Display",
       icon: UtensilsCrossed,
       href: "/kitchen" as Route,
+      isActive: activeItem === "kitchen",
     },
     {
+      id: "inventory",
       label: "Inventory",
       icon: Box,
       href: "/admin/inventory" as Route,
+      isActive: activeItem === "inventory",
     },
     {
+      id: "reports",
       label: "Reports",
       icon: BarChart3,
       href: "/admin/reports" as Route,
+      isActive: activeItem === "reports",
     },
     {
+      id: "settings",
       label: "Settings",
       icon: Settings,
       href: "/admin/settings/roles" as Route,
+      isActive: activeItem === "settings",
     },
   ];
 

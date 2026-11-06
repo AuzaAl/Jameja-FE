@@ -8,6 +8,19 @@ export type OrderStatus = OrderItemStatus;
 
 export type FloorZone = "1st Floor" | "2nd Floor" | "Rooftop";
 
+export type FulfilmentMode = "Dine In" | "Pickup" | "Delivery";
+
+export interface CatalogDish {
+  id: string;
+  name: string;
+  category: "Mains" | "Breads" | "Rice" | "Salad" | "Desserts" | "Beverages";
+  price: number;
+  prepTime: string;
+  imageUrl: string;
+  isPopular?: boolean;
+  defaultModifiers?: string[];
+}
+
 export interface OrderItemModifier {
   name: string;
   price?: number;

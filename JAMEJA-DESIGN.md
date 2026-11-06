@@ -20,6 +20,52 @@ colors:
   surface-muted: "#F1F5F9"
   border-subtle: "#E4E4E7"
   text-muted: "#71717A"
+strokes:
+  # Fav Border Styles (ID: 17179875895) - Directional Specular Strokes (Zero Harsh / Flashy Borders)
+  # RULE: Semua border wajib menggunakan directional gradient vertikal sesuai warna elemen (Top: 100% opacity -> Bottom: 10% opacity).
+  # EXCEPTION: Border solid tegas HANYA boleh dipakai untuk kondisi sangat mendesak / P0 critical highlight.
+  neutral-specular:
+    type: "gradient"
+    kind: "linear"
+    direction: "vertical (top-to-bottom)"
+    from: [0.5, 0.0]
+    to: [0.5, 1.0]
+    stops:
+      - position: 0.0
+        color: "#E4E4E7"
+        opacity: 1.0
+      - position: 1.0
+        color: "#E4E4E7"
+        opacity: 0.10
+    weight: "1px"
+  primary-specular:
+    type: "gradient"
+    kind: "radial"
+    from: [0.5, 0.0]
+    to: [0.5, 1.0]
+    stops:
+      - position: 0.0
+        color: "#FFFFFF"
+        opacity: 1.0
+      - position: 1.0
+        color: "#FFFFFF"
+        opacity: 0.10
+    weight: "1px"
+  status-specular:
+    type: "gradient"
+    kind: "linear"
+    direction: "vertical (top-to-bottom)"
+    from: [0.5, 0.0]
+    to: [0.5, 1.0]
+    fadeTopToBottom: true
+    topOpacity: 1.0
+    bottomOpacity: 0.10
+    weight: "1px"
+  urgent-alert-solid:
+    type: "solid"
+    color: "#F43F5E"
+    weight: "1.5px"
+    purpose: "Hanya untuk kondisi darurat P0 / meja calling berulang / critical warning"
   status-available-bg: "#F1F5F9"
   status-available-text: "#1E293B"
   status-occupied-bg: "#FEF3C7"
@@ -112,6 +158,7 @@ components:
         color: "#525252" # Neutral Gray (RGB 82, 82, 82)
       - position: 1.0
         color: "#0A0A0A" # Near Black / Zinc-950 (RGB 10, 10, 10)
+    stroke: "{strokes.primary-specular}"
     textColor: "#FFFFFF"
     iconStroke: "#FFFFFF"
     typography: "{typography.h3}"
@@ -120,12 +167,14 @@ components:
     height: "44px"
   button-primary-hover:
     backgroundColor: "{colors.primary-container}"
+    stroke: "{strokes.primary-specular}"
     textColor: "{colors.on-primary-container}"
     typography: "{typography.h3}"
     rounded: "{rounded.md}"
     padding: "{spacing.sm}"
   button-secondary:
     backgroundColor: "{colors.surface}"
+    stroke: "{strokes.neutral-specular}"
     textColor: "{colors.primary}"
     typography: "{typography.body-sm}"
     rounded: "{rounded.sm}"
@@ -139,6 +188,7 @@ components:
     padding: "{spacing.xs}"
   search-input:
     backgroundColor: "{colors.surface}"
+    stroke: "{strokes.neutral-specular}"
     textColor: "{colors.primary}"
     typography: "{typography.body-md}"
     rounded: "{rounded.md}"
@@ -152,6 +202,7 @@ components:
     padding: "{spacing.2xs}"
   dish-card:
     backgroundColor: "{colors.surface}"
+    stroke: "{strokes.neutral-specular}"
     textColor: "{colors.primary}"
     typography: "{typography.h3}"
     rounded: "{rounded.lg}"
@@ -174,11 +225,12 @@ components:
   fulfilment-segment-active:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.primary}"
-    borderColor: "{colors.border-subtle}"
+    stroke: "{strokes.neutral-specular}"
     rounded: "{rounded.sm}"
     height: "30px"
   order-item-panel:
     backgroundColor: "{colors.surface}"
+    stroke: "{strokes.neutral-specular}"
     textColor: "{colors.primary}"
     typography: "{typography.body-md}"
     rounded: "{rounded.md}"
@@ -189,6 +241,7 @@ components:
     thumbRadius: "{rounded.lg}"
   kot-status-strip:
     backgroundColor: "{colors.surface-muted}"
+    stroke: "{strokes.neutral-specular}"
     textColor: "{colors.primary}"
     hintColor: "{colors.text-muted}"
     typography: "{typography.body-sm}"
@@ -199,7 +252,7 @@ components:
   secondary-action-button:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.primary}"
-    borderColor: "{colors.border-subtle}"
+    stroke: "{strokes.neutral-specular}"
     typography: "{typography.body-sm}"
     rounded: "{rounded.md}"
     height: "36px"
@@ -212,6 +265,7 @@ components:
         color: "#525252"
       - position: 1.0
         color: "#0A0A0A"
+    stroke: "{strokes.primary-specular}"
     textColor: "#FFFFFF"
     iconStroke: "#FFFFFF"
     typography: "{typography.h2}"
@@ -220,48 +274,56 @@ components:
     gap: "8px"
   table-node-available:
     backgroundColor: "{colors.status-available-bg}"
+    stroke: "{strokes.status-specular}"
     textColor: "{colors.status-available-text}"
     typography: "{typography.h2}"
     rounded: "{rounded.xl}"
     size: "86px"
   table-node-selected:
     backgroundColor: "{colors.tertiary-container}"
+    stroke: "{strokes.status-specular}"
     textColor: "{colors.on-tertiary-container}"
     typography: "{typography.h2}"
     rounded: "{rounded.xl}"
     size: "86px"
   table-node-occupied:
     backgroundColor: "{colors.status-occupied-bg}"
+    stroke: "{strokes.status-specular}"
     textColor: "{colors.status-occupied-text}"
     typography: "{typography.h2}"
     rounded: "{rounded.xl}"
     size: "86px"
   table-node-billed:
     backgroundColor: "{colors.status-billed-bg}"
+    stroke: "{strokes.status-specular}"
     textColor: "{colors.status-billed-text}"
     typography: "{typography.h2}"
     rounded: "{rounded.xl}"
     size: "86px"
   table-node-calling:
     backgroundColor: "{colors.status-calling-bg}"
+    stroke: "{strokes.status-specular}"
     textColor: "{colors.status-calling-text}"
     typography: "{typography.h2}"
     rounded: "{rounded.xl}"
     size: "86px"
   table-node-reserved:
     backgroundColor: "{colors.status-reserved-bg}"
+    stroke: "{strokes.status-specular}"
     textColor: "{colors.status-reserved-text}"
     typography: "{typography.h2}"
     rounded: "{rounded.xl}"
     size: "86px"
   table-node-dirty:
     backgroundColor: "{colors.status-dirty-bg}"
+    stroke: "{strokes.status-specular}"
     textColor: "{colors.status-dirty-text}"
     typography: "{typography.h2}"
     rounded: "{rounded.xl}"
     size: "86px"
   table-node-blocked:
     backgroundColor: "{colors.status-blocked-bg}"
+    stroke: "{strokes.status-specular}"
     textColor: "{colors.status-blocked-text}"
     typography: "{typography.h2}"
     rounded: "{rounded.xl}"
@@ -338,7 +400,7 @@ JaMeja POS and its customer touchpoints operate on a defining core aesthetic:
 
 - **Daylight Operational Surfaces (POS, Floor Plan, Kitchen Displays, Customer Menu):**
   - Menggunakan fondasi canvas berdaya silau rendah (_low-glare matte canvas_) `#F8F8FA`.
-  - Kartu interaktif putih murni `#FFFFFF` dibingkai oleh hairline border `1px solid #E4E4E7`.
+  - Kartu interaktif putih murni `#FFFFFF` dibingkai oleh **Directional Specular Top-Light Stroke (Fav Border Styles ID: 17179875895)**: linear gradient $1\text{px}$ vertikal (`#E4E4E7` 100% opacity di sisi atas memudar ke 10% opacity di sisi bawah), menghilangkan garis hitam kaku dan menghadirkan ilusi cahaya jatuh alami yang tenang.
   - Chrome (header, sidebar, container) dijaga tetap tenang (_quiet chrome_), tidak menuntut perhatian.
   - **Kekayaan visual dan kehangatan datang langsung dari dunia nyata**: fotografi makanan berkualitas tinggi yang lezat (kari bermentega hangat, roti naan keemasan, minuman segar) dan status operasional yang hidup.
 - **Ambient Hospitality Moments (Auth, Splash, Hero, Brand Story):**
@@ -375,6 +437,14 @@ Aturan batas tegas (_anti-persona_) ini wajib dijaga agar desain tidak terdistor
    - DILARANG tumpukan lapisan kaca buram transparan (`backdrop-filter: blur(20px)`). Efek ini menurunkan performa frame rate di tablet POS dan menurunkan keterbacaan teks pesanan di bawah lampu restoran.
 5. ❌ **BUKAN Software POS Jadul / Kaku Era 2000-an**:
    - DILARANG tombol kotak kaku abu-abu dengan bevel 3D murahan, teks tanpa hierarki tipe, atau tabel data mentah ala Excel yang memicu kelelahan mata.
+6. ❌ **BUKAN Border Mencolok, Hitam Tegas, atau Wireframe Kasar (Anti-Harsh & Flashy Outlines)**:
+   - DILARANG menggunakan outline hitam pekat (`#09090B`), border warna mencolok/neon, atau garis solid seragam tebal di sekeliling kartu, panel, search bar, dan komponen standar. Border tegas seragam membuat tampilan visual terasa sesak, ramai, dan cepat melelahkan mata (_visual fatigue_).
+   - **Alternatif Standar (DNA Fav Border Styles — ID: 17179875895)**: Seluruh border WAJIB memakai directional gradient stroke ($1\text{px}$, fade vertikal dari 100% opacity di tepi atas menuju 10% opacity di tepi bawah) dengan warna yang disesuaikan pada elemen yang ingin dipakai (misal netral, brand, atau status). Untuk tombol taktil gelap, gunakan radial specular highlight stroke (`#FFFFFF` $1.0 \rightarrow 0.10$).
+   - **Pengecualian Ketat (Border Tegas Hanya untuk Urgent / Highlight Kritis)**: Border solid tegas **HANYA** diperbolehkan untuk elemen yang benar-benar memerlukan sorotan darurat (_high urgency / P0 alert_), seperti:
+     - Meja dalam status `Calling` berulang yang butuh tindakan pelayan seketika.
+     - Peringatan error fatal sistem / konfirmasi pembatalan destruktif transaksi.
+     - Indikator ketajaman fokus keyboard untuk kepatuhan aksesibilitas (WCAG AA).
+       Di luar kondisi sangat mendesak ini, border kaku solid dilarang keras.
 
 ---
 
@@ -428,10 +498,10 @@ Layouts are structured around fixed operational zones and scrollable content wel
 JaMeja POS rejects heavy drop shadows and blurry glassmorphism in favor of **Tactile Specular Light** — creating physical separation through crisp borders, subtle vertical surface gradients, and 1px inner top highlights.
 
 - **Level 0 (Canvas Well — `#F8F8FA`):** Recessed background used behind dashboard cards, segmented tab bars (`1st Floor / 2nd Floor / Rooftop`), and stepper controls.
-- **Level 1 (Interactive Surface — `#FFFFFF`):** Flat white cards framed by a `1px solid #E4E4E7` border and micro ambient shadow (`0 1px 2px rgba(9, 9, 11, 0.04)`) to keep dense grids clean.
+- **Level 1 (Interactive Surface — `#FFFFFF`):** Flat white cards framed by a directional specular hairline border (Fav Border Styles: `#E4E4E7` linear fade from 100% top to 10% bottom) and micro ambient shadow (`0 1px 2px rgba(9, 9, 11, 0.04)`) to eliminate harsh outlines while preserving clean edge separation on bright screens.
 - **Level 2 (Tactile Primary & Table Nodes):**
-  - Primary CTA / Highlight buttons (`Charge $58.54`, etc.) use `linear-gradient(135deg, #525252 0%, #0A0A0A 100%)` (Stop 0%: `#525252`, Stop 100%: `#0A0A0A`) with solid `#FFFFFF` text and solid `#FFFFFF` stroke icons, designed with tactile specular contrast so staff instantly recognizes the primary commitment action.
-  - Floor plan table nodes (`86px × 86px`) feature a 3-stop luminous center glow (`inset 0 1px 0 rgba(255, 255, 255, 0.65)`) and a subtle status-tinted outer halo (`0 4px 12px -2px`) only when active or occupied.
+  - Primary CTA / Highlight buttons (`Charge $58.54`, etc.) use `linear-gradient(135deg, #525252 0%, #0A0A0A 100%)` (Stop 0%: `#525252`, Stop 100%: `#0A0A0A`) with top radial specular highlight stroke (`#FFFFFF` fading from 100% top-center to 10% bottom), solid `#FFFFFF` text, and solid `#FFFFFF` stroke icons.
+  - Floor plan table nodes (`86px × 86px`) feature a directional semantic status stroke (fading 100% top to 10% bottom), an inner top specular glow (`inset 0 1px 0 rgba(255, 255, 255, 0.65)`), and a subtle status-tinted outer halo only when active or occupied.
 - **Level 3 (Floating Tooltips & Popovers):** Chart tooltips (`August 2025 : $8,689.20`) use `#FFFFFF` with `0 8px 20px -4px rgba(9, 9, 11, 0.10)` and `1px solid #E4E4E7` — the only elevated floating layer in the system.
 
 ## Shapes
@@ -451,7 +521,7 @@ Corner radii follow a strict geometric progression so nested containers align co
 - **Dish Grid Card (`229px × 240px`):** Full-bleed top food photography (`168px` height) with optional top-left `#FEF9C3` `• Popular` pill and bottom-right floating `32px × 32px` white circular `+` quick-add button, sitting above a clean white footer (`60px` height) displaying dish title left, category + prep time bottom-left (`Mains · 12 min`), and bold tabular price bottom-right (`$10.90`).
 - **Fulfilment Segmented Control (`358px` width, `36px` height):**
   - **Well Frame (`13120`):** Height $36\text{px}$, `radius: 10px`, Fill `#F4F4F5`, Padding `[3, 3, 3, 3]`, Gap `3px`.
-  - **Active Segment (`Segment Dine In`):** Width $115.33\text{px}$, Height $30\text{px}$, `radius: 8px`, Fill `#FFFFFF`, Border `1px solid #E4E4E7`, Text `#09090B` (600 weight).
+  - **Active Segment (`Segment Dine In`):** Width $115.33\text{px}$, Height $30\text{px}$, `radius: 8px`, Fill `#FFFFFF`, Directional Specular Border (`#E4E4E7` fading 100% top to 10% bottom), Text `#09090B` (600 weight).
   - **Inactive Segments (`Segment Pickup`, `Segment Delivery`):** Width $115.33\text{px}$, Height $30\text{px}$, `radius: 8px`, Fill transparent, Text `#64748B`.
 - **Order Panel Item Row (`Item · Food - Panel` — `358px` width, `100px` height):**
   - **Container Frame (`4294970199`):** Lebar $358\text{px}$, Tinggi $100\text{px}$, Auto-layout horizontal, Padding `[12, 0, 12, 0]`, Gap $10\text{px}$, Alignment center.
@@ -468,7 +538,7 @@ Corner radii follow a strict geometric progression so nested containers align co
     - `Action Hold`: Ikon `lucide/pause` ($12\times12\text{px}$) + Teks `"Hold"` ($14\text{px}$, `#0F172A`).
     - `Action Split`: Ikon `lucide/split` ($12\times12\text{px}$) + Teks `"Split"` ($14\text{px}$, `#0F172A`).
     - `Action Discount`: Ikon `lucide/percent` ($12\times12\text{px}$) + Teks `"Discount"` ($14\text{px}$, `#0F172A`).
-    - Styling tiap tombol: Height $36\text{px}$, `radius: 10px`, Fill `#FFFFFF`, Border `1px solid #E4E4E7`.
+    - Styling tiap tombol: Height $36\text{px}$, `radius: 10px`, Fill `#FFFFFF`, Directional Specular Border (`#E4E4E7` fading 100% top to 10% bottom).
 - **KOT & Service Alert Strips (`358px` width, `36px` height):**
   - Height $36\text{px}$, `radius: 10px`, Fill `#F1F5F9`, Padding `[0, 10, 0, 10]`, Gap $7\text{px}$.
   - Ikon `lucide/chef-hat` ($14\times14\text{px}$) + Teks status `"Not sent to kitchen yet"` (`#0F172A`) + Hint `"Prints on charge"` (`#64748B`).
@@ -478,13 +548,14 @@ Corner radii follow a strict geometric progression so nested containers align co
   - **Primary Transaction CTA (`13283`):**
     - Height: **$52\text{px}$**, `radius: 12px`, Gap $8\text{px}$, Auto-layout horizontal center.
     - Fill: `linear-gradient(135deg, #525252 0%, #0A0A0A 100%)`.
+    - Stroke: Top radial specular highlight (`#FFFFFF` fading from 100% top to 10% bottom).
     - Ikon `lucide/credit-card` ($17\times17\text{px}$, stroke `#FFFFFF`) + Teks `"Charge $58.54"` ($18\text{px}$ Bold solid `#FFFFFF`).
 - **Inbox Notification Card:** Semantic-bordered card (`#BFDBFE` blue for table open, `#FECDD3` rose for waiter call, `#FDE68A` amber for incoming self-order, `#DDD6FE` purple for bill request) containing a table badge (`T-06`), category title (`Buka Meja`), relative timestamp (`Baru saja`), plain-language description, and compact primary/secondary action buttons (`Sapa Meja ↵`, `Buka Meja`).
 - **Sidebar Navigation Dock (figcraft://node/4294972483 — `240px` width, `1024px` height):**
   - **Container Frame:** Lebar $240\text{px}$, Tinggi $1024\text{px}$, Fill `#FAFAFA` (Zinc-50 low glare), Auto-layout vertikal dengan `mainAlign: "spaceBetween"`.
   - **Top Navigation Zone (`Group 9` — Height $476\text{px}$, Padding `[19, 0, 32, 0]`, Gap $16\text{px}$):**
     - **Brand Block (`Brand`):** Height $31\text{px}$, Padding `[0, 14, 0, 14]`, Gap $10\text{px}$. Logo $30\times30\text{px}$ (`radius: 8px`) berpasangan dengan Teks Brand: `"JaMeja"` ($14\text{px}$ Bold `#09090B`) dan Subtitle `"Denah Meja"` ($10.5\text{px}$ `#71717A`).
-    - **Search Box (`Search`):** Height $36\text{px}$, Width $212\text{px}$, `radius: 10px`, Fill `#F4F4F5`, Border `1px solid #ECEDF0`, Padding `[0, 10, 0, 10]`. Menampilkan search icon + placeholder di kiri, dan shortcut pill `⌘K` di kanan.
+    - **Search Box (`Search`):** Height $36\text{px}$, Width $212\text{px}$, `radius: 10px`, Fill `#F4F4F5`, Directional Specular Border (`#ECEDF0` fading 100% top to 10% bottom), Padding `[0, 10, 0, 10]`. Menampilkan search icon + placeholder di kiri, dan shortcut pill `⌘K` di kanan.
     - **Section Title:** `"WORKSPACE"` ($11\text{px}$ Bold uppercase, warna netral `#5F7261`).
     - **Navigation Stack (`Nav Items` — 8 Menu Links, Width $212\text{px}$, Gap $4\text{px}$):**
       - **Active State (`Nav · Dashboard`):** Height $34\text{px}$, `radius: 9px` (optical ~8–10px), Padding `[0, 10, 0, 10]`, Gap $10\text{px}$. Fill menggunakan **Obsidian Tactile Gradient** (`#525252` $\rightarrow$ `#0A0A0A`), Ikon $15\times15\text{px}$ stroke `#FFFFFF`, Teks $14\text{px}$ solid `#FFFFFF`.
@@ -536,8 +607,9 @@ $$R_{\text{inner}} = R_{\text{outer}} - \text{Padding}$$
 
 - **DO:** Reserve high-saturation colors strictly for functional table states, kitchen alerts, and financial deltas so staff can scan a 14-table floor plan in under one second.
 - **DO:** Enable `tabular-nums` (`font-variant-numeric: tabular-nums`) on all currency amounts, seat capacities, order timers, and quantity steppers.
-- **DO:** Maintain a 1px hairline border (`#E4E4E7`) on all white cards and inputs placed over the `#F8F8FA` canvas to preserve edge definition on bright restaurant screens.
-- **DO:** Keep primary transaction CTAs in high-contrast obsidian gradient (`#525252` to `#0A0A0A`) so they never visually collide with multi-colored table status badges.
+- **DO:** Maintain directional specular gradient borders (Fav Border Styles: `#E4E4E7` fading 100% top to 10% bottom) on all white cards and inputs placed over the `#F8F8FA` canvas — avoiding harsh black borders to prevent visual fatigue.
+- **DO:** Keep primary transaction CTAs in high-contrast obsidian gradient (`#525252` to `#0A0A0A`) with top radial specular highlight stroke so they never visually collide with multi-colored table status badges.
+- **DON'T (Anti-Slop Rule):** Never use harsh solid black borders (`#09090B`), loud flashy colors, or thick high-contrast outlines for standard cards, inputs, and panels; always soften borders using directional top-light gradients matching the target color (100% top -> 10% bottom). Solid/harsh borders are strictly reserved for P0 urgent alerts or critical highlights.
 - **DON'T (Anti-Slop Rule):** Never apply blue-to-purple AI gradients, neon dark-mode glows, or decorative background dot grids to the POS workspace.
 - **DON'T (Anti-Slop Rule):** Never apply `backdrop-filter: blur()` across multiple cards, sidebars, and rows simultaneously; keep surfaces solid and matte for 60fps performance on POS tablets.
 - **DON'T (Anti-Slop Rule):** Never invent unlabelled customer data or decorative pulsing dots; every status dot (`Calling`, `Preparing`, `Served`) must map to a real operational event.
