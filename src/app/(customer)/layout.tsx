@@ -9,6 +9,8 @@
  */
 export default function CustomerLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-background">{children}</div>
+    <div className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col bg-[#FAFAFA] text-[#09090B] antialiased selection:bg-[#FEF3C7] selection:text-[#78350F]">
+      {children}
+    </div>
   );
 }
