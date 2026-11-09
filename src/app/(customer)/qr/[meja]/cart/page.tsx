@@ -4,9 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter, useParams } from "next/navigation";
-import { ChevronLeft, Trash2, Minus, Plus, Tag, ShoppingBag, ArrowRight } from "lucide-react";
+import { ChevronLeft, Trash2, Minus, Plus, Tag } from "lucide-react";
 import { toast } from "sonner";
 
+import { EmptyCartView } from "@/features/customer/components/empty-cart-view";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 
 export default function CartPage() {
@@ -62,43 +63,9 @@ export default function CartPage() {
     router.push(`/qr/${tableParam}/status` as Route);
   };
 
-  // Empty cart fallback
+  // 4b. State Keranjang Kosong (matching Figcraft Frame 4b & uploaded reference)
   if (cart.length === 0) {
-    return (
-      <div className="flex min-h-dvh flex-col bg-[#FAFAFA] text-[#09090B]">
-        {/* Header */}
-        <header className="relative flex items-center justify-between border-b border-zinc-100 bg-white px-4 pt-4 pb-2">
-          <Link
-            href={`/qr/${tableParam}/menu` as Route}
-            className="flex size-9 items-center justify-center rounded-full text-[#09090B] transition-transform active:scale-90"
-            aria-label="Kembali ke Menu"
-          >
-            <ChevronLeft className="size-6 text-[#09090B]" />
-          </Link>
-          <h1 className="text-[17px] font-semibold text-[#09090B]">Keranjang</h1>
-          <div className="size-9" />
-        </header>
-
-        {/* Empty state content */}
-        <main className="flex flex-1 flex-col items-center justify-center px-5 py-12 text-center">
-          <div className="flex size-20 items-center justify-center rounded-full bg-amber-50 text-[#F59E0B]">
-            <ShoppingBag className="size-9" />
-          </div>
-          <h2 className="mt-4 text-[18px] font-semibold text-[#09090B]">Keranjang Anda Kosong</h2>
-          <p className="mt-1 max-w-[260px] text-[13px] text-zinc-500">
-            Belum ada hidangan yang dipilih untuk Meja {tableParam}. Pilih menu lezat favorit Anda!
-          </p>
-
-          <Link
-            href={`/qr/${tableParam}/menu` as Route}
-            className="mt-6 flex h-[44px] items-center gap-2 rounded-[12px] bg-[#F59E0B] px-6 text-[13.5px] font-semibold text-white shadow-xs transition-transform active:scale-95"
-          >
-            <span>Lihat Menu Utama</span>
-            <ArrowRight className="size-4" />
-          </Link>
-        </main>
-      </div>
-    );
+    return <EmptyCartView tableParam={tableParam} />;
   }
 
   return (
