@@ -182,9 +182,9 @@ export default function OrderStatusPage() {
             <span>Panggil Pelayan</span>
           </Link>
 
-          {/* Right Button: + Tambah Menu -> navigates to /qr/[meja]/menu */}
+          {/* Right Button: + Tambah Menu -> navigates to Frame 6 Tagihan / Bill as specified by user & Figcraft interaction 17179879510 */}
           <Link
-            href={`/qr/${tableParam}/menu` as Route}
+            href={`/qr/${tableParam}/bill` as Route}
             className="flex h-[44px] flex-1 items-center justify-center gap-1.5 rounded-[12px] bg-[#F59E0B] text-[13.5px] font-semibold text-white shadow-xs transition-all hover:bg-[#D97706] active:scale-95"
           >
             <Plus className="size-4 text-white" />
