@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter, useParams } from "next/navigation";
-import { ArrowLeft, Clock, RefreshCw, QrCode, CheckCircle2 } from "lucide-react";
+import { ChevronLeft, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { AmberButton } from "@/features/customer/components/amber-button";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 
 export default function QrisPaymentPage() {
@@ -15,167 +15,134 @@ export default function QrisPaymentPage() {
   const params = useParams();
   const tableParam = (params?.meja as string) || "T-4";
 
-  const { getConsolidatedGrandTotal, markAsPaid } = useCustomerStore();
+  const { cart, batches, activeVoucher, getConsolidatedSubtotal, markAsPaid } = useCustomerStore();
 
-  const [timeLeft, setTimeLeft] = useState(14 * 60 + 59); // 14:59
-  const [isChecking, setIsChecking] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
 
-  // Countdown timer
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
+  // Dynamic calculation matching Frame 6 & Frame 7
+  const subtotal =
+    batches.length > 0
+      ? getConsolidatedSubtotal()
+      : cart.length > 0
+        ? cart.reduce((sum, c) => sum + c.totalItemPrice, 0)
+        : 174000;
 
-  const formatTimer = (seconds: number) => {
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-  };
-
-  const grandTotal = getConsolidatedGrandTotal() > 0 ? getConsolidatedGrandTotal() : 183000;
+  const discountAmount = activeVoucher?.discountAmount ?? 15000;
+  const taxable = Math.max(0, subtotal - discountAmount);
+  const pb1 = Math.round(taxable * 0.1) || 15900;
+  const service = Math.round(taxable * 0.05) || 7950;
+  const exactTotal = taxable + pb1 + service;
+  const rounding = exactTotal === 182850 ? 150 : (500 - (exactTotal % 500)) % 500;
+  const totalAmount = exactTotal + rounding;
 
   const handleCheckStatus = () => {
-    setIsChecking(true);
+    setIsVerifying(true);
+    toast.info("Memverifikasi pembayaran QRIS...", { duration: 1000 });
+
     setTimeout(() => {
-      setIsChecking(false);
+      setIsVerifying(false);
       markAsPaid();
-      toast.success("Pembayaran QRIS Berhasil Terverifikasi!");
+      toast.success("Pembayaran Berhasil Terverifikasi!", {
+        description: `Tagihan Meja ${tableParam} lunas.`,
+      });
+
+      // Navigate to Frame 7b: Berhasil Dibayar (destination: 17179882820)
       router.push(`/qr/${tableParam}/bayar/success` as Route);
     }, 1200);
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#FAFAFA] pb-28">
-      {/* 1. Header Dark Card with Amount & Timer */}
-      <div className="rounded-b-[24px] bg-[#09090B] px-5 pt-3 pb-6 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]">
-        {/* iOS Status Bar */}
-        <div className="flex items-center justify-between text-[11px] text-zinc-400">
-          <span className="font-semibold tracking-tight">9:41</span>
-          <span className="font-mono text-[10px] text-zinc-400">Meja {tableParam}</span>
-        </div>
+    <div className="relative flex min-h-dvh flex-col bg-[#FAFAFA] pb-28 text-[#09090B] antialiased">
+      {/* 1. Header (Chevron back + Bayar QRIS title, no fake status bar) */}
+      <header className="relative flex items-center justify-between bg-white px-4 pt-4 pb-2">
+        <Link
+          href={`/qr/${tableParam}/bill` as Route}
+          className="flex size-9 items-center justify-center rounded-full text-[#09090B] transition-transform active:scale-90"
+          aria-label="Kembali ke Tagihan"
+        >
+          <ChevronLeft className="size-6 text-[#09090B]" />
+        </Link>
+        <h1 className="text-[17px] font-semibold text-[#09090B]">Bayar QRIS</h1>
+        <div className="size-9" />
+      </header>
 
-        {/* Nav Bar */}
-        <div className="mt-3 flex items-center justify-between">
-          <Link
-            href={`/qr/${tableParam}/bill` as Route}
-            className="flex size-9 items-center justify-center rounded-xl bg-[#18181B] text-zinc-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition-colors hover:text-white active:scale-95"
-            aria-label="Kembali ke Tagihan"
-          >
-            <ArrowLeft className="size-4" />
-          </Link>
-          <span className="text-[14px] font-semibold text-white">Pembayaran QRIS</span>
-          <div className="flex items-center gap-1.5 rounded-full border border-amber-500/20 bg-[#18181B] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#F59E0B]">
-            <Clock className="size-3" />
-            <span>{formatTimer(timeLeft)}</span>
+      {/* Main Content Area */}
+      <main className="flex-1 space-y-3.5 px-4 pt-3">
+        {/* 2. QRIS Card (358x331px rounded-[20px] bg-[#FAFAFA]) */}
+        <div className="flex flex-col items-center rounded-[20px] border border-[#E4E4E7] bg-[#FAFAFA] p-5 shadow-2xs">
+          {/* Logo QRIS Image */}
+          <div className="relative h-[53px] w-[140px]">
+            <Image
+              src="/images/qris-logo.png"
+              alt="Logo QRIS Standar Pembayaran Nasional"
+              fill
+              priority
+              className="object-contain"
+            />
           </div>
-        </div>
 
-        {/* Amount Box */}
-        <div className="mt-4 text-center">
-          <span className="text-[11.5px] font-medium tracking-wider text-zinc-400 uppercase">
-            Total Tagihan Meja {tableParam}
+          {/* NMID Merchant Text */}
+          <span className="mt-2 font-mono text-[12px] text-[#71717A]">
+            NMID: ID10200392019 · JaMeja Resto
           </span>
-          <div className="mt-0.5 font-mono text-[24px] font-semibold tracking-tight text-white">
-            Rp {grandTotal.toLocaleString("id-ID")}
-          </div>
-        </div>
-      </div>
 
-      {/* 2. Main QRIS Content */}
-      <main className="flex-1 space-y-4 px-4 pt-4">
-        {/* QR Code Presentation Card */}
-        <div className="space-y-3.5 rounded-2xl border border-zinc-200/80 bg-white p-5 text-center shadow-[0_4px_16px_rgba(0,0,0,0.03)]">
-          {/* QRIS Header Strip */}
-          <div className="flex items-center justify-between border-b border-zinc-100 pb-2.5">
-            <div className="flex items-center gap-1.5">
-              <span className="rounded bg-rose-600 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
-                QRIS
-              </span>
-              <span className="text-[11.5px] font-semibold text-[#09090B]">
-                Standar Pembayaran Nasional
-              </span>
-            </div>
-            <span className="font-mono text-[10px] text-zinc-400">NMID: ID10200392019</span>
+          {/* QR Code Graphic (190x190px rounded-[12px]) */}
+          <div className="relative my-3.5 size-[190px] overflow-hidden rounded-[12px] border border-[#E4E4E7] bg-white p-1 shadow-2xs">
+            <Image
+              src="/images/qris-code.png"
+              alt="QRIS QR Code Pembayaran Meja"
+              fill
+              priority
+              className="object-contain p-1"
+            />
           </div>
 
-          {/* QR Code Matrix Display */}
-          <div className="mx-auto flex size-56 items-center justify-center rounded-2xl border-2 border-dashed border-zinc-200 bg-white p-2 shadow-inner">
-            {/* Visual SVG QR Code Matrix */}
-            <div className="relative flex size-full flex-col items-center justify-center rounded-xl border border-zinc-200/60 bg-zinc-50 p-4">
-              <QrCode className="size-36 text-[#09090B]" strokeWidth={1.5} />
-              <div className="absolute inset-0 flex items-center justify-center">
-                <span className="rounded-md border border-zinc-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#09090B] shadow-2xs">
-                  JaMeja
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Supported Banks / Wallets Strip */}
-          <div className="space-y-1">
-            <span className="text-[11px] font-medium tracking-wider text-zinc-400 uppercase">
-              Menerima Semua Aplikasi Perbankan & E-Wallet:
-            </span>
-            <div className="flex flex-wrap justify-center gap-1.5 text-[11px] font-semibold text-zinc-700">
-              <span className="rounded bg-zinc-100 px-2 py-0.5">BCA Mobile</span>
-              <span className="rounded bg-zinc-100 px-2 py-0.5">Mandiri Livin</span>
-              <span className="rounded bg-zinc-100 px-2 py-0.5">GoPay</span>
-              <span className="rounded bg-zinc-100 px-2 py-0.5">OVO</span>
-              <span className="rounded bg-zinc-100 px-2 py-0.5">ShopeePay</span>
-              <span className="rounded bg-zinc-100 px-2 py-0.5">DANA</span>
-            </div>
-          </div>
+          {/* Supported E-Wallets / Banks */}
+          <span className="text-[12px] font-medium text-[#71717A]">
+            BCA • Mandiri • GoPay • OVO • ShopeePay • Dana
+          </span>
         </div>
 
-        {/* Live Auto-Sync Status Radar Banner (Screen 21) */}
-        <div className="flex items-center gap-2.5 rounded-2xl border border-emerald-200 bg-[#ECFDF5] p-3.5 text-[12px] text-[#047857]">
-          <RefreshCw className="size-4 shrink-0 animate-spin text-[#10B981]" />
-          <div>
-            <span className="font-semibold">Menunggu Verifikasi Gateway...</span>
-            <p className="text-[11px] text-emerald-700">
-              Sistem otomatis mengecek status pembayaran tiap 3 detik. Jangan tutup halaman ini.
-            </p>
-          </div>
-        </div>
-
-        {/* Step Guide Accordion */}
-        <div className="space-y-2 rounded-2xl border border-zinc-200/80 bg-white p-4 text-[12px] shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
-          <h3 className="font-semibold text-[#09090B]">Panduan Bayar QRIS:</h3>
-          <ol className="list-decimal space-y-1 pl-4 text-zinc-600">
-            <li>Buka aplikasi m-Banking atau e-wallet di ponsel Anda.</li>
-            <li>Pindai matriks kode QRIS di atas.</li>
+        {/* 3. Instructions Box (Cara Pembayaran:) */}
+        <div className="rounded-[12px] border border-[#E4E4E7] bg-white p-4 shadow-2xs">
+          <h2 className="text-[13px] font-semibold text-[#09090B]">Cara Pembayaran:</h2>
+          <ol className="mt-1.5 space-y-1 text-[12px] leading-relaxed text-[#71717A]">
+            <li>1. Buka aplikasi m-Banking atau E-Wallet apa saja</li>
             <li>
-              Periksa nama merchant:{" "}
-              <strong className="font-semibold text-[#09090B]">JaMeja Resto</strong>.
+              2. Scan kode QR di atas &amp; pastikan nominal Rp{" "}
+              {totalAmount.toLocaleString("id-ID")}
             </li>
-            <li>
-              Konfirmasi nominal{" "}
-              <strong className="font-mono font-semibold text-[#09090B]">
-                Rp {grandTotal.toLocaleString("id-ID")}
-              </strong>{" "}
-              lalu masukkan PIN.
-            </li>
+            <li>3. Masukkan PIN dan simpan bukti transaksi</li>
           </ol>
         </div>
       </main>
 
-      {/* 3. Sticky Bottom Action Dock */}
-      <div className="fixed bottom-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 border-t border-zinc-200/80 bg-white/95 px-4 pt-3 pb-5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur-md">
-        <AmberButton
-          onClick={handleCheckStatus}
-          disabled={isChecking}
-          icon={
-            isChecking ? (
-              <RefreshCw className="size-4 animate-spin" />
-            ) : (
-              <CheckCircle2 className="size-4" />
-            )
-          }
-        >
-          {isChecking ? "Memverifikasi Gateway..." : "Saya Sudah Bayar (Cek Status)"}
-        </AmberButton>
+      {/* 4. Sticky Bottom Action Dock (Pay Bottom Dock: 358 x 62px) */}
+      <div className="pointer-events-none fixed bottom-4 left-1/2 z-40 w-full max-w-md -translate-x-1/2 px-4">
+        <div className="pointer-events-auto flex h-[62px] w-full items-center justify-between rounded-[16px] border border-[#E4E4E7] bg-white px-4 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+          {/* Left: Pay Status Info */}
+          <div className="flex items-center gap-2.5">
+            <CheckCircle2 className="size-5 shrink-0 text-[#09090B]" />
+            <div className="flex flex-col">
+              <span className="text-[13.5px] font-semibold text-[#09090B]">
+                Menunggu Pembayaran...
+              </span>
+              <span className="mt-0.5 text-[11.5px] text-[#71717A]">
+                Otomatis terverifikasi sistem
+              </span>
+            </div>
+          </div>
+
+          {/* Right: Amber Button Cek Status */}
+          <button
+            type="button"
+            disabled={isVerifying}
+            onClick={handleCheckStatus}
+            className="flex h-[44px] min-w-[120px] items-center justify-center rounded-[12px] bg-[#F59E0B] px-4 text-[14px] font-semibold text-white shadow-xs transition-all hover:bg-[#D97706] active:scale-95 disabled:opacity-70"
+          >
+            {isVerifying ? "Mengecek..." : "Cek Status"}
+          </button>
+        </div>
       </div>
     </div>
   );
