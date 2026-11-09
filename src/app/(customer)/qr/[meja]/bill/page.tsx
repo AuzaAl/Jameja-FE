@@ -1,16 +1,21 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { useParams, useRouter } from "next/navigation";
 import { ChevronLeft, CreditCard, ChevronRight } from "lucide-react";
 
 import { useCustomerStore } from "@/features/customer/store/customer-store";
+import { PaymentDrawer } from "@/features/customer/components/payment-drawer";
 
 export default function BillPage() {
   const router = useRouter();
   const params = useParams();
   const tableParam = (params?.meja as string) || "T-4";
+
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [selectedChannelId, setSelectedChannelId] = useState("channel-qris");
 
   const { cart, batches, activeVoucher, getConsolidatedItems, getConsolidatedSubtotal } =
     useCustomerStore();
@@ -186,9 +191,10 @@ export default function BillPage() {
           </div>
         </div>
 
-        {/* 4. Pilih Metode Pembayaran Button (358x64px bg-[#F4F4F5]) */}
-        <Link
-          href={`/qr/${tableParam}/bayar` as Route}
+        {/* 4. Pilih Metode Pembayaran Button (358x64px bg-[#F4F4F5]) - opens Frame 6b/6c Drawer */}
+        <button
+          type="button"
+          onClick={() => setIsDrawerOpen(true)}
           className="flex h-[64px] w-full items-center justify-between rounded-[14px] bg-[#F4F4F5] px-3.5 shadow-2xs transition-transform hover:bg-zinc-100 active:scale-98"
         >
           <div className="flex items-center gap-3">
@@ -200,7 +206,7 @@ export default function BillPage() {
             </span>
           </div>
           <ChevronRight className="size-4 text-zinc-500" />
-        </Link>
+        </button>
       </main>
 
       {/* 5. Sticky Bottom Action Dock (358 x 62px) */}
@@ -224,6 +230,15 @@ export default function BillPage() {
           </button>
         </div>
       </div>
+
+      {/* 6b & 6c Drawer Pilih Pembayaran */}
+      <PaymentDrawer
+        tableParam={tableParam}
+        isOpen={isDrawerOpen}
+        onClose={() => setIsDrawerOpen(false)}
+        selectedChannelId={selectedChannelId}
+        onSelectChannel={setSelectedChannelId}
+      />
     </div>
   );
 }
