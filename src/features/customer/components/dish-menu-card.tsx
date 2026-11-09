@@ -93,39 +93,41 @@ export function DishMenuCard({ tableId, item, onQuickAdd }: DishMenuCardProps) {
         </div>
       </Link>
 
-      {/* Right Action: Stepper (- 1 +) or Single Plus Button */}
+      {/* Right Action: RowStepper (- 1 +) or Single Circular Plus Button */}
       <div className="shrink-0 pl-2">
         {inCartQty > 0 ? (
-          <div className="flex h-[32px] items-center gap-2 rounded-full border border-zinc-200 bg-white px-2 shadow-2xs">
+          /* RowStepper: 28px circular minus, quantity number, 28px circular plus with 8px gap */
+          <div className="flex h-[28px] items-center gap-2">
             <button
               type="button"
               onClick={handleMinus}
-              className="flex size-6 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 active:scale-90"
+              className="flex size-7 items-center justify-center rounded-full border border-[#E4E4E7] bg-white text-[#18181B] shadow-2xs transition-colors hover:bg-zinc-50 active:scale-90"
               aria-label="Kurangi Jumlah"
             >
-              <Minus className="size-3.5" />
+              <Minus className="size-3 text-[#18181B]" />
             </button>
-            <span className="min-w-[16px] text-center font-mono text-[12px] font-semibold text-[#09090B]">
+            <span className="min-w-[14px] text-center font-mono text-[13px] font-semibold text-[#09090B]">
               {inCartQty}
             </span>
             <button
               type="button"
               onClick={handlePlus}
-              className="flex size-6 items-center justify-center rounded-full text-zinc-800 transition-colors hover:bg-zinc-100 active:scale-90"
+              className="flex size-7 items-center justify-center rounded-full border border-[#E4E4E7] bg-white text-[#18181B] shadow-2xs transition-colors hover:bg-zinc-50 active:scale-90"
               aria-label="Tambah Jumlah"
             >
-              <Plus className="size-3.5" />
+              <Plus className="size-3 text-[#18181B]" />
             </button>
           </div>
         ) : (
+          /* Btn Add: 36px circular plus button with subtle specular border */
           <button
             type="button"
             onClick={handlePlus}
-            className="flex size-9 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-800 shadow-2xs transition-all hover:border-zinc-300 hover:bg-zinc-50 active:scale-95"
+            className="flex size-9 items-center justify-center rounded-full border border-[#E4E4E7] bg-white text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
             title={`Tambah ${item.name}`}
             aria-label={`Tambah ${item.name}`}
           >
-            <Plus className="size-4 text-zinc-800" />
+            <Plus className="size-4 text-[#18181B]" />
           </button>
         )}
       </div>

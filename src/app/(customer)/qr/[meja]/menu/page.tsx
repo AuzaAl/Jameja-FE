@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import { Coffee, Utensils, Cookie, Croissant, LayoutGrid, ChefHat, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 
@@ -26,12 +26,7 @@ const CATEGORY_TILES = [
 
 export default function CustomerMenuPage() {
   const params = useParams();
-  const searchParams = useSearchParams();
   const tableParam = (params?.meja as string) || "T-04";
-
-  // URL param ?mode=standar allows testing Viewport Standar specifically
-  const initialMode = searchParams.get("mode") === "standar" ? "standar" : "lengkap";
-  const [viewMode, setViewMode] = useState<"standar" | "lengkap">(initialMode);
 
   const {
     searchQuery,
@@ -95,7 +90,7 @@ export default function CustomerMenuPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#FAFAFA] pb-24 text-[#09090B]">
-      {/* 1. Header Dark Card (iOS Status Bar + Lokasi Meja + Search & QR) */}
+      {/* 1. Header Dark Card (Lokasi Meja + Search & QR, tanpa status bar tiruan) */}
       <HeaderDarkCard
         tableId={tableParam}
         showSearch={true}
@@ -217,28 +212,6 @@ export default function CustomerMenuPage() {
           </div>
         </div>
 
-        {/* Mode Switcher Pill (Quick preview helper for user to switch Viewport Standar vs Long Menu) */}
-        <div className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white p-1 text-[11px] font-semibold text-zinc-600">
-          <button
-            type="button"
-            onClick={() => setViewMode("lengkap")}
-            className={`flex-1 rounded-lg py-1.5 transition-all ${
-              viewMode === "lengkap" ? "bg-[#09090B] text-white shadow-2xs" : "hover:text-[#09090B]"
-            }`}
-          >
-            Katalog Lengkap (13 Menu)
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("standar")}
-            className={`flex-1 rounded-lg py-1.5 transition-all ${
-              viewMode === "standar" ? "bg-[#09090B] text-white shadow-2xs" : "hover:text-[#09090B]"
-            }`}
-          >
-            Viewport Standar (Ringkas)
-          </button>
-        </div>
-
         {/* SEARCH OR CATEGORY FILTER ACTIVE VIEW */}
         {filteredDishes !== null ? (
           <section className="space-y-3 pt-1">
@@ -268,35 +241,9 @@ export default function CustomerMenuPage() {
               ))}
             </div>
           </section>
-        ) : viewMode === "standar" ? (
-          /* ========================================================
-             VIEWPORT STANDAR (Frame 1 Standar - Sesuai Gambar 1)
-             ======================================================== */
-          <section className="space-y-3 pt-1">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[15px] font-semibold text-[#09090B]">Menu Populer</h2>
-              <button
-                type="button"
-                onClick={() => setViewMode("lengkap")}
-                className="text-[12px] font-medium text-zinc-400 hover:text-zinc-600"
-              >
-                Lihat Semua
-              </button>
-            </div>
-            <div className="space-y-2.5">
-              {popularDishes.map((dish) => (
-                <DishMenuCard
-                  key={dish.id}
-                  tableId={tableParam}
-                  item={dish}
-                  onQuickAdd={handleQuickAdd}
-                />
-              ))}
-            </div>
-          </section>
         ) : (
           /* ========================================================
-             LONG SCROLL / BANYAK MENU (Frame 1 Long - Sesuai Gambar 2)
+             FULL CATALOG (4 Sections: Populer, Utama, Camilan, Minuman)
              ======================================================== */
           <div className="space-y-5 pt-1">
             {/* Section 1: Menu Populer */}
