@@ -64,12 +64,54 @@ interface CustomerState {
   getConsolidatedGrandTotal: () => number;
 }
 
+const DEFAULT_INITIAL_CART: CustomerCartItem[] = [
+  {
+    cartItemId: "item-butter-chicken-p-reg-1--",
+    menuItem: {
+      id: "item-butter-chicken",
+      slug: "butter-chicken",
+      name: "Butter Chicken Masala",
+      category: "Makanan",
+      price: 48000,
+      description:
+        "Ayam tandoori panggang dalam kuah kari mentega gurih manis legit berempah khas JaMeja.",
+      image:
+        "https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?w=600&auto=format&fit=crop&q=80",
+      ratingText: "★ 4.8 · Rekomendasi",
+    },
+    quantity: 1,
+    portion: { id: "p-reg", name: "Reguler (1-2 Org)", priceDelta: 0, isDefault: true },
+    spicyLevel: 1,
+    selectedModifiers: [],
+    totalItemPrice: 48000,
+  },
+  {
+    cartItemId: "item-garlic-naan-p-reg-naan-1--",
+    menuItem: {
+      id: "item-garlic-naan",
+      slug: "garlic-naan",
+      name: "Garlic Butter Naan",
+      category: "Roti",
+      price: 18000,
+      description: "Roti pipih berongga renyah oles mentega bawang putih bakar tandoor hangat.",
+      image:
+        "https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=600&auto=format&fit=crop&q=80",
+      ratingText: "★ 4.8 · Rekomendasi",
+    },
+    quantity: 1,
+    portion: { id: "p-reg-naan", name: "1 Porsi (2 Potong)", priceDelta: 0, isDefault: true },
+    spicyLevel: 0,
+    selectedModifiers: [],
+    totalItemPrice: 18000,
+  },
+];
+
 export const useCustomerStore = create<CustomerState>()(
   persist(
     (set, get) => ({
-      tableId: "T-4",
+      tableId: "T-04",
       sessionStatus: "active",
-      cart: [],
+      cart: DEFAULT_INITIAL_CART,
       batches: [],
       activeVoucher: null,
       waiterCall: null,

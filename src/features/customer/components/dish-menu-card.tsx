@@ -1,7 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import type { Route } from "next";
+import { Minus, Plus } from "lucide-react";
 import type { CustomerMenuItem } from "../types";
 import { useCustomerStore } from "../store/customer-store";
 
@@ -13,69 +15,117 @@ interface DishMenuCardProps {
 
 export function DishMenuCard({ tableId, item, onQuickAdd }: DishMenuCardProps) {
   const cart = useCustomerStore((s) => s.cart);
-  const cartItem = cart.find((c) => c.menuItem.id === item.id);
-  const inCartQty = cartItem?.quantity || 0;
+  const updateCartQty = useCustomerStore((s) => s.updateCartQty);
+  const removeFromCart = useCustomerStore((s) => s.removeFromCart);
+  const addToCart = useCustomerStore((s) => s.addToCart);
+
+  const cartEntry = cart.find((c) => c.menuItem.id === item.id);
+  const inCartQty = cartEntry?.quantity || 0;
+
+  const handleMinus = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!cartEntry) return;
+    if (cartEntry.quantity <= 1) {
+      removeFromCart(cartEntry.cartItemId);
+    } else {
+      updateCartQty(cartEntry.cartItemId, -1);
+    }
+  };
+
+  const handlePlus = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (cartEntry) {
+      updateCartQty(cartEntry.cartItemId, 1);
+    } else {
+      if (onQuickAdd) {
+        onQuickAdd(item);
+      } else {
+        addToCart({ menuItem: item, quantity: 1 });
+      }
+    }
+  };
 
   return (
-    <div className="group relative flex w-full items-center gap-3 rounded-2xl border border-zinc-200/80 bg-white p-3 shadow-[0_2px_8px_rgba(0,0,0,0.03),inset_0_1px_0_rgba(255,255,255,0.8)] transition-all hover:border-zinc-300">
+    <div className="group relative flex h-[102px] w-full items-center justify-between rounded-[16px] border border-[#E4E4E7] bg-white p-3 shadow-2xs transition-all hover:border-zinc-300">
       {/* Clickable Area to Detail */}
       <Link
-        href={`/qr/${tableId}/menu/${item.slug}`}
+        href={`/qr/${tableId}/menu/${item.slug}` as Route}
         className="flex min-w-0 flex-1 items-center gap-3"
       >
-        {/* Dish Thumbnail */}
-        <div className="relative size-20 shrink-0 overflow-hidden rounded-xl border border-zinc-200/60 bg-[#F4F4F5]">
-          {/* Subtle food fallback graphic */}
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-amber-50 to-orange-100 text-2xl select-none">
-            {item.category === "Minuman" ? "🧋" : item.category === "Roti" ? "🫓" : "🍛"}
-          </div>
+        {/* Dish Thumbnail (76x76px) */}
+        <div className="relative size-[76px] shrink-0 overflow-hidden rounded-[12px] bg-zinc-100">
+          {item.image ? (
+            <Image
+              src={item.image}
+              alt={item.name}
+              fill
+              sizes="76px"
+              className="object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-amber-50 to-orange-100 text-2xl select-none">
+              🍛
+            </div>
+          )}
 
           {item.tag && (
-            <span className="backdrop-blur-2xs absolute top-1 left-1 rounded bg-[#09090B]/90 px-1 py-0.5 text-[9px] font-semibold text-white">
+            <span className="absolute top-1 left-1 rounded bg-[#09090B]/90 px-1.5 py-0.5 text-[9px] font-semibold text-white">
               {item.tag}
             </span>
           )}
         </div>
 
         {/* Text Info Stack */}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex items-center gap-1.5">
-            <h3 className="truncate text-[14px] font-semibold tracking-tight text-[#09090B] transition-colors group-hover:text-[#F59E0B]">
-              {item.name}
-            </h3>
+        <div className="flex min-w-0 flex-1 flex-col justify-center">
+          <h3 className="truncate text-[14px] font-semibold tracking-tight text-[#09090B] group-hover:text-[#F59E0B]">
+            {item.name}
+          </h3>
+          <div className="mt-0.5 flex items-center text-[11px] font-medium text-[#F59E0B]">
+            <span>{item.ratingText || `★ ${item.rating || "4.8"} · Rekomendasi`}</span>
           </div>
-          <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-zinc-500">
-            {item.description}
-          </p>
-          <div className="mt-1.5 flex items-center justify-between">
-            <span className="font-mono text-[13.5px] font-semibold text-[#F59E0B]">
+          <div className="mt-1 flex items-center">
+            <span className="font-mono text-[14px] font-semibold text-[#09090B] tabular-nums">
               Rp {item.price.toLocaleString("id-ID")}
             </span>
           </div>
         </div>
       </Link>
 
-      {/* Quick Add Button / Quantity Counter */}
-      <div className="shrink-0 pl-1">
+      {/* Right Action: Stepper (- 1 +) or Single Plus Button */}
+      <div className="shrink-0 pl-2">
         {inCartQty > 0 ? (
-          <Link
-            href={`/qr/${tableId}/cart`}
-            className="flex h-8 items-center gap-1 rounded-lg bg-[#FEF3C7] px-2.5 font-mono text-[12px] font-semibold text-[#78350F] transition-transform active:scale-95"
-          >
-            <span>{inCartQty} di Cart</span>
-          </Link>
+          <div className="flex h-[32px] items-center gap-2 rounded-full border border-zinc-200 bg-white px-2 shadow-2xs">
+            <button
+              type="button"
+              onClick={handleMinus}
+              className="flex size-6 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 active:scale-90"
+              aria-label="Kurangi Jumlah"
+            >
+              <Minus className="size-3.5" />
+            </button>
+            <span className="min-w-[16px] text-center font-mono text-[12px] font-semibold text-[#09090B]">
+              {inCartQty}
+            </span>
+            <button
+              type="button"
+              onClick={handlePlus}
+              className="flex size-6 items-center justify-center rounded-full text-zinc-800 transition-colors hover:bg-zinc-100 active:scale-90"
+              aria-label="Tambah Jumlah"
+            >
+              <Plus className="size-3.5" />
+            </button>
+          </div>
         ) : (
           <button
             type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              onQuickAdd?.(item);
-            }}
-            className="flex size-9 items-center justify-center rounded-xl bg-[#09090B] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-all hover:bg-[#F59E0B] active:scale-95"
+            onClick={handlePlus}
+            className="flex size-9 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-800 shadow-2xs transition-all hover:border-zinc-300 hover:bg-zinc-50 active:scale-95"
             title={`Tambah ${item.name}`}
             aria-label={`Tambah ${item.name}`}
           >
-            <Plus className="size-4" />
+            <Plus className="size-4 text-zinc-800" />
           </button>
         )}
       </div>

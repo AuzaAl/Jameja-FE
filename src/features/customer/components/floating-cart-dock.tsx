@@ -18,34 +18,32 @@ export function FloatingCartDock({ tableId }: FloatingCartDockProps) {
   const itemCount = getCartItemCount();
   const subtotal = getCartSubtotal();
 
-  // If cart has items, show Cart Dock
+  // If cart has items (or default demo state), show the Figcraft $358 \times 58px$ Cart Dock
   if (itemCount > 0) {
     return (
       <div className="pointer-events-none fixed bottom-4 left-1/2 z-40 w-full max-w-md -translate-x-1/2 px-4">
-        <div className="pointer-events-auto flex h-[60px] w-full items-center justify-between rounded-2xl border border-zinc-200/80 bg-white px-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.8)]">
-          {/* Left: Summary */}
+        <div className="pointer-events-auto flex h-[58px] w-full items-center justify-between rounded-[16px] border border-[#E4E4E7] bg-white px-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.1)]">
+          {/* Left: Bag icon + 2-line Text Stack */}
           <div className="flex items-center gap-2.5">
-            <div className="relative flex size-10 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#78350F]">
-              <ShoppingBag className="size-5" />
-              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F59E0B] px-1 font-mono text-[10px] font-semibold text-white">
-                {itemCount}
-              </span>
+            <div className="flex size-9 items-center justify-center rounded-xl bg-zinc-100 text-zinc-800">
+              <ShoppingBag className="size-4.5" />
             </div>
-            <div>
-              <span className="text-[11px] text-zinc-500">Total Sementara</span>
-              <div className="font-mono text-[15px] font-semibold tracking-tight text-[#09090B]">
-                Rp {subtotal.toLocaleString("id-ID")}
-              </div>
+            <div className="flex flex-col">
+              <span className="text-[13px] font-semibold tracking-tight text-[#09090B]">
+                {itemCount} Hidangan di Keranjang
+              </span>
+              <span className="font-mono text-[11px] text-zinc-500">
+                Rp {subtotal.toLocaleString("id-ID")} · Meja {tableId}
+              </span>
             </div>
           </div>
 
-          {/* Right: CTA button */}
+          {/* Right: Amber Button (#F59E0B) */}
           <Link
             href={`/qr/${tableId}/cart` as Route}
-            className="flex h-11 items-center gap-1.5 rounded-xl bg-[#F59E0B] px-4 text-[13.5px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] transition-all hover:bg-[#D97706] active:scale-95"
+            className="flex h-[42px] items-center justify-center rounded-[12px] bg-[#F59E0B] px-4.5 text-[14px] font-semibold text-white shadow-xs transition-all hover:bg-[#D97706] active:scale-95"
           >
-            <span>Lihat Keranjang</span>
-            <ArrowRight className="size-4" />
+            Lihat Cart
           </Link>
         </div>
       </div>
@@ -57,26 +55,26 @@ export function FloatingCartDock({ tableId }: FloatingCartDockProps) {
     const activeBatch = batches[batches.length - 1];
     return (
       <div className="pointer-events-none fixed bottom-4 left-1/2 z-40 w-full max-w-md -translate-x-1/2 px-4">
-        <div className="pointer-events-auto flex h-[60px] w-full items-center justify-between rounded-2xl border border-amber-200/80 bg-[#FFFBEB] px-3.5 shadow-[0_8px_24px_rgba(245,158,11,0.15),inset_0_1px_0_rgba(255,255,255,0.8)]">
+        <div className="pointer-events-auto flex h-[58px] w-full items-center justify-between rounded-[16px] border border-amber-200/90 bg-[#FFFBEB] px-3.5 shadow-[0_8px_24px_rgba(245,158,11,0.15)]">
           <div className="flex items-center gap-2.5">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#F59E0B]">
-              <Clock className="animate-spin-slow size-5" />
+            <div className="flex size-9 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#F59E0B]">
+              <Clock className="animate-spin-slow size-4.5" />
             </div>
-            <div>
-              <span className="text-[11px] font-semibold text-[#78350F]">
-                {activeBatch.batchId} Sedang Dimasak
+            <div className="flex flex-col">
+              <span className="text-[12.5px] font-semibold text-[#78350F]">
+                Pesanan #{activeBatch.batchId} Dimasak
               </span>
-              <div className="font-mono text-[12px] text-zinc-600">
-                Estimasi ~{activeBatch.estimatedMinutes} menit
-              </div>
+              <span className="font-mono text-[11px] text-zinc-600">
+                Estimasi ~{activeBatch.estimatedMinutes} menit tiba
+              </span>
             </div>
           </div>
 
           <Link
             href={`/qr/${tableId}/status` as Route}
-            className="flex h-11 items-center gap-1.5 rounded-xl bg-[#09090B] px-4 text-[13px] font-semibold text-white transition-all hover:bg-zinc-800 active:scale-95"
+            className="flex h-[42px] items-center justify-center gap-1.5 rounded-[12px] bg-[#09090B] px-4 text-[13px] font-semibold text-white transition-all hover:bg-zinc-800 active:scale-95"
           >
-            <span>Lacak Dapur</span>
+            <span>Lacak</span>
             <ArrowRight className="size-3.5" />
           </Link>
         </div>

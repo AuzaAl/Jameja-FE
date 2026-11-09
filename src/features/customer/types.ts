@@ -29,6 +29,8 @@ export interface CustomerMenuItem {
   image?: string;
   isPopular?: boolean;
   tag?: string; // e.g. "Favorit", "Pedas", "Best Pairing", "Segar"
+  rating?: number;
+  ratingText?: string; // e.g. "★ 4.9 · 1.2k+ Terjual" or "★ 4.8 · Rekomendasi"
   isSoldOut?: boolean;
   portionOptions?: CustomerModifierOption[]; // Reguler (0), Jumbo (+15000)
   spicyLevels?: { level: number; label: string }[]; // Level 0 - 3
