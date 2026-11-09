@@ -1,35 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter, useParams } from "next/navigation";
-import {
-  ArrowLeft,
-  Trash2,
-  Minus,
-  Plus,
-  ShoppingBag,
-  AlertCircle,
-  ChefHat,
-  Tag,
-  ArrowRight,
-} from "lucide-react";
+import { ChevronLeft, Trash2, Minus, Plus, Tag, ShoppingBag, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 
-import { AmberButton } from "@/features/customer/components/amber-button";
-import { HairlineDivider } from "@/features/customer/components/hairline-divider";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 
 export default function CartPage() {
   const router = useRouter();
   const params = useParams();
-  const tableParam = (params?.meja as string) || "T-4";
+  const tableParam = (params?.meja as string) || "T-04";
 
   const {
     cart,
     updateCartQty,
-    removeFromCart,
     clearCart,
     activeVoucher,
     applyVoucher,
@@ -42,375 +29,287 @@ export default function CartPage() {
     submitOrderToKitchen,
   } = useCustomerStore();
 
-  const [voucherInput, setVoucherInput] = useState("");
-  const [isSoldOutModalOpen, setIsSoldOutModalOpen] = useState(false);
-  const [soldOutItemName, setSoldOutItemName] = useState("");
-
+  const distinctCount = cart.length;
   const itemCount = getCartItemCount();
   const subtotal = getCartSubtotal();
+  const discountAmount = activeVoucher?.discountAmount || 0;
   const pb1 = getCartPb1Tax();
   const service = getCartServiceCharge();
   const grandTotal = getCartGrandTotal();
 
-  const handleApplyVoucher = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!voucherInput.trim()) return;
-
-    const success = applyVoucher(voucherInput);
+  const handleApplyVoucherCode = (code: string) => {
+    const success = applyVoucher(code);
     if (success) {
-      toast.success("Voucher diskon Rp 15.000 berhasil diterapkan!");
-      setVoucherInput("");
+      toast.success("Voucher diskon Rp 15.000 berhasil diterapkan!", {
+        description: "Potongan harga langsung aktif pada total tagihan.",
+      });
     } else {
-      toast.error("Kode voucher tidak valid. Gunakan: JAMEJA15");
+      toast.error("Kode voucher tidak valid", {
+        description: "Gunakan kode: JAMEJA15 atau HAPPYHOUR",
+      });
     }
   };
 
   const handleCheckout = () => {
     if (cart.length === 0) return;
 
-    // Simulate sold-out check safety guard if requested
-    const soldOutItem = cart.find((i) => i.menuItem.isSoldOut);
-    if (soldOutItem) {
-      setSoldOutItemName(soldOutItem.menuItem.name);
-      setIsSoldOutModalOpen(true);
-      return;
-    }
-
     submitOrderToKitchen();
     toast.success("Pesanan berhasil dikirim ke KDS Dapur!", {
-      description: "Koki segera memasak hidangan untuk Meja " + tableParam,
+      description: `Koki segera menyiapkan hidangan Meja ${tableParam}.`,
     });
 
+    // Navigate to Frame 5 Status Pesanan (matching Figcraft interaction: dest 17179879093)
     router.push(`/qr/${tableParam}/status` as Route);
   };
 
-  // -------------------------------------------------------------
-  // Screen 8: State Keranjang Kosong (Empty Cart Screen)
-  // -------------------------------------------------------------
+  // Empty cart fallback
   if (cart.length === 0) {
     return (
-      <div className="flex min-h-dvh flex-col bg-[#FAFAFA] pb-24">
+      <div className="flex min-h-dvh flex-col bg-[#FAFAFA] text-[#09090B]">
         {/* Header */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-zinc-200/80 bg-white px-4 py-3 shadow-2xs">
-          <div className="flex items-center gap-3">
-            <Link
-              href={`/qr/${tableParam}/menu` as Route}
-              className="flex size-9 items-center justify-center rounded-xl border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 active:scale-95"
-              aria-label="Kembali ke Menu"
-            >
-              <ArrowLeft className="size-4" />
-            </Link>
-            <h1 className="text-[16px] font-semibold tracking-tight text-[#09090B]">
-              Keranjang Pesanan
-            </h1>
-          </div>
-          <span className="rounded-md bg-[#FEF3C7] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#78350F]">
-            Meja {tableParam}
-          </span>
+        <header className="relative flex items-center justify-between border-b border-zinc-100 bg-white px-4 pt-4 pb-2">
+          <Link
+            href={`/qr/${tableParam}/menu` as Route}
+            className="flex size-9 items-center justify-center rounded-full text-[#09090B] transition-transform active:scale-90"
+            aria-label="Kembali ke Menu"
+          >
+            <ChevronLeft className="size-6 text-[#09090B]" />
+          </Link>
+          <h1 className="text-[17px] font-semibold text-[#09090B]">Keranjang</h1>
+          <div className="size-9" />
         </header>
 
-        {/* Empty State Content */}
-        <main className="flex flex-1 flex-col items-center justify-center px-4 py-8">
-          <div className="w-full rounded-2xl border border-zinc-200/80 bg-white p-6 text-center shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
-            <div className="mx-auto flex size-20 items-center justify-center rounded-full border border-amber-200/60 bg-[#FFFBEB] text-[#F59E0B]">
-              <ShoppingBag className="size-9" />
-            </div>
-
-            <h2 className="mt-4 text-[17px] font-semibold tracking-tight text-[#09090B]">
-              Keranjang Anda Masih Kosong
-            </h2>
-            <p className="mt-1 text-[13px] text-zinc-500">
-              Belum ada hidangan yang dipilih untuk Meja {tableParam}. Pilih menu lezat favorit
-              Anda!
-            </p>
-
-            <HairlineDivider className="my-5" />
-
-            <div className="space-y-2">
-              <span className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-                Rekomendasi Cepat Meja {tableParam}:
-              </span>
-              <div className="flex flex-wrap justify-center gap-1.5">
-                {["Butter Chicken Masala", "Garlic Butter Naan", "Mango Lassi Dingin"].map(
-                  (rec) => (
-                    <Link
-                      key={rec}
-                      href={`/qr/${tableParam}/menu` as Route}
-                      className="rounded-full border border-zinc-200/80 bg-zinc-50 px-3 py-1.5 text-[12px] font-semibold text-zinc-700 transition-colors hover:border-[#F59E0B] hover:text-[#F59E0B]"
-                    >
-                      {rec}
-                    </Link>
-                  ),
-                )}
-              </div>
-            </div>
+        {/* Empty state content */}
+        <main className="flex flex-1 flex-col items-center justify-center px-5 py-12 text-center">
+          <div className="flex size-20 items-center justify-center rounded-full bg-amber-50 text-[#F59E0B]">
+            <ShoppingBag className="size-9" />
           </div>
+          <h2 className="mt-4 text-[18px] font-semibold text-[#09090B]">Keranjang Anda Kosong</h2>
+          <p className="mt-1 max-w-[260px] text-[13px] text-zinc-500">
+            Belum ada hidangan yang dipilih untuk Meja {tableParam}. Pilih menu lezat favorit Anda!
+          </p>
+
+          <Link
+            href={`/qr/${tableParam}/menu` as Route}
+            className="mt-6 flex h-[44px] items-center gap-2 rounded-[12px] bg-[#F59E0B] px-6 text-[13.5px] font-semibold text-white shadow-xs transition-transform active:scale-95"
+          >
+            <span>Lihat Menu Utama</span>
+            <ArrowRight className="size-4" />
+          </Link>
         </main>
-
-        {/* Bottom CTA to Menu */}
-        <div className="fixed bottom-4 left-1/2 z-40 w-full max-w-md -translate-x-1/2 px-4">
-          <div className="flex h-[62px] w-full items-center justify-center rounded-2xl border border-zinc-200/80 bg-white p-2 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
-            <Link href={`/qr/${tableParam}/menu` as Route} className="w-full">
-              <AmberButton icon={<ArrowRight className="size-4" />}>
-                Jelajahi Menu Utama
-              </AmberButton>
-            </Link>
-          </div>
-        </div>
       </div>
     );
   }
 
-  // -------------------------------------------------------------
-  // Screen 7: Keranjang Pesanan dengan Isi Items
-  // -------------------------------------------------------------
   return (
-    <div className="flex min-h-dvh flex-col bg-[#FAFAFA] pb-32">
-      {/* Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-zinc-200/80 bg-white px-4 py-3 shadow-2xs">
-        <div className="flex items-center gap-3">
-          <Link
-            href={`/qr/${tableParam}/menu` as Route}
-            className="flex size-9 items-center justify-center rounded-xl border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 active:scale-95"
-            aria-label="Kembali ke Menu"
-          >
-            <ArrowLeft className="size-4" />
-          </Link>
-          <div>
-            <h1 className="text-[16px] font-semibold tracking-tight text-[#09090B]">
-              Keranjang Pesanan
-            </h1>
-            <p className="text-[11px] text-zinc-500">{itemCount} hidangan siap dikirim</p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            if (confirm("Kosongkan keranjang pesanan?")) {
-              clearCart();
-            }
-          }}
-          className="text-[12px] font-semibold text-rose-600 hover:underline"
+    <div className="relative flex min-h-dvh flex-col bg-[#FAFAFA] pb-28 text-[#09090B]">
+      {/* 1. Header (Chevron back + Keranjang title, no fake status bar) */}
+      <header className="relative flex items-center justify-between bg-white px-4 pt-4 pb-2">
+        <Link
+          href={`/qr/${tableParam}/menu` as Route}
+          className="flex size-9 items-center justify-center rounded-full text-[#09090B] transition-transform active:scale-90"
+          aria-label="Kembali ke Menu"
         >
-          Kosongkan
-        </button>
+          <ChevronLeft className="size-6 text-[#09090B]" />
+        </Link>
+        <h1 className="text-[17px] font-semibold text-[#09090B]">Keranjang</h1>
+        <div className="size-9" />
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 space-y-3.5 px-4 py-3.5">
-        {/* KOT Kitchen Notification Strip */}
-        <div className="flex items-center gap-2.5 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] p-3 text-[12px] text-[#047857]">
-          <ChefHat className="size-4 shrink-0 text-[#10B981]" />
-          <span>
-            Pesanan akan langsung dikirim ke Kitchen Display System (KDS) dan dimasak koki.
+      {/* Main Content Area */}
+      <main className="flex-1 space-y-3.5 px-4 pt-2">
+        {/* 2. Summary Header: Count + Hapus Semua */}
+        <div className="flex items-center justify-between pt-1">
+          <span className="text-[13px] font-normal text-[#A1A1AA]">
+            {distinctCount} Hidangan Dipilih
           </span>
+          <button
+            type="button"
+            onClick={() => {
+              if (confirm("Kosongkan semua hidangan di keranjang?")) {
+                clearCart();
+                toast.info("Keranjang pesanan dikosongkan.");
+              }
+            }}
+            className="flex items-center gap-1.5 text-[12px] font-medium text-[#EF4444] transition-opacity hover:opacity-80 active:scale-95"
+          >
+            <Trash2 className="size-3.5" />
+            <span>Hapus Semua</span>
+          </button>
         </div>
 
-        {/* Cart Item Cards List */}
+        {/* 3. Cart Items List */}
         <div className="space-y-2.5">
-          {cart.map((item) => (
-            <div
-              key={item.cartItemId}
-              className="space-y-2 rounded-2xl border border-zinc-200/80 bg-white p-3.5 shadow-[0_2px_8px_rgba(0,0,0,0.02)]"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-[14px] font-semibold text-[#09090B]">
-                    {item.menuItem.name}
-                  </h3>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500">
-                    <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-medium text-zinc-700">
-                      {item.portion.name}
-                    </span>
-                    {item.spicyLevel !== undefined && (
-                      <span className="rounded bg-orange-50 px-1.5 py-0.5 font-medium text-orange-700">
-                        Level {item.spicyLevel}
-                      </span>
+          {cart.map((item) => {
+            // Construct modifier text (e.g. • Keju Melt Panas (+10k))
+            const modText =
+              item.selectedModifiers.length > 0
+                ? `• ${item.selectedModifiers.map((m) => m.name).join(", ")}`
+                : item.portion?.name
+                  ? `• ${item.portion.name}`
+                  : null;
+
+            return (
+              <div
+                key={item.cartItemId}
+                className="flex items-center justify-between rounded-[16px] border border-[#E4E4E7] bg-white p-3 shadow-2xs"
+              >
+                {/* Left: Thumbnail & Meta Stack */}
+                <div className="flex min-w-0 items-center gap-3 pr-2">
+                  <div className="relative size-[68px] shrink-0 overflow-hidden rounded-[12px] border border-zinc-100 bg-zinc-50">
+                    {item.menuItem.image ? (
+                      <Image
+                        src={item.menuItem.image}
+                        alt={item.menuItem.name}
+                        fill
+                        sizes="68px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-2xl select-none">
+                        🍛
+                      </div>
                     )}
-                    {item.selectedModifiers.map((mod) => (
-                      <span
-                        key={mod.id}
-                        className="rounded bg-amber-50 px-1.5 py-0.5 font-medium text-amber-800"
-                      >
-                        +{mod.name}
-                      </span>
-                    ))}
                   </div>
 
-                  {item.specialNotes && (
-                    <p className="mt-1.5 rounded-lg bg-[#F4F4F5] p-1.5 text-[11.5px] text-zinc-500 italic">
-                      &ldquo;{item.specialNotes}&rdquo;
-                    </p>
-                  )}
+                  <div className="flex min-w-0 flex-col">
+                    <h2 className="truncate text-[15px] font-semibold text-[#09090B]">
+                      {item.menuItem.name}
+                    </h2>
+                    {modText && (
+                      <span className="mt-0.5 truncate text-[12px] text-[#71717A]">{modText}</span>
+                    )}
+                    <span className="mt-1 font-mono text-[14px] font-semibold text-[#09090B] tabular-nums">
+                      Rp {item.totalItemPrice.toLocaleString("id-ID")}
+                    </span>
+                  </div>
                 </div>
 
-                {/* Price */}
-                <span className="shrink-0 font-mono text-[14px] font-semibold text-[#09090B]">
-                  Rp {item.totalItemPrice.toLocaleString("id-ID")}
-                </span>
-              </div>
-
-              {/* Stepper & Delete Row */}
-              <div className="flex items-center justify-between pt-1">
-                <button
-                  type="button"
-                  onClick={() => removeFromCart(item.cartItemId)}
-                  className="flex items-center gap-1 text-[11.5px] font-medium text-zinc-400 transition-colors hover:text-rose-600"
-                >
-                  <Trash2 className="size-3.5" />
-                  <span>Hapus</span>
-                </button>
-
-                {/* Stepper */}
-                <div className="flex h-9 items-center rounded-lg border border-zinc-200/80 bg-zinc-50 px-1.5 shadow-2xs">
+                {/* Right: Rounded-full Capsule Stepper (60x27px #F4F4F5) */}
+                <div className="flex h-[27px] shrink-0 items-center gap-2.5 rounded-full bg-[#F4F4F5] px-2.5">
                   <button
                     type="button"
                     onClick={() => updateCartQty(item.cartItemId, -1)}
-                    className="flex size-7 items-center justify-center rounded text-zinc-600 hover:bg-white active:scale-90"
-                    aria-label="Kurangi"
+                    className="flex size-4 items-center justify-center text-[14px] font-semibold text-[#09090B] hover:text-black active:scale-90"
+                    aria-label="Kurangi jumlah"
                   >
                     <Minus className="size-3" />
                   </button>
-                  <span className="w-7 text-center font-mono text-[13.5px] font-semibold text-[#09090B]">
+                  <span className="min-w-[10px] text-center font-mono text-[13px] font-semibold text-[#09090B] tabular-nums">
                     {item.quantity}
                   </span>
                   <button
                     type="button"
                     onClick={() => updateCartQty(item.cartItemId, 1)}
-                    className="flex size-7 items-center justify-center rounded text-zinc-600 hover:bg-white active:scale-90"
-                    aria-label="Tambah"
+                    className="flex size-4 items-center justify-center text-[14px] font-semibold text-[#09090B] hover:text-black active:scale-90"
+                    aria-label="Tambah jumlah"
                   >
                     <Plus className="size-3" />
                   </button>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
-        {/* Add More Items Button */}
-        <Link
-          href={`/qr/${tableParam}/menu` as Route}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-zinc-200/80 bg-white text-[13px] font-semibold text-zinc-700 shadow-2xs hover:bg-zinc-50 active:scale-98"
-        >
-          <Plus className="size-4 text-[#F59E0B]" />
-          <span>Tambah Menu Lainnya</span>
-        </Link>
-
-        {/* Voucher Promo Box */}
-        <div className="space-y-2.5 rounded-2xl border border-zinc-200/80 bg-white p-3.5 shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
-          <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#09090B]">
-            <Tag className="size-3.5 text-[#F59E0B]" />
-            <span>Kupon / Voucher Promo</span>
+        {/* 4. Voucher Bar (358x41px bg-[#FAFAFA]) */}
+        <div className="flex h-[41px] w-full items-center justify-between rounded-[14px] border border-[#E4E4E7] bg-[#FAFAFA] px-3.5">
+          <div className="flex items-center gap-2">
+            <Tag className="size-4 text-[#71717A]" />
+            <span className="text-[12px] font-medium tracking-wide text-[#71717A] uppercase">
+              {activeVoucher ? activeVoucher.code : "KODE PROMO / VOUCHER"}
+            </span>
           </div>
 
           {activeVoucher ? (
-            <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-[#ECFDF5] p-2.5 text-[12px]">
-              <div>
-                <span className="font-semibold text-[#047857]">{activeVoucher.label}</span>
-                <p className="font-mono text-[11px] text-emerald-600">
-                  Potongan Rp {activeVoucher.discountAmount.toLocaleString("id-ID")}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={removeVoucher}
-                className="font-semibold text-rose-600 hover:underline"
-              >
-                Hapus
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={removeVoucher}
+              className="flex h-[23px] items-center rounded-[8px] bg-emerald-50 px-2.5 text-[11px] font-semibold text-[#059669] transition-transform active:scale-95"
+            >
+              Terpasang ✕
+            </button>
           ) : (
-            <form onSubmit={handleApplyVoucher} className="flex gap-2">
-              <input
-                type="text"
-                placeholder="Masukkan kode: JAMEJA15"
-                value={voucherInput}
-                onChange={(e) => setVoucherInput(e.target.value)}
-                className="flex-1 rounded-xl border border-zinc-200 bg-[#F4F4F5] px-3 py-2 text-[12.5px] uppercase placeholder:text-zinc-400 placeholder:normal-case focus:border-[#F59E0B] focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="rounded-xl bg-[#09090B] px-4 py-2 text-[12.5px] font-semibold text-white transition-transform active:scale-95"
-              >
-                Pakai
-              </button>
-            </form>
+            <button
+              type="button"
+              onClick={() => handleApplyVoucherCode("JAMEJA15")}
+              className="flex h-[23px] items-center rounded-[8px] bg-[#FEF3C7] px-3 text-[11px] font-semibold text-[#D97706] transition-transform hover:bg-amber-100 active:scale-95"
+            >
+              Pakai
+            </button>
           )}
         </div>
 
-        {/* Price Breakdown Card */}
-        <div className="space-y-2 rounded-2xl border border-zinc-200/80 bg-white p-4 text-[12.5px] shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
-          <h3 className="pb-1 font-semibold text-[#09090B]">Ringkasan Tagihan</h3>
-          <div className="flex items-center justify-between text-zinc-600">
-            <span>Subtotal ({itemCount} item)</span>
-            <span className="font-mono font-medium text-[#09090B]">
-              Rp {subtotal.toLocaleString("id-ID")}
-            </span>
-          </div>
-
-          {activeVoucher && (
-            <div className="flex items-center justify-between font-medium text-[#10B981]">
-              <span>Diskon ({activeVoucher.code})</span>
-              <span className="font-mono">
-                - Rp {activeVoucher.discountAmount.toLocaleString("id-ID")}
+        {/* 5. Ticket Breakdown Card (Receipt-Style with Cutout Notches) */}
+        <div className="relative overflow-hidden rounded-[16px] border border-[#E4E4E7] bg-white shadow-2xs">
+          {/* Upper Summary Section */}
+          <div className="space-y-2 px-4 pt-3.5 pb-3">
+            <div className="flex items-center justify-between text-[13px]">
+              <span className="text-[#71717A]">Subtotal ({itemCount} Item)</span>
+              <span className="font-mono text-[13.5px] font-semibold text-[#18181B] tabular-nums">
+                Rp {subtotal.toLocaleString("id-ID")}
               </span>
             </div>
-          )}
 
-          <div className="flex items-center justify-between text-zinc-600">
-            <span>Pajak Resto (PB1 10%)</span>
-            <span className="font-mono font-medium text-[#09090B]">
-              Rp {pb1.toLocaleString("id-ID")}
-            </span>
+            {activeVoucher && (
+              <div className="flex items-center justify-between text-[13px]">
+                <span className="text-[#71717A]">{activeVoucher.label}</span>
+                <span className="font-mono text-[13.5px] font-semibold text-[#059669] tabular-nums">
+                  -Rp {discountAmount.toLocaleString("id-ID")}
+                </span>
+              </div>
+            )}
           </div>
 
-          <div className="flex items-center justify-between text-zinc-600">
-            <span>Service Charge (5%)</span>
-            <span className="font-mono font-medium text-[#09090B]">
-              Rp {service.toLocaleString("id-ID")}
-            </span>
+          {/* Notch Divider Row (Receipt Left & Right Cutout Notches) */}
+          <div className="relative flex h-4 w-full items-center">
+            {/* Left Notch */}
+            <div className="absolute -left-2 size-4 rounded-full border border-[#E4E4E7] bg-[#FAFAFA]" />
+            {/* Hairline Divider */}
+            <div className="mx-3.5 w-full border-b border-[#E4E4E7]" />
+            {/* Right Notch */}
+            <div className="absolute -right-2 size-4 rounded-full border border-[#E4E4E7] bg-[#FAFAFA]" />
           </div>
 
-          <HairlineDivider className="my-2" />
+          {/* Lower Summary Section */}
+          <div className="space-y-2 px-4 pt-2.5 pb-3.5">
+            <div className="flex items-center justify-between text-[13px]">
+              <span className="text-[#71717A]">PB1 Resto (10%)</span>
+              <span className="font-mono text-[13px] font-medium text-[#27272A] tabular-nums">
+                Rp {pb1.toLocaleString("id-ID")}
+              </span>
+            </div>
 
-          <div className="flex items-baseline justify-between pt-0.5">
-            <span className="font-semibold text-[#09090B]">Total Estimasi</span>
-            <span className="font-mono text-[17px] font-semibold text-[#F59E0B]">
-              Rp {grandTotal.toLocaleString("id-ID")}
-            </span>
+            <div className="flex items-center justify-between text-[13px]">
+              <span className="text-[#71717A]">Service Charge (5%)</span>
+              <span className="font-mono text-[13px] font-medium text-[#27272A] tabular-nums">
+                Rp {service.toLocaleString("id-ID")}
+              </span>
+            </div>
           </div>
         </div>
       </main>
 
-      {/* Screen 9: Sold-Out Guard Checkout Modal */}
-      {isSoldOutModalOpen && (
-        <div className="backdrop-blur-2xs fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-sm animate-in rounded-2xl bg-white p-5 text-center shadow-2xl duration-150 zoom-in-95">
-            <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-rose-100 text-rose-600">
-              <AlertCircle className="size-7" />
-            </div>
-            <h3 className="mt-3 text-[16px] font-semibold text-[#09090B]">Stok Hidangan Habis</h3>
-            <p className="mt-1 text-[12.5px] leading-normal text-zinc-600">
-              Maaf, hidangan{" "}
-              <strong className="font-semibold text-[#09090B]">{soldOutItemName}</strong> baru saja
-              habis di dapur koki. Silakan hapus item untuk melanjutkan order.
-            </p>
-            <div className="mt-4">
-              <AmberButton onClick={() => setIsSoldOutModalOpen(false)}>
-                Kembali ke Keranjang
-              </AmberButton>
-            </div>
+      {/* 6. Sticky Bottom Action Dock (358 x 62px) */}
+      <div className="pointer-events-none fixed bottom-4 left-1/2 z-40 w-full max-w-md -translate-x-1/2 px-4">
+        <div className="pointer-events-auto flex h-[62px] w-full items-center justify-between rounded-[16px] border border-[#E4E4E7] bg-white px-4 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+          {/* Left: Total Tagihan Stack */}
+          <div className="flex flex-col">
+            <span className="text-[11px] font-medium text-[#71717A]">Total Tagihan</span>
+            <span className="font-mono text-[20px] font-semibold text-[#09090B] tabular-nums">
+              Rp {grandTotal.toLocaleString("id-ID")}
+            </span>
           </div>
-        </div>
-      )}
 
-      {/* Sticky Bottom Checkout Dock */}
-      <div className="fixed bottom-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 border-t border-zinc-200/80 bg-white/95 px-4 pt-3 pb-5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur-md">
-        <AmberButton onClick={handleCheckout} icon={<ChefHat className="size-4" />}>
-          Kirim Pesanan ke Dapur (KOT) · Rp {grandTotal.toLocaleString("id-ID")}
-        </AmberButton>
+          {/* Right: Amber Button (#F59E0B) */}
+          <button
+            type="button"
+            onClick={handleCheckout}
+            className="flex h-[46px] min-w-[184px] items-center justify-center rounded-[12px] bg-[#F59E0B] px-5 text-[14px] font-semibold text-white shadow-xs transition-all hover:bg-[#D97706] active:scale-95"
+          >
+            Lanjut Pembayaran
+          </button>
+        </div>
       </div>
     </div>
   );

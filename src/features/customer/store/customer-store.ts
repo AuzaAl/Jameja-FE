@@ -66,7 +66,7 @@ interface CustomerState {
 
 const DEFAULT_INITIAL_CART: CustomerCartItem[] = [
   {
-    cartItemId: "item-butter-chicken-p-reg-1--",
+    cartItemId: "cart-butter-chicken-keju-2",
     menuItem: {
       id: "item-butter-chicken",
       slug: "butter-chicken",
@@ -79,14 +79,14 @@ const DEFAULT_INITIAL_CART: CustomerCartItem[] = [
         "https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?w=600&auto=format&fit=crop&q=80",
       ratingText: "★ 4.8 · Rekomendasi",
     },
-    quantity: 1,
-    portion: { id: "p-reg", name: "Reguler (1-2 Org)", priceDelta: 0, isDefault: true },
+    quantity: 2,
+    portion: { id: "p-med", name: "Medium", priceDelta: 0, isDefault: true },
     spicyLevel: 1,
-    selectedModifiers: [],
-    totalItemPrice: 48000,
+    selectedModifiers: [{ id: "top-keju", name: "Keju Melt Panas (+10k)", priceDelta: 10000 }],
+    totalItemPrice: 116000,
   },
   {
-    cartItemId: "item-garlic-naan-p-reg-naan-1--",
+    cartItemId: "cart-garlic-naan-1",
     menuItem: {
       id: "item-garlic-naan",
       slug: "garlic-naan",
@@ -101,8 +101,27 @@ const DEFAULT_INITIAL_CART: CustomerCartItem[] = [
     quantity: 1,
     portion: { id: "p-reg-naan", name: "1 Porsi (2 Potong)", priceDelta: 0, isDefault: true },
     spicyLevel: 0,
-    selectedModifiers: [],
+    selectedModifiers: [{ id: "mod-naan", name: "Roti Tandoor Hangat", priceDelta: 0 }],
     totalItemPrice: 18000,
+  },
+  {
+    cartItemId: "cart-mango-lassi-1",
+    menuItem: {
+      id: "item-mango-lassi",
+      slug: "mango-lassi",
+      name: "Mango Lassi Dingin",
+      category: "Minuman",
+      price: 22000,
+      description: "Minuman yoghurt mangga kental manis segar dengan taburan kapulaga halus.",
+      image:
+        "https://images.unsplash.com/photo-1546173159-315724a31696?w=600&auto=format&fit=crop&q=80",
+      ratingText: "★ 4.9 · Populer",
+    },
+    quantity: 1,
+    portion: { id: "p-drink-reg", name: "Regular Glass", priceDelta: 0, isDefault: true },
+    spicyLevel: 0,
+    selectedModifiers: [{ id: "mod-lassi", name: "Less Sugar, Extra Ice", priceDelta: 0 }],
+    totalItemPrice: 22000,
   },
 ];
 
@@ -113,7 +132,11 @@ export const useCustomerStore = create<CustomerState>()(
       sessionStatus: "active",
       cart: DEFAULT_INITIAL_CART,
       batches: [],
-      activeVoucher: null,
+      activeVoucher: {
+        code: "JAMEJA15",
+        label: "Diskon Promo JaMeja",
+        discountAmount: 15000,
+      },
       waiterCall: null,
       selectedPaymentMethod: "qris",
       searchQuery: "",
