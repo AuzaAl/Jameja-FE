@@ -6,11 +6,8 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useRouter, useParams } from "next/navigation";
 import { ChevronLeft, Minus, Plus, ShoppingCart } from "lucide-react";
-import { toast } from "sonner";
 
 import { MOCK_CUSTOMER_MENU } from "@/features/customer/data/mock-menu";
-import { useCustomerStore } from "@/features/customer/store/customer-store";
-import type { CustomerModifierOption } from "@/features/customer/types";
 
 // Standard Portion Options (Small, Medium, Big) matching Figcraft Frame 2
 const SIZE_OPTIONS: { id: string; label: string; priceDelta: number }[] = [
@@ -27,8 +24,6 @@ export default function ItemDetailPage() {
 
   // Find dish by slug, fallback to Butter Chicken if not found
   const menuItem = MOCK_CUSTOMER_MENU.find((m) => m.slug === itemSlug) || MOCK_CUSTOMER_MENU[0];
-
-  const addToCart = useCustomerStore((s) => s.addToCart);
 
   // States matching Figcraft Frame 2
   const [quantity, setQuantity] = useState(2);
@@ -50,23 +45,10 @@ export default function ItemDetailPage() {
   };
 
   const handleAddToCart = () => {
-    const portionOption: CustomerModifierOption = {
-      id: activeSize.id,
-      name: activeSize.label,
-      priceDelta: activeSize.priceDelta,
-    };
-
-    addToCart({
-      menuItem,
-      portion: portionOption,
-      quantity,
-    });
-
-    toast.success(`${quantity}x ${menuItem.name} ditambahkan`, {
-      description: `Porsi ${activeSize.label} masuk ke keranjang Meja ${tableParam}`,
-    });
-
-    router.push(`/qr/${tableParam}/menu` as Route);
+    // Navigate to Frame 3 Kustomisasi & Modifier sheet as specified in Figcraft flow
+    router.push(
+      `/qr/${tableParam}/custom?item=${menuItem.slug}&qty=${quantity}&size=${selectedSize}` as Route,
+    );
   };
 
   return (
