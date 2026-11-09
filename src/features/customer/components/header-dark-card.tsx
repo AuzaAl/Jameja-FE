@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { Bell, MapPin, QrCode, Search, ShoppingCart, SlidersHorizontal, Wifi } from "lucide-react";
+import { Bell, MapPin, QrCode, Search, ShoppingCart, SlidersHorizontal } from "lucide-react";
 import { useCustomerStore } from "../store/customer-store";
 
 interface HeaderDarkCardProps {
@@ -24,31 +24,9 @@ export function HeaderDarkCard({
   const cartCount = getCartItemCount();
 
   return (
-    <header className="relative w-full rounded-b-[24px] bg-[#09090B] px-4 pt-3 pb-4 text-white shadow-[0_4px_20px_rgba(0,0,0,0.25)]">
-      {/* iOS Status Bar */}
-      <div className="flex items-center justify-between px-1 py-1 text-[11px] font-semibold text-zinc-300 select-none">
-        <span className="tracking-tight">9:41</span>
-        <div className="flex items-center gap-1.5">
-          {/* Signal 4 bars */}
-          <div className="flex h-2.5 items-end gap-0.5">
-            <span className="rounded-2xs h-1 w-0.5 bg-white" />
-            <span className="rounded-2xs h-1.5 w-0.5 bg-white" />
-            <span className="rounded-2xs h-2 w-0.5 bg-white" />
-            <span className="rounded-2xs h-2.5 w-0.5 bg-white" />
-          </div>
-          <Wifi className="size-3 text-white" />
-          {/* Battery with nub */}
-          <div className="flex items-center">
-            <div className="h-2.5 w-4 rounded-[3px] border border-white p-0.5">
-              <div className="rounded-3xs h-full w-full bg-white" />
-            </div>
-            <div className="rounded-r-3xs ml-0.5 h-1 w-0.5 bg-white" />
-          </div>
-        </div>
-      </div>
-
+    <header className="relative w-full rounded-b-[24px] bg-[#09090B] px-4 pt-4 pb-4 text-white shadow-[0_4px_20px_rgba(0,0,0,0.25)]">
       {/* Location Row (Lokasi Meja & Icons) */}
-      <div className="mt-2.5 flex items-center justify-between px-1">
+      <div className="flex items-center justify-between px-1">
         <div className="flex flex-col">
           <span className="text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
             LOKASI MEJA
