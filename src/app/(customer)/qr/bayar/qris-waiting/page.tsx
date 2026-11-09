@@ -1,77 +1,128 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
-import { RefreshCw, Clock, ChevronLeft } from "lucide-react";
-import { HeaderDarkCard } from "@/features/customer/components/header-dark-card";
-import { HairlineDivider } from "@/features/customer/components/hairline-divider";
-import { AmberButton } from "@/features/customer/components/amber-button";
+import { useRouter } from "next/navigation";
+import { ChevronLeft, RefreshCw, ArrowRight } from "lucide-react";
+import { toast } from "sonner";
+
+import { useCustomerStore } from "@/features/customer/store/customer-store";
 
 export default function StandaloneQrisWaitingPage() {
+  const router = useRouter();
+  const tableParam = "T-4";
+  const { markAsPaid } = useCustomerStore();
+
+  const [secondsLeft, setSecondsLeft] = useState(298); // 04:58 default from Figcraft node 17179882890
+  const [isChecking, setIsChecking] = useState(false);
+
+  // Countdown timer effect
+  useEffect(() => {
+    if (secondsLeft <= 0) {
+      toast.error("Waktu Verifikasi Pembayaran Habis", {
+        description: "Koneksi gateway pembayaran QRIS timeout.",
+      });
+      router.push(`/qr/${tableParam}/bayar/failed` as Route);
+      return;
+    }
+    const interval = setInterval(() => {
+      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [secondsLeft, router, tableParam]);
+
+  const minutes = Math.floor(secondsLeft / 60);
+  const remainingSeconds = secondsLeft % 60;
+  const formattedTimer = `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
+
+  const handleCheckStatus = () => {
+    setIsChecking(true);
+    toast.info("Memeriksa status mutasi bank...", { duration: 900 });
+
+    setTimeout(() => {
+      setIsChecking(false);
+      markAsPaid();
+      toast.success("Pembayaran Terverifikasi!", {
+        description: `Transaksi Meja ${tableParam} lunas.`,
+      });
+      router.push(`/qr/${tableParam}/bayar/success` as Route);
+    }, 1000);
+  };
+
   return (
-    <div className="flex min-h-dvh flex-col bg-[#FAFAFA] pb-28">
-      {/* Header Dark Card */}
-      <HeaderDarkCard tableId="T-4" showSearch={false} />
+    <div className="relative flex min-h-dvh flex-col bg-[#FAFAFA] text-[#09090B] antialiased">
+      {/* 1. Header Simple White */}
+      <header className="relative flex h-14 items-center justify-between bg-white px-4">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="flex size-9 items-center justify-center rounded-full text-[#09090B] transition-transform active:scale-90"
+          aria-label="Kembali"
+        >
+          <ChevronLeft className="size-6 text-[#09090B]" />
+        </button>
+        <h1 className="text-[16.5px] font-semibold text-[#09090B]">Verifikasi QRIS</h1>
+        <div className="size-9" />
+      </header>
 
-      {/* Main Content */}
-      <main className="flex flex-1 flex-col items-center justify-center px-4 py-6">
-        <div className="w-full space-y-4 rounded-2xl border border-zinc-200/80 bg-white p-5 text-center shadow-[0_4px_16px_rgba(0,0,0,0.03)]">
-          {/* Pulsing Radar Badge */}
-          <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-[#FEF3C7] text-[#F59E0B] shadow-inner ring-8 ring-[#FEF3C7]/60">
-            <RefreshCw className="size-9 animate-spin" />
-          </div>
+      {/* 2. Main Content Canvas */}
+      <main className="flex flex-1 flex-col items-center justify-center px-6 pt-4 pb-12 text-center">
+        {/* Cat Chef Mascot Halo */}
+        <div className="relative flex size-[150px] items-center justify-center">
+          <Image
+            src="/images/cat-chef-waiting.png"
+            alt="Maskot Koki JaMeja Menunggu Verifikasi QRIS"
+            width={187}
+            height={187}
+            priority
+            className="object-contain"
+          />
+        </div>
 
-          {/* Title Stack */}
-          <h1 className="text-[18px] font-semibold tracking-tight text-[#09090B]">
-            Menunggu Verifikasi Pembayaran...
-          </h1>
-          <p className="text-[12.5px] text-zinc-500">
-            Gateway Bank Indonesia sedang memverifikasi pembayaran QRIS Anda.
+        {/* Status Pill with Live Countdown */}
+        <div className="mt-6 inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-zinc-100/80 px-2.5 py-1 text-[11.5px] font-semibold text-[#3F3F46]">
+          <span>Sinkronisasi Otomatis</span>
+          <span>·</span>
+          <span className="font-mono tabular-nums">{formattedTimer}</span>
+        </div>
+
+        {/* Title Stack */}
+        <div className="mt-5 space-y-2">
+          <h2 className="text-[20px] font-semibold tracking-tight text-[#09090B]">
+            Menunggu Konfirmasi Bank
+          </h2>
+          <p className="mx-auto max-w-xs text-[13.5px] leading-relaxed text-[#71717A]">
+            Sistem mengecek mutasi secara berkala. Layar otomatis berpindah begitu pembayaran
+            tervalidasi.
           </p>
+        </div>
 
-          {/* Countdown Pill */}
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#18181B] px-3.5 py-1.5 font-mono text-[12.5px] font-semibold text-[#F59E0B]">
-            <Clock className="size-3.5" />
-            <span>Sisa Waktu: 04:59</span>
-          </div>
-
-          {/* Auto-Sync Banner */}
-          <div className="rounded-xl border border-emerald-200 bg-[#ECFDF5] p-3 text-left text-[12px] text-[#047857]">
-            <span className="block font-semibold">Sinkronisasi Otomatis</span>
-            <p className="mt-0.5 text-[11.5px] text-emerald-700">
-              Sistem otomatis mengecek status tiap 3 detik. Jangan tutup halaman ini.
-            </p>
-          </div>
-
-          <HairlineDivider />
-
-          {/* Meta Box */}
-          <div className="space-y-1 rounded-xl bg-[#F4F4F5] p-3 text-left text-[12px] text-zinc-600">
-            <div className="flex justify-between">
-              <span>Metode:</span>
-              <strong className="text-[#09090B]">QRIS BCA Dinamis</strong>
-            </div>
-            <div className="flex justify-between">
-              <span>ID Transaksi:</span>
-              <span className="font-mono text-[#09090B]">JAM-T4-9821</span>
-            </div>
-          </div>
+        {/* Ghost Button: Cek Status Sekarang */}
+        <div className="mt-7">
+          <button
+            type="button"
+            disabled={isChecking}
+            onClick={handleCheckStatus}
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-4.5 text-[13px] font-semibold text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-98 disabled:opacity-70"
+          >
+            <RefreshCw className={`size-3 text-[#18181B] ${isChecking ? "animate-spin" : ""}`} />
+            <span>{isChecking ? "Memeriksa..." : "Cek Status Sekarang"}</span>
+          </button>
         </div>
       </main>
 
-      {/* Sticky Bottom Dock */}
-      <div className="fixed bottom-4 left-1/2 z-40 w-full max-w-md -translate-x-1/2 space-y-2 px-4">
-        <Link href={"/qr/T-4/bayar/success" as Route} className="block w-full">
-          <AmberButton icon={<RefreshCw className="size-4" />}>Cek Status Sekarang</AmberButton>
-        </Link>
+      {/* 3. Bottom Link Dock */}
+      <footer className="pt-2 pb-6 text-center">
         <Link
-          href={"/qr/T-4/bill" as Route}
-          className="flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-white text-[13px] font-semibold text-zinc-700 hover:bg-zinc-50"
+          href={`/qr/${tableParam}/panggil` as Route}
+          className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#71717A] transition-colors hover:text-[#09090B]"
         >
-          <ChevronLeft className="size-4" />
-          <span>Ganti Metode Pembayaran</span>
+          <span>Bantuan Kasir / Panggil Pelayan</span>
+          <ArrowRight className="size-3 text-[#71717A]" />
         </Link>
-      </div>
+      </footer>
     </div>
   );
 }

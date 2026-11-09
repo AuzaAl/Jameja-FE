@@ -15,7 +15,7 @@ export default function QrisPaymentPage() {
   const params = useParams();
   const tableParam = (params?.meja as string) || "T-4";
 
-  const { cart, batches, activeVoucher, getConsolidatedSubtotal, markAsPaid } = useCustomerStore();
+  const { cart, batches, activeVoucher, getConsolidatedSubtotal } = useCustomerStore();
 
   const [isVerifying, setIsVerifying] = useState(false);
 
@@ -37,18 +37,13 @@ export default function QrisPaymentPage() {
 
   const handleCheckStatus = () => {
     setIsVerifying(true);
-    toast.info("Memverifikasi pembayaran QRIS...", { duration: 1000 });
+    toast.info("Menghubungkan ke gateway verifikasi QRIS...", { duration: 800 });
 
     setTimeout(() => {
       setIsVerifying(false);
-      markAsPaid();
-      toast.success("Pembayaran Berhasil Terverifikasi!", {
-        description: `Tagihan Meja ${tableParam} lunas.`,
-      });
-
-      // Navigate to Frame 7b: Berhasil Dibayar (destination: 17179882820)
-      router.push(`/qr/${tableParam}/bayar/success` as Route);
-    }, 1200);
+      // Navigate to Frame 7d: Menunggu Verifikasi QRIS
+      router.push(`/qr/${tableParam}/bayar/qris-waiting` as Route);
+    }, 500);
   };
 
   return (
@@ -121,7 +116,10 @@ export default function QrisPaymentPage() {
       <div className="pointer-events-none fixed bottom-4 left-1/2 z-40 w-full max-w-md -translate-x-1/2 px-4">
         <div className="pointer-events-auto flex h-[62px] w-full items-center justify-between rounded-[16px] border border-[#E4E4E7] bg-white px-4 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
           {/* Left: Pay Status Info */}
-          <div className="flex items-center gap-2.5">
+          <Link
+            href={`/qr/${tableParam}/bayar/qris-waiting` as Route}
+            className="flex items-center gap-2.5 text-left transition-opacity hover:opacity-80"
+          >
             <CheckCircle2 className="size-5 shrink-0 text-[#09090B]" />
             <div className="flex flex-col">
               <span className="text-[13.5px] font-semibold text-[#09090B]">
@@ -131,7 +129,7 @@ export default function QrisPaymentPage() {
                 Otomatis terverifikasi sistem
               </span>
             </div>
-          </div>
+          </Link>
 
           {/* Right: Amber Button Cek Status */}
           <button
