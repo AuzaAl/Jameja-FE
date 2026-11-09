@@ -1,373 +1,205 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter, useParams } from "next/navigation";
-import { ArrowLeft, Bookmark, Minus, Plus, Sliders, Check, Flame, ShoppingBag } from "lucide-react";
+import { ChevronLeft, Minus, Plus, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 
-import { AmberButton } from "@/features/customer/components/amber-button";
-import { HairlineDivider } from "@/features/customer/components/hairline-divider";
 import { MOCK_CUSTOMER_MENU } from "@/features/customer/data/mock-menu";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 import type { CustomerModifierOption } from "@/features/customer/types";
 
+// Standard Portion Options (Small, Medium, Big) matching Figcraft Frame 2
+const SIZE_OPTIONS: { id: string; label: string; priceDelta: number }[] = [
+  { id: "size-small", label: "Small", priceDelta: -8000 },
+  { id: "size-medium", label: "Medium", priceDelta: 0 },
+  { id: "size-big", label: "Big", priceDelta: 16000 },
+];
+
 export default function ItemDetailPage() {
   const router = useRouter();
   const params = useParams();
-  const tableParam = (params?.meja as string) || "T-4";
+  const tableParam = (params?.meja as string) || "T-04";
   const itemSlug = (params?.item as string) || "butter-chicken";
 
+  // Find dish by slug, fallback to Butter Chicken if not found
   const menuItem = MOCK_CUSTOMER_MENU.find((m) => m.slug === itemSlug) || MOCK_CUSTOMER_MENU[0];
 
   const addToCart = useCustomerStore((s) => s.addToCart);
 
-  // State
-  const [quantity, setQuantity] = useState(1);
-  const [selectedPortion, setSelectedPortion] = useState<CustomerModifierOption>(
-    menuItem.portionOptions?.[0] || { id: "p-reg", name: "Reguler", priceDelta: 0 },
-  );
-  const [selectedSpicyLevel, setSelectedSpicyLevel] = useState<number>(1);
-  const [selectedModifiers, setSelectedModifiers] = useState<CustomerModifierOption[]>([]);
-  const [specialNotes, setSpecialNotes] = useState<string>("");
-  const [isCustomDrawerOpen, setIsCustomDrawerOpen] = useState(false);
+  // States matching Figcraft Frame 2
+  const [quantity, setQuantity] = useState(2);
+  const [selectedSize, setSelectedSize] = useState<string>("size-medium");
 
-  // Calculations
-  const modifierDelta = selectedModifiers.reduce((acc, m) => acc + m.priceDelta, 0);
-  const unitPrice = menuItem.price + selectedPortion.priceDelta + modifierDelta;
+  // Calculate dynamic price based on size delta & quantity
+  const activeSize = SIZE_OPTIONS.find((s) => s.id === selectedSize) || SIZE_OPTIONS[1];
+  const unitPrice = Math.max(menuItem.price + activeSize.priceDelta, 5000);
   const totalPrice = unitPrice * quantity;
 
-  const toggleModifier = (mod: CustomerModifierOption) => {
-    setSelectedModifiers((prev) => {
-      const exists = prev.some((m) => m.id === mod.id);
-      if (exists) {
-        return prev.filter((m) => m.id !== mod.id);
-      }
-      return [...prev, mod];
-    });
+  const handleMinus = () => {
+    if (quantity > 1) {
+      setQuantity((q) => q - 1);
+    }
+  };
+
+  const handlePlus = () => {
+    setQuantity((q) => q + 1);
   };
 
   const handleAddToCart = () => {
+    const portionOption: CustomerModifierOption = {
+      id: activeSize.id,
+      name: activeSize.label,
+      priceDelta: activeSize.priceDelta,
+    };
+
     addToCart({
       menuItem,
-      portion: selectedPortion,
-      spicyLevel: selectedSpicyLevel,
-      selectedModifiers,
-      specialNotes,
+      portion: portionOption,
       quantity,
     });
 
     toast.success(`${quantity}x ${menuItem.name} ditambahkan`, {
-      description: `Porsi ${selectedPortion.name} masuk ke keranjang`,
+      description: `Porsi ${activeSize.label} masuk ke keranjang Meja ${tableParam}`,
     });
 
     router.push(`/qr/${tableParam}/menu` as Route);
   };
 
   return (
-    <div className="relative flex min-h-dvh flex-col bg-[#FAFAFA] pb-28">
-      {/* 1. Hero Dark Header Area (Screen 4 Hero Dark Header) */}
-      <div className="relative h-[240px] w-full bg-[#09090B] px-4 pt-3 pb-6 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]">
-        {/* iOS Status Bar */}
-        <div className="flex items-center justify-between text-[11px] text-zinc-400">
-          <span className="font-semibold tracking-tight">9:41</span>
-          <span className="font-mono text-[10px] text-zinc-400">Meja {tableParam}</span>
-        </div>
+    <div className="relative flex min-h-dvh flex-col bg-[#FAFAFA] text-[#09090B]">
+      {/* 1. Header Navigation Bar (Without fake status bar) */}
+      <header className="relative flex items-center justify-between px-4 pt-4 pb-2">
+        <Link
+          href={`/qr/${tableParam}/menu` as Route}
+          className="flex size-9 items-center justify-center rounded-full text-[#09090B] transition-transform active:scale-90"
+          aria-label="Kembali ke Menu"
+        >
+          <ChevronLeft className="size-6 text-[#09090B]" />
+        </Link>
+        <h1 className="text-[17px] font-semibold text-[#09090B]">Details</h1>
+        {/* Right spacer for symmetry */}
+        <div className="size-9" />
+      </header>
 
-        {/* Nav Row */}
-        <div className="mt-3 flex items-center justify-between">
-          <Link
-            href={`/qr/${tableParam}/menu` as Route}
-            className="flex size-9 items-center justify-center rounded-xl bg-[#18181B] text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition-colors hover:text-white active:scale-95"
-            aria-label="Kembali ke Menu"
-          >
-            <ArrowLeft className="size-4" />
-          </Link>
-          <span className="text-[14px] font-semibold tracking-tight text-white">
-            Detail Hidangan
-          </span>
-          <button
-            type="button"
-            className="flex size-9 items-center justify-center rounded-xl bg-[#18181B] text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition-colors hover:text-white active:scale-95"
-            aria-label="Bookmark"
-          >
-            <Bookmark className="size-4" />
-          </button>
-        </div>
-
-        {/* Floating Dish Illustration / Plate (Food Dish Plate) */}
-        <div className="absolute -bottom-14 left-1/2 flex size-36 -translate-x-1/2 items-center justify-center rounded-full border-4 border-white bg-gradient-to-tr from-amber-100 via-orange-50 to-white text-5xl shadow-[0_12px_32px_rgba(0,0,0,0.18),0_2px_8px_rgba(0,0,0,0.08)] select-none">
-          {menuItem.category === "Minuman" ? "🧋" : menuItem.category === "Roti" ? "🫓" : "🍛"}
-        </div>
-      </div>
-
-      {/* 2. White Content Sheet */}
-      <main className="mt-16 flex-1 space-y-4 px-4">
-        {/* Title, Category & Price Header */}
-        <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.03),inset_0_1px_0_rgba(255,255,255,0.8)]">
-          <div className="flex items-center justify-between">
-            <span className="rounded-md bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-semibold text-[#78350F]">
-              {menuItem.category}
+      {/* Main Scrollable Content */}
+      <main className="flex-1 px-5 pt-1 pb-28">
+        {/* 2. Info Row: Title & Stepper */}
+        <div className="flex items-start justify-between gap-3 pt-2">
+          {/* Title Stack */}
+          <div className="flex flex-col">
+            <span className="text-[12px] font-normal text-[#71717A]">
+              Your Orders · Meja {tableParam}
             </span>
-            <div className="flex items-center gap-1 text-[12px] font-semibold text-[#F59E0B]">
-              <span>★ 4.9</span>
-              <span className="font-normal text-zinc-400">(120+ ulasan)</span>
-            </div>
+            <h2 className="mt-0.5 text-[24px] font-semibold tracking-tight text-[#09090B]">
+              {menuItem.name}
+            </h2>
           </div>
 
-          <h1 className="mt-2 text-[18px] font-semibold tracking-tight text-[#09090B]">
-            {menuItem.name}
-          </h1>
-
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="font-mono text-[20px] font-semibold text-[#F59E0B]">
-              Rp {unitPrice.toLocaleString("id-ID")}
-            </span>
-            {selectedPortion.priceDelta > 0 && (
-              <span className="text-[12px] text-zinc-500">
-                (Termasuk porsi {selectedPortion.name})
+          {/* Qty Stack with Stepper */}
+          <div className="flex flex-col items-center">
+            <span className="text-[11px] font-medium text-[#71717A]">Qty</span>
+            <div className="mt-1 flex h-[34px] items-center gap-2.5 rounded-full border border-[#E4E4E7] bg-white px-2.5 shadow-2xs">
+              <button
+                type="button"
+                onClick={handleMinus}
+                className="flex size-5 items-center justify-center font-semibold text-zinc-700 transition-colors hover:text-black active:scale-90"
+                aria-label="Kurangi Jumlah"
+              >
+                <Minus className="size-3.5" />
+              </button>
+              <span className="min-w-[14px] text-center font-mono text-[13.5px] font-semibold text-[#09090B]">
+                {quantity}
               </span>
+              <button
+                type="button"
+                onClick={handlePlus}
+                className="flex size-5 items-center justify-center font-semibold text-zinc-800 transition-colors hover:text-black active:scale-90"
+                aria-label="Tambah Jumlah"
+              >
+                <Plus className="size-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* 3. Circular Food Dish Plate (Center Hero) */}
+        <div className="relative my-6 flex justify-center">
+          <div className="relative size-[215px] overflow-hidden rounded-full border-4 border-white shadow-[0_16px_36px_rgba(0,0,0,0.14)]">
+            {menuItem.image ? (
+              <Image
+                src={menuItem.image}
+                alt={menuItem.name}
+                fill
+                priority
+                sizes="215px"
+                className="object-cover"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-gradient-to-tr from-amber-100 via-orange-50 to-white text-6xl select-none">
+                🍛
+              </div>
             )}
           </div>
         </div>
 
-        {/* Story & Description Box */}
-        <div className="space-y-2 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
-          <h2 className="text-[13px] font-semibold tracking-wider text-zinc-500 uppercase">
-            Cerita Rasa & Bahan
-          </h2>
-          <p className="text-[13px] leading-relaxed text-zinc-600">
+        {/* 4. White Content Sheet: About the food */}
+        <section className="mt-2 space-y-3">
+          <h3 className="text-[17px] font-semibold tracking-tight text-[#09090B]">
+            About the food
+          </h3>
+          <p className="text-[13px] leading-relaxed text-[#52525B]">
             {menuItem.detailedStory || menuItem.description}
           </p>
-        </div>
 
-        {/* Portion Selector Pills */}
-        {menuItem.portionOptions && menuItem.portionOptions.length > 0 && (
-          <div className="space-y-2.5 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
-            <div className="flex items-center justify-between">
-              <h3 className="text-[13px] font-semibold tracking-tight text-[#09090B]">
-                Pilihan Ukuran Porsi
-              </h3>
-              <span className="text-[11px] font-medium text-zinc-400">Wajib pilih 1</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              {menuItem.portionOptions.map((portion) => {
-                const isSelected = selectedPortion.id === portion.id;
+          {/* Size Pills (Small, Medium, Big) */}
+          <div className="pt-2">
+            <div className="flex w-full items-center gap-2.5">
+              {SIZE_OPTIONS.map((size) => {
+                const isActive = selectedSize === size.id;
                 return (
                   <button
-                    key={portion.id}
+                    key={size.id}
                     type="button"
-                    onClick={() => setSelectedPortion(portion)}
-                    className={`flex flex-col items-start rounded-xl p-3 text-left transition-all active:scale-95 ${
-                      isSelected
-                        ? "border border-[#F59E0B] bg-[#FFFBEB] ring-1 ring-[#F59E0B]/30"
-                        : "border border-zinc-200/80 bg-white hover:border-zinc-300"
+                    onClick={() => setSelectedSize(size.id)}
+                    className={`h-[38px] flex-1 rounded-full text-[13px] font-semibold transition-all active:scale-95 ${
+                      isActive
+                        ? "bg-[#F59E0B] text-white shadow-xs"
+                        : "border border-[#E4E4E7] bg-white text-[#09090B] hover:bg-zinc-50"
                     }`}
                   >
-                    <span
-                      className={`text-[13px] font-semibold ${
-                        isSelected ? "text-[#78350F]" : "text-[#09090B]"
-                      }`}
-                    >
-                      {portion.name}
-                    </span>
-                    <span className="mt-0.5 font-mono text-[11.5px] font-medium text-zinc-500">
-                      {portion.priceDelta === 0
-                        ? "Standar"
-                        : `+Rp ${portion.priceDelta.toLocaleString("id-ID")}`}
-                    </span>
+                    {size.label}
                   </button>
                 );
               })}
             </div>
           </div>
-        )}
-
-        {/* Spicy Level Selector (if applicable) */}
-        {menuItem.spicyLevels && menuItem.spicyLevels.length > 0 && (
-          <div className="space-y-2.5 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
-            <div className="flex items-center gap-1.5">
-              <Flame className="size-4 text-orange-500" />
-              <h3 className="text-[13px] font-semibold tracking-tight text-[#09090B]">
-                Tingkat Kepedasan
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              {menuItem.spicyLevels.map((lvl) => {
-                const isSelected = selectedSpicyLevel === lvl.level;
-                return (
-                  <button
-                    key={lvl.level}
-                    type="button"
-                    onClick={() => setSelectedSpicyLevel(lvl.level)}
-                    className={`rounded-xl px-3 py-2 text-left text-[12px] font-semibold transition-all active:scale-95 ${
-                      isSelected
-                        ? "border border-[#09090B] bg-[#09090B] text-white shadow-2xs"
-                        : "border border-zinc-200/80 bg-white text-zinc-700 hover:border-zinc-300"
-                    }`}
-                  >
-                    {lvl.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Screen 6 Trigger: Kustomisasi & Modifier Button */}
-        {menuItem.modifierGroups && menuItem.modifierGroups.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setIsCustomDrawerOpen(true)}
-            className="flex w-full items-center justify-between rounded-2xl border border-dashed border-[#F59E0B] bg-[#FFFBEB] p-4 text-left transition-colors hover:bg-amber-100/50 active:scale-98"
-          >
-            <div className="flex items-center gap-2.5">
-              <div className="flex size-8 items-center justify-center rounded-lg bg-[#FEF3C7] text-[#78350F]">
-                <Sliders className="size-4" />
-              </div>
-              <div>
-                <span className="text-[13.5px] font-semibold text-[#78350F]">
-                  Kustomisasi Topping & Ekstra
-                </span>
-                <p className="text-[11.5px] text-zinc-500">
-                  {selectedModifiers.length > 0
-                    ? `${selectedModifiers.length} topping terpilih`
-                    : "Pilih mentega, keju melt, daging ekstra"}
-                </p>
-              </div>
-            </div>
-            <span className="text-[12px] font-semibold text-[#F59E0B]">
-              {selectedModifiers.length > 0 ? "Ubah" : "+ Pilih"}
-            </span>
-          </button>
-        )}
-
-        {/* Special Instructions Input */}
-        <div className="space-y-2 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
-          <label
-            htmlFor="specialNotes"
-            className="text-[13px] font-semibold tracking-tight text-[#09090B]"
-          >
-            Catatan Khusus untuk Dapur (Opsional)
-          </label>
-          <textarea
-            id="specialNotes"
-            rows={2}
-            value={specialNotes}
-            onChange={(e) => setSpecialNotes(e.target.value)}
-            placeholder="Misal: Kurangi pedas, pisahkan kuah sambal, jangan pakai daun ketumbar..."
-            className="w-full rounded-xl border border-zinc-200/80 bg-[#F4F4F5] p-3 text-[12.5px] text-[#09090B] placeholder:text-zinc-400 focus:border-[#F59E0B] focus:outline-none"
-          />
-        </div>
+        </section>
       </main>
 
-      {/* 3. Screen 6 Drawer Modal: Kustomisasi & Modifier Sheet */}
-      {isCustomDrawerOpen && menuItem.modifierGroups && (
-        <div className="backdrop-blur-2xs fixed inset-0 z-50 flex items-end justify-center bg-black/60">
-          <div className="max-h-[85vh] w-full max-w-md animate-in overflow-y-auto rounded-t-[24px] bg-white p-5 shadow-2xl duration-200 slide-in-from-bottom">
-            {/* Grab Handle */}
-            <div className="mx-auto h-1 w-9 rounded-full bg-zinc-300" />
-
-            <div className="mt-3 flex items-center justify-between">
-              <div>
-                <h3 className="text-[16px] font-semibold tracking-tight text-[#09090B]">
-                  Pilih Topping & Ekstra
-                </h3>
-                <p className="text-[12px] text-zinc-500">Untuk {menuItem.name}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsCustomDrawerOpen(false)}
-                className="text-[13px] font-semibold text-zinc-500 hover:text-black"
-              >
-                Selesai
-              </button>
-            </div>
-
-            <HairlineDivider className="my-3.5" />
-
-            {/* Modifier Checklist */}
-            <div className="space-y-2">
-              {menuItem.modifierGroups[0]?.options.map((option) => {
-                const isChecked = selectedModifiers.some((m) => m.id === option.id);
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    onClick={() => toggleModifier(option)}
-                    className={`flex w-full items-center justify-between rounded-xl p-3 text-left transition-all active:scale-98 ${
-                      isChecked
-                        ? "border border-[#F59E0B] bg-[#FFFBEB]"
-                        : "border border-zinc-200/80 bg-white"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <div
-                        className={`flex size-5 items-center justify-center rounded-md border ${
-                          isChecked
-                            ? "border-[#F59E0B] bg-[#F59E0B] text-white"
-                            : "border-zinc-300 bg-white"
-                        }`}
-                      >
-                        {isChecked && <Check className="size-3.5" />}
-                      </div>
-                      <span className="text-[13px] font-semibold text-[#09090B]">
-                        {option.name}
-                      </span>
-                    </div>
-                    <span className="font-mono text-[12px] font-semibold text-[#F59E0B]">
-                      +Rp {option.priceDelta.toLocaleString("id-ID")}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="mt-5">
-              <AmberButton onClick={() => setIsCustomDrawerOpen(false)}>
-                Simpan Pilihan (+Rp {modifierDelta.toLocaleString("id-ID")})
-              </AmberButton>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 4. Sticky Bottom Action Dock */}
-      <div className="fixed bottom-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 border-t border-zinc-200/80 bg-white/95 px-4 pt-3 pb-5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur-md">
-        <div className="flex items-center gap-3">
-          {/* Stepper Quantity */}
-          <div className="flex h-12 items-center rounded-xl border border-zinc-200/80 bg-white px-2 shadow-2xs">
-            <button
-              type="button"
-              disabled={quantity <= 1}
-              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-              className="flex size-8 items-center justify-center rounded-lg text-zinc-600 transition-colors hover:bg-zinc-100 active:scale-90 disabled:opacity-30"
-              aria-label="Kurangi Jumlah"
-            >
-              <Minus className="size-3.5" />
-            </button>
-            <span className="w-8 text-center font-mono text-[15px] font-semibold text-[#09090B]">
-              {quantity}
+      {/* 5. Sticky Bottom Action Dock (358 x 58px) */}
+      <div className="pointer-events-none fixed bottom-4 left-1/2 z-40 w-full max-w-md -translate-x-1/2 px-4">
+        <div className="pointer-events-auto flex h-[58px] w-full items-center justify-between rounded-[16px] border border-[#E4E4E7] bg-white px-4 shadow-[0_8px_24px_rgba(0,0,0,0.1)]">
+          {/* Left: Price Stack */}
+          <div className="flex flex-col">
+            <span className="text-[11px] font-medium text-[#71717A]">Harga</span>
+            <span className="font-mono text-[18px] font-semibold text-[#09090B] tabular-nums">
+              Rp {totalPrice.toLocaleString("id-ID")}
             </span>
-            <button
-              type="button"
-              onClick={() => setQuantity((q) => q + 1)}
-              className="flex size-8 items-center justify-center rounded-lg text-zinc-600 transition-colors hover:bg-zinc-100 active:scale-90"
-              aria-label="Tambah Jumlah"
-            >
-              <Plus className="size-3.5" />
-            </button>
           </div>
 
-          {/* Primary Add to Cart CTA Button */}
-          <div className="flex-1">
-            <AmberButton onClick={handleAddToCart} icon={<ShoppingBag className="size-4" />}>
-              Tambah · Rp {totalPrice.toLocaleString("id-ID")}
-            </AmberButton>
-          </div>
+          {/* Right: Amber Button (#F59E0B) */}
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            className="flex h-[44px] items-center justify-center gap-2 rounded-[12px] bg-[#F59E0B] px-5 text-[13.5px] font-semibold text-white shadow-xs transition-all hover:bg-[#D97706] active:scale-95"
+          >
+            <ShoppingCart className="size-4" />
+            <span>Tambah Pesanan</span>
+          </button>
         </div>
       </div>
     </div>
