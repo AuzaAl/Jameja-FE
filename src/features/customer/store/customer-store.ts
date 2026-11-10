@@ -287,7 +287,7 @@ export const useCustomerStore = create<CustomerState>()(
           waiterCall: {
             reason,
             note,
-            waiterName: "Mas Budi",
+            waiterName: "Rian S.",
             eta: "~2 Menit",
             requestedAt: Date.now(),
             status: "calling",
