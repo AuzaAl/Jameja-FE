@@ -1,38 +1,114 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
-import { AlertCircle } from "lucide-react";
-import { AmberButton } from "@/features/customer/components/amber-button";
+import { useRouter } from "next/navigation";
+import { ChevronLeft } from "lucide-react";
 
-export default function StandaloneSoldOutGuardPage() {
+export default function SoldOutGuardCheckoutPage() {
+  const router = useRouter();
+  const tableParam = "T-4";
+
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-black/60 p-4">
-      <div className="w-full max-w-sm animate-in rounded-2xl bg-white p-6 text-center shadow-2xl duration-200 zoom-in-95">
-        <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-rose-100 text-rose-600">
-          <AlertCircle className="size-8" />
-        </div>
-        <h1 className="mt-4 text-[18px] font-semibold text-[#09090B]">Stok Hidangan Habis</h1>
-        <p className="mt-1.5 text-[13px] leading-normal text-zinc-600">
-          Maaf, salah satu hidangan di keranjang Anda baru saja habis di dapur koki. Silakan periksa
-          kembali keranjang Anda.
-        </p>
-
-        {/* Sold-out Item Card */}
-        <div className="mt-4 flex items-center justify-between rounded-xl border border-zinc-200/60 bg-[#F4F4F5] p-3 text-left">
-          <div>
-            <span className="text-[13px] font-semibold text-[#09090B]">Butter Chicken Masala</span>
-            <p className="text-[11px] text-zinc-500">2 Porsi • Rp 96.000</p>
+    <div className="relative min-h-dvh bg-[#FAFAFA] text-[#09090B]">
+      {/* 1. Screen 4 Underlay (Cart View under dimmed overlay) */}
+      <div className="pointer-events-none select-none" aria-hidden="true">
+        {/* Header Underlay */}
+        <header className="flex h-14 items-center justify-between border-b border-zinc-200/80 bg-white px-4">
+          <div className="flex size-9 items-center justify-center rounded-xl text-zinc-700">
+            <ChevronLeft className="size-5" />
           </div>
-          <span className="rounded bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
-            Habis
-          </span>
-        </div>
+          <h1 className="text-[16px] font-semibold tracking-tight text-[#09090B]">Keranjang</h1>
+          <div className="size-9" />
+        </header>
 
-        <div className="mt-5">
-          <Link href={"/qr/T-4/cart" as Route} className="block w-full">
-            <AmberButton>Kembali ke Keranjang</AmberButton>
-          </Link>
+        {/* Dummy Cart Items underlay */}
+        <main className="space-y-3 p-4">
+          {/* Item 1 */}
+          <div className="flex h-[62px] items-center justify-between rounded-[14px] border border-zinc-200/80 bg-white px-3.5 shadow-2xs">
+            <div className="space-y-0.5">
+              <span className="text-[13.5px] font-semibold text-[#09090B]">
+                Butter Chicken Masala
+              </span>
+              <p className="text-[11.5px] text-zinc-500">Rp 116.000</p>
+            </div>
+            <span className="rounded-full bg-[#F4F4F5] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#09090B]">
+              x2
+            </span>
+          </div>
+
+          {/* Item 2 */}
+          <div className="flex h-[62px] items-center justify-between rounded-[14px] border border-zinc-200/80 bg-white px-3.5 shadow-2xs">
+            <div className="space-y-0.5">
+              <span className="text-[13.5px] font-semibold text-[#09090B]">Garlic Butter Naan</span>
+              <p className="text-[11.5px] text-zinc-500">Rp 18.000</p>
+            </div>
+            <span className="rounded-full bg-[#F4F4F5] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#09090B]">
+              x1
+            </span>
+          </div>
+
+          {/* Item 3 */}
+          <div className="flex h-[62px] items-center justify-between rounded-[14px] border border-zinc-200/80 bg-white px-3.5 shadow-2xs">
+            <div className="space-y-0.5">
+              <span className="text-[13.5px] font-semibold text-[#09090B]">Mango Lassi Dingin</span>
+              <p className="text-[11.5px] text-zinc-500">Rp 22.000</p>
+            </div>
+            <span className="rounded-full bg-[#F4F4F5] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#09090B]">
+              x1
+            </span>
+          </div>
+        </main>
+      </div>
+
+      {/* 2. Backdrop Overlay (Dimmed background) */}
+      <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]">
+        {/* 3. Sold-Out Dialog Container (342px, radius 28px) */}
+        <div className="w-full max-w-[342px] animate-in rounded-[28px] border border-zinc-200/80 bg-white px-[22px] py-[28px] text-center shadow-2xl duration-200 zoom-in-95">
+          {/* Cat Chef Mascot Looking into Empty Pot */}
+          <div className="relative mx-auto size-[110px] shrink-0">
+            <Image
+              src="/images/cat-chef-empty-pot.png"
+              alt="Stok Habis di Dapur"
+              fill
+              sizes="110px"
+              priority
+              className="object-contain"
+            />
+          </div>
+
+          {/* Badge Pill */}
+          <div className="mt-4 inline-flex items-center justify-center rounded-[6px] bg-[#F4F4F5] px-2.5 py-1 text-[11.5px] font-semibold text-[#3F3F46]">
+            Stok Habis di Dapur
+          </div>
+
+          {/* Title Stack */}
+          <div className="mt-4 space-y-1.5">
+            <h2 className="text-[17px] font-semibold tracking-tight text-[#09090B]">
+              Wah, Hidangan Baru Saja Habis!
+            </h2>
+            <p className="mx-auto max-w-[280px] text-[12.5px] leading-relaxed text-[#52525B]">
+              Butter Chicken Masala baru saja ludes di dapur sebelum pesananmu terkirim. Tenang,
+              masih banyak menu lezat lainnya!
+            </p>
+          </div>
+
+          {/* Action: Tutup & Kembali ke Keranjang */}
+          <div className="mt-5">
+            <Link
+              href={`/qr/${tableParam}/cart` as Route}
+              onClick={(e) => {
+                if (window.history.length > 1) {
+                  e.preventDefault();
+                  router.back();
+                }
+              }}
+              className="text-[12.5px] font-medium text-[#71717A] underline underline-offset-4 transition-colors hover:text-[#09090B]"
+            >
+              Tutup &amp; Kembali ke Keranjang
+            </Link>
+          </div>
         </div>
       </div>
     </div>
