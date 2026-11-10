@@ -73,11 +73,13 @@ export interface CustomerOrderBatch {
 
 export interface CustomerNotification {
   id: string;
-  type: "kitchen" | "service" | "promo" | "bill";
+  category?: string;
+  type: "kitchen" | "service" | "promo" | "bill" | "order";
   title: string;
   message: string;
   timestamp: string;
   isUnread?: boolean;
+  actionUrl?: string;
 }
 
 export type CustomerPaymentMethod = "qris" | "cash" | "card" | "ewallet";
