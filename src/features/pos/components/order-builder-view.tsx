@@ -20,9 +20,6 @@ import {
   Trash2,
   Phone,
   MapPin,
-  Sparkles,
-  PanelLeftClose,
-  PanelLeftOpen,
   UserCheck,
   Clock,
   ShoppingBag,
@@ -106,7 +103,7 @@ export function OrderBuilderView({
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Left Sidebar state (Toggle between With Sidebar and Collapsed Sidebar)
-  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
 
   // View Mode: Grid (4 cols) or List
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -156,8 +153,8 @@ export function OrderBuilderView({
     return [];
   });
 
-  // Handler to quickly populate 4-item demo showcase
-  function handleLoadDemoOrder() {
+  // Handler to quickly populate 4-item demo showcase (optional demo utility)
+  function _handleLoadDemoOrder() {
     setOrderItems([...DEMO_ORDER_ITEMS]);
     toast.success("Contoh pesanan demo (4 item) dimuat.");
   }
@@ -367,52 +364,44 @@ export function OrderBuilderView({
 
       {/* 2. Main Work Area: Food Catalog (Center) + Current Order Dock (Right) */}
       <div className="flex flex-1 flex-col overflow-hidden bg-white dark:bg-zinc-950">
-        {/* Top Header Bar */}
-        <header className="flex h-12 shrink-0 items-center justify-between border-b border-[#F1F5F9] px-6 select-none dark:border-zinc-800">
-          {/* Left: Sidebar Toggle + Breadcrumb */}
+        {/* Top Header Bar (Window Title Bar 52px) */}
+        <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-[#F1F5F9] px-5 select-none dark:border-zinc-800">
+          {/* Left: Sidebar Toggle + Divider + Breadcrumb */}
           <div className="flex items-center gap-3">
-            {/* Toggle button to open/collapse sidebar */}
+            {/* Sidebar toggle button (JaMeja Logo Button) */}
             <button
               type="button"
               onClick={() => setIsSidebarOpen((prev) => !prev)}
               title={isSidebarOpen ? "Tutup Sidebar Navigasi (⌘B)" : "Buka Sidebar Navigasi (⌘B)"}
-              className="flex size-7 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-[#71717A] shadow-2xs transition hover:bg-[#F4F4F5] hover:text-[#09090B] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
+              className="flex size-7 items-center justify-center rounded-[8px] bg-[#18181B] text-white shadow-xs transition hover:opacity-90 active:scale-95"
             >
-              {isSidebarOpen ? (
-                <PanelLeftClose className="size-3.5" />
-              ) : (
-                <PanelLeftOpen className="size-3.5" />
-              )}
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4 6h16" />
+                <path d="M7 6v12" />
+                <path d="M17 6v12" />
+                <path d="M4 10h16" />
+              </svg>
             </button>
 
-            {/* Logo glyph button when sidebar is collapsed */}
-            {!isSidebarOpen && (
-              <button
-                type="button"
-                onClick={() => setIsSidebarOpen(true)}
-                title="Buka Navigasi JaMeja"
-                className="flex size-7 items-center justify-center rounded-[8px] bg-[#0A0B0C] text-white shadow-xs transition hover:opacity-90"
-              >
-                <div className="grid grid-cols-2 gap-0.5">
-                  <span className="size-1.5 rounded-xs bg-white" />
-                  <span className="size-1.5 rounded-xs bg-white/70" />
-                  <span className="size-1.5 rounded-xs bg-white/70" />
-                  <span className="size-1.5 rounded-xs bg-white" />
-                </div>
-              </button>
-            )}
+            {/* Vertical Divider */}
+            <div className="h-3.5 w-px bg-[#E4E4E7] dark:bg-zinc-800" />
 
-            <span className="text-xs font-semibold text-[#09090B] dark:text-zinc-100">
-              {fulfilment === "Dine In"
-                ? "New order · Dine In"
-                : fulfilment === "Pickup"
-                  ? "New order · Pick Up"
-                  : "New order · Deliver"}
+            <span className="text-[13px] font-normal text-[#71717A] dark:text-zinc-400">
+              New order · Counter
             </span>
           </div>
 
-          {/* Right: Circular Profile Avatar */}
-          <div className="relative size-8 shrink-0 overflow-hidden rounded-full border border-[#E4E4E7] shadow-2xs dark:border-zinc-700">
+          {/* Right: Circular Profile Avatar (26px) */}
+          <div className="relative size-[26px] shrink-0 overflow-hidden rounded-full border border-[#E4E4E7] shadow-2xs dark:border-zinc-700">
             <Image
               src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"
               alt="Staff Avatar"
@@ -480,7 +469,7 @@ export function OrderBuilderView({
             {/* Subheader: All dishes [12] + View Mode Toggle [Grid | List] */}
             <div className="mt-5 mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-[#09090B] dark:text-zinc-100">
+                <h3 className="text-base font-semibold text-[#09090B] dark:text-zinc-100">
                   All dishes
                 </h3>
                 <span className="rounded-md bg-[#F4F4F5] px-2 py-0.5 text-xs font-semibold text-[#71717A] tabular-nums dark:bg-zinc-800 dark:text-zinc-300">
@@ -488,16 +477,16 @@ export function OrderBuilderView({
                 </span>
               </div>
 
-              {/* View Mode Toggle Segmented Control */}
-              <div className="flex items-center rounded-lg border border-[#E4E4E7] bg-white p-0.5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+              {/* View Mode Toggle Segmented Control (Matching Figcraft node 17179871806) */}
+              <div className="flex items-center rounded-[8px] bg-[#F4F4F5] p-[3px] shadow-2xs dark:bg-zinc-800">
                 <button
                   type="button"
                   onClick={() => setViewMode("grid")}
                   title="Grid View"
                   className={`flex size-6.5 items-center justify-center rounded-[6px] transition ${
                     viewMode === "grid"
-                      ? "bg-[#F4F4F5] text-[#09090B] shadow-2xs dark:bg-zinc-800 dark:text-zinc-100"
-                      : "text-[#A1A1AA] hover:text-[#09090B] dark:hover:text-zinc-200"
+                      ? "bg-white text-[#09090B] shadow-2xs dark:bg-zinc-900 dark:text-zinc-100"
+                      : "text-[#71717A] hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-zinc-200"
                   }`}
                 >
                   <LayoutGrid className="size-3.5" />
@@ -508,8 +497,8 @@ export function OrderBuilderView({
                   title="List View"
                   className={`flex size-6.5 items-center justify-center rounded-[6px] transition ${
                     viewMode === "list"
-                      ? "bg-[#F4F4F5] text-[#09090B] shadow-2xs dark:bg-zinc-800 dark:text-zinc-100"
-                      : "text-[#A1A1AA] hover:text-[#09090B] dark:hover:text-zinc-200"
+                      ? "bg-white text-[#09090B] shadow-2xs dark:bg-zinc-900 dark:text-zinc-100"
+                      : "text-[#71717A] hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-zinc-200"
                   }`}
                 >
                   <List className="size-3.5" />
@@ -530,16 +519,16 @@ export function OrderBuilderView({
                   </p>
                 </div>
               ) : viewMode === "grid" ? (
-                /* 4-Columns Grid (Matching Figcraft 4x3 Cards) */
-                <div className="grid grid-cols-4 gap-4 pb-4">
+                /* 4-Columns Grid (Matching Figcraft node 17179871821 & Image 2) */
+                <div className="grid grid-cols-4 gap-3.5 pb-4">
                   {filteredDishes.map((dish) => (
                     <div
                       key={dish.id}
                       onClick={() => handleAddDish(dish)}
-                      className="group relative flex h-[240px] cursor-pointer flex-col overflow-hidden rounded-[12px] border border-[#E4E4E7] bg-white shadow-2xs transition-all hover:border-[#CBD5E1] hover:shadow-md active:scale-[0.99] dark:border-zinc-800 dark:bg-card"
+                      className="group relative flex h-[240px] cursor-pointer flex-col overflow-hidden rounded-[12px] border border-[#E4E4E7] bg-white shadow-2xs transition-all hover:border-[#CBD5E1] hover:shadow-xs active:scale-[0.99] dark:border-zinc-800 dark:bg-card"
                     >
-                      {/* Top Image: 168px Height */}
-                      <div className="relative h-[168px] w-full overflow-hidden bg-zinc-100 dark:bg-zinc-800">
+                      {/* Top Image: 178px Height */}
+                      <div className="relative h-[178px] w-full overflow-hidden bg-zinc-100 dark:bg-zinc-800">
                         <Image
                           src={dish.imageUrl}
                           alt={dish.name}
@@ -552,35 +541,44 @@ export function OrderBuilderView({
                         {/* Popular Badge */}
                         {dish.isPopular && (
                           <div className="absolute top-2.5 left-2.5 z-10">
-                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-[#FEF9C3] px-2 py-0.5 text-[10px] font-bold text-[#92400E] shadow-2xs">
-                              <span className="size-1.5 rounded-full bg-amber-500" />
-                              Popular
-                            </span>
+                            {dish.name === "Butter Chicken" ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-[#FEF9C3] px-2 py-0.5 text-[10px] font-semibold text-[#92400E] shadow-2xs">
+                                <span className="size-1.5 rounded-full bg-amber-500" />
+                                Popular
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center rounded-[4px] bg-[#020202] px-2 py-0.5 text-[9.5px] font-semibold tracking-wide text-white uppercase shadow-xs">
+                                POPULAR
+                              </span>
+                            )}
                           </div>
                         )}
 
-                        {/* Quick Add Button (+) */}
+                        {/* Quick Add Button (+) on Photo Bottom Right */}
                         <button
                           type="button"
-                          onClick={() => handleAddDish(dish)}
-                          className="absolute right-2.5 bottom-2.5 z-10 flex size-8 items-center justify-center rounded-full bg-white text-[#09090B] shadow-md transition hover:scale-110 active:scale-95 dark:bg-zinc-900 dark:text-white"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleAddDish(dish);
+                          }}
+                          className="absolute right-2.5 bottom-2.5 z-10 flex size-[30px] items-center justify-center rounded-[8px] border border-[#E4E4E7] bg-white text-[#09090B] shadow-sm transition hover:scale-105 active:scale-95 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                           title={`Tambah ${dish.name}`}
                         >
-                          <Plus className="size-4 stroke-[2.5]" />
+                          <Plus className="size-3.5 stroke-[2.5]" />
                         </button>
                       </div>
 
-                      {/* Bottom Footer: 72px Height */}
-                      <div className="flex h-[72px] flex-col justify-between p-3">
-                        <h4 className="truncate text-xs font-bold text-[#09090B] dark:text-zinc-100">
+                      {/* Bottom Footer: 62px Height */}
+                      <div className="flex h-[62px] flex-col justify-between p-3 pt-2.5">
+                        <h4 className="truncate text-sm font-semibold text-[#09090B] dark:text-zinc-100">
                           {dish.name}
                         </h4>
 
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-[11px] text-[#71717A] dark:text-zinc-400">
+                          <span className="text-[11.5px] text-[#71717A] dark:text-zinc-400">
                             {dish.displayCategory || dish.category} · {dish.prepTime}
                           </span>
-                          <span className="font-bold text-[#09090B] tabular-nums dark:text-zinc-100">
+                          <span className="text-sm font-semibold text-[#09090B] tabular-nums dark:text-zinc-100">
                             ${dish.price.toFixed(2)}
                           </span>
                         </div>
@@ -589,47 +587,59 @@ export function OrderBuilderView({
                   ))}
                 </div>
               ) : (
-                /* List View Alternative */
-                <div className="flex flex-col gap-2 pb-4">
+                /* 2-Column List Layout (Matching Figcraft node 17179887648 & Image 1) */
+                <div className="grid grid-cols-2 gap-3.5 pb-4">
                   {filteredDishes.map((dish) => (
                     <div
                       key={dish.id}
                       onClick={() => handleAddDish(dish)}
-                      className="flex cursor-pointer items-center justify-between rounded-xl border border-[#E4E4E7] bg-white p-3 shadow-2xs transition-all hover:border-[#CBD5E1] hover:shadow-xs active:scale-[0.99] dark:border-zinc-800 dark:bg-card"
+                      className="group relative flex h-[76px] cursor-pointer items-center justify-between rounded-[12px] border border-[#E4E4E7] bg-white p-2 pr-3 transition hover:border-[#CBD5E1] hover:shadow-xs active:scale-[0.99] dark:border-zinc-800 dark:bg-card"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-zinc-100">
+                      {/* Left Block: Thumbnail + Details */}
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="relative size-[60px] shrink-0 overflow-hidden rounded-[8px] bg-zinc-100 dark:bg-zinc-800">
                           <Image
                             src={dish.imageUrl}
                             alt={dish.name}
                             fill
                             unoptimized
                             className="object-cover"
+                            sizes="60px"
                           />
                         </div>
-                        <div>
-                          <h4 className="text-xs font-bold text-[#09090B] dark:text-zinc-100">
-                            {dish.name}
-                          </h4>
-                          <span className="text-[11px] text-[#71717A]">
+                        <div className="flex min-w-0 flex-col gap-1">
+                          <div className="flex items-center gap-1.5">
+                            <h4 className="truncate text-sm font-semibold text-[#09090B] dark:text-zinc-100">
+                              {dish.name}
+                            </h4>
+                            {dish.isPopular && (
+                              <span className="inline-flex shrink-0 items-center rounded-[4px] bg-[#09090B] px-1.5 py-0.5 text-[9px] font-semibold tracking-wide text-white uppercase">
+                                POPULAR
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[11.5px] text-[#71717A] dark:text-zinc-400">
                             {dish.displayCategory || dish.category} · {dish.prepTime}
                           </span>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-4">
-                        <span className="text-xs font-bold text-[#09090B] tabular-nums dark:text-zinc-100">
+                      {/* Right Action: Price + Quick Add Button */}
+                      <div className="flex shrink-0 items-center gap-2.5">
+                        <span className="text-sm font-semibold text-[#09090B] tabular-nums dark:text-zinc-100">
                           ${dish.price.toFixed(2)}
                         </span>
-                        <Button
+                        <button
                           type="button"
-                          size="micro"
-                          variant="outline"
-                          onClick={() => handleAddDish(dish)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleAddDish(dish);
+                          }}
+                          className="flex size-8 items-center justify-center rounded-[8px] border border-[#E4E4E7] bg-white text-[#09090B] shadow-2xs transition hover:scale-105 hover:bg-[#F4F4F5] active:scale-95 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                          title={`Tambah ${dish.name}`}
                         >
-                          <Plus className="size-3.5" />
-                          <span>Add</span>
-                        </Button>
+                          <Plus className="size-3.5 stroke-[2]" />
+                        </button>
                       </div>
                     </div>
                   ))}
@@ -921,35 +931,27 @@ export function OrderBuilderView({
             {/* 4. Items List Container */}
             <div className="flex-1 overflow-y-auto px-4 py-2">
               {orderItems.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center py-12 text-center select-none">
-                  <div className="flex size-14 items-center justify-center rounded-2xl border border-[#E4E4E7] bg-[#F8FAFC] text-zinc-400 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
-                    <UtensilsCrossed className="size-6 stroke-[1.5]" />
+                <div className="flex h-full flex-col items-center justify-center px-4 py-8 text-center select-none">
+                  {/* Cat Chef Halo & Mascot (Matching Figcraft node 17179887580) */}
+                  <div className="relative flex size-[140px] items-center justify-center">
+                    <Image
+                      src="/images/cat-chef-pointing.png"
+                      alt="Pesanan Masih Kosong"
+                      width={145}
+                      height={145}
+                      priority
+                      className="size-[145px] object-contain select-none"
+                    />
                   </div>
-                  <h4 className="mt-3 text-xs font-semibold text-[#09090B] dark:text-zinc-100">
-                    Belum ada item pesanan
+
+                  {/* Title & Description matching Figcraft node 17179887582 */}
+                  <h4 className="mt-4 text-base font-semibold text-[#09090B] dark:text-zinc-100">
+                    Pesanan Masih Kosong
                   </h4>
-                  <p className="mt-1 max-w-[220px] text-[11px] text-[#71717A]">
-                    Pilih hidangan dari katalog menu di sebelah kiri untuk menambah pesanan.
+                  <p className="mt-1.5 max-w-[320px] text-[12.5px] leading-relaxed text-[#71717A] dark:text-zinc-400">
+                    Pilih hidangan pada katalog menu di sebelah kiri atau klik &apos;+ Add
+                    item&apos; untuk mulai mencatat pesanan meja ini.
                   </p>
-
-                  <div className="mt-4 flex flex-col items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleAddDish(CATALOG_DISHES[0])}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-semibold text-[#09090B] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
-                    >
-                      <Sparkles className="size-3 text-amber-500" />
-                      <span>+ Tambah Onion Bhajia ($10.90)</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleLoadDemoOrder}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 transition hover:underline dark:text-blue-400"
-                    >
-                      <span>Muat contoh pesanan demo (4 items)</span>
-                    </button>
-                  </div>
                 </div>
               ) : (
                 <div className="flex flex-col gap-2.5">

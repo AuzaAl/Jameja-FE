@@ -573,7 +573,7 @@ export const CATALOG_DISHES: CatalogDish[] = [
     name: "Garlic Naan",
     category: "Breads",
     displayCategory: "Breads",
-    prepTime: "8 min",
+    prepTime: "6 min",
     price: 5.5,
     imageUrl:
       "https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=600&auto=format&fit=crop&q=80",
