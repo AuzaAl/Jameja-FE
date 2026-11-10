@@ -125,13 +125,59 @@ const DEFAULT_INITIAL_CART: CustomerCartItem[] = [
   },
 ];
 
+const DEFAULT_INITIAL_BATCHES: CustomerOrderBatch[] = [
+  {
+    batchId: "042",
+    batchNumber: 1,
+    submittedAt: "2026-04-28T13:42:00.000Z",
+    estimatedMinutes: 12,
+    status: "cooking",
+    items: [
+      {
+        id: "batch-item-1",
+        name: "Butter Chicken Masala",
+        quantity: 2,
+        portion: "Medium",
+        spicyLevel: 1,
+        selectedModifiers: ["Keju Melt Panas"],
+        unitPrice: 58000,
+        totalPrice: 116000,
+        status: "cooking",
+      },
+      {
+        id: "batch-item-2",
+        name: "Garlic Butter Naan",
+        quantity: 1,
+        portion: "1 Porsi (2 Potong)",
+        spicyLevel: 0,
+        selectedModifiers: ["Roti Tandoor Hangat"],
+        unitPrice: 18000,
+        totalPrice: 18000,
+        status: "cooking",
+      },
+      {
+        id: "batch-item-3",
+        name: "Mango Lassi Dingin",
+        quantity: 1,
+        portion: "Regular Glass",
+        spicyLevel: 0,
+        selectedModifiers: ["Less Sugar, Extra Ice"],
+        unitPrice: 22000,
+        totalPrice: 22000,
+        status: "served",
+      },
+    ],
+    subtotal: 174000,
+  },
+];
+
 export const useCustomerStore = create<CustomerState>()(
   persist(
     (set, get) => ({
       tableId: "T-04",
-      sessionStatus: "active",
+      sessionStatus: "in_kitchen",
       cart: DEFAULT_INITIAL_CART,
-      batches: [],
+      batches: DEFAULT_INITIAL_BATCHES,
       activeVoucher: {
         code: "JAMEJA15",
         label: "Diskon Promo JaMeja",

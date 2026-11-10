@@ -11,9 +11,19 @@ interface DishMenuCardProps {
   tableId: string;
   item: CustomerMenuItem;
   onQuickAdd?: (item: CustomerMenuItem) => void;
+  cookingBadge?: string;
+  customSubtitle?: string;
+  imageOverride?: string;
 }
 
-export function DishMenuCard({ tableId, item, onQuickAdd }: DishMenuCardProps) {
+export function DishMenuCard({
+  tableId,
+  item,
+  onQuickAdd,
+  cookingBadge,
+  customSubtitle,
+  imageOverride,
+}: DishMenuCardProps) {
   const cart = useCustomerStore((s) => s.cart);
   const updateCartQty = useCustomerStore((s) => s.updateCartQty);
   const removeFromCart = useCustomerStore((s) => s.removeFromCart);
@@ -47,6 +57,8 @@ export function DishMenuCard({ tableId, item, onQuickAdd }: DishMenuCardProps) {
     }
   };
 
+  const displayImage = imageOverride || item.image;
+
   return (
     <div className="group relative flex h-[102px] w-full items-center justify-between rounded-[16px] border border-[#E4E4E7] bg-white p-3 shadow-2xs transition-all hover:border-zinc-300">
       {/* Clickable Area to Detail */}
@@ -56,9 +68,9 @@ export function DishMenuCard({ tableId, item, onQuickAdd }: DishMenuCardProps) {
       >
         {/* Dish Thumbnail (76x76px) */}
         <div className="relative size-[76px] shrink-0 overflow-hidden rounded-[12px] bg-zinc-100">
-          {item.image ? (
+          {displayImage ? (
             <Image
-              src={item.image}
+              src={displayImage}
               alt={item.name}
               fill
               sizes="76px"
@@ -70,7 +82,7 @@ export function DishMenuCard({ tableId, item, onQuickAdd }: DishMenuCardProps) {
             </div>
           )}
 
-          {item.tag && (
+          {!cookingBadge && item.tag && (
             <span className="absolute top-1 left-1 rounded bg-[#09090B]/90 px-1.5 py-0.5 text-[9px] font-semibold text-white">
               {item.tag}
             </span>
@@ -79,11 +91,20 @@ export function DishMenuCard({ tableId, item, onQuickAdd }: DishMenuCardProps) {
 
         {/* Text Info Stack */}
         <div className="flex min-w-0 flex-1 flex-col justify-center">
+          {cookingBadge && (
+            <div className="mb-0.5">
+              <span className="inline-block rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#047857]">
+                {cookingBadge}
+              </span>
+            </div>
+          )}
           <h3 className="truncate text-[14px] font-semibold tracking-tight text-[#09090B] group-hover:text-[#F59E0B]">
             {item.name}
           </h3>
-          <div className="mt-0.5 flex items-center text-[11px] font-medium text-[#F59E0B]">
-            <span>{item.ratingText || `★ ${item.rating || "4.8"} · Rekomendasi`}</span>
+          <div className="mt-0.5 flex items-center text-[11px] font-medium text-zinc-500">
+            <span>
+              {customSubtitle || item.ratingText || `★ ${item.rating || "4.8"} · Rekomendasi`}
+            </span>
           </div>
           <div className="mt-1 flex items-center">
             <span className="font-mono text-[14px] font-semibold text-[#09090B] tabular-nums">
@@ -93,10 +114,9 @@ export function DishMenuCard({ tableId, item, onQuickAdd }: DishMenuCardProps) {
         </div>
       </Link>
 
-      {/* Right Action: RowStepper (- 1 +) or Single Circular Plus Button */}
+      {/* Right Action: Stepper or Circular Plus Button */}
       <div className="shrink-0 pl-2">
         {inCartQty > 0 ? (
-          /* RowStepper: 28px circular minus, quantity number, 28px circular plus with 8px gap */
           <div className="flex h-[28px] items-center gap-2">
             <button
               type="button"
@@ -119,15 +139,14 @@ export function DishMenuCard({ tableId, item, onQuickAdd }: DishMenuCardProps) {
             </button>
           </div>
         ) : (
-          /* Btn Add: 36px circular plus button with subtle specular border */
           <button
             type="button"
             onClick={handlePlus}
-            className="flex size-9 items-center justify-center rounded-full border border-[#E4E4E7] bg-white text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
+            className="flex size-8 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-900 shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
             title={`Tambah ${item.name}`}
             aria-label={`Tambah ${item.name}`}
           >
-            <Plus className="size-4 text-[#18181B]" />
+            <Plus className="size-4 text-zinc-900" />
           </button>
         )}
       </div>
