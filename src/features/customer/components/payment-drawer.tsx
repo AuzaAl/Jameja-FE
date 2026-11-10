@@ -80,8 +80,15 @@ export function PaymentDrawer({
   };
 
   const handleProceed = () => {
-    // Navigate to Frame 7 Bayar Mandiri (destination: 17179879235)
-    router.push(`/qr/${tableParam}/bayar` as Route);
+    if (selectedChannelId === "channel-visa" || selectedChannelId === "channel-mastercard") {
+      router.push(`/qr/${tableParam}/bayar/card` as Route);
+    } else if (selectedChannelId === "channel-ewallet") {
+      router.push(`/qr/${tableParam}/bayar/ewallet` as Route);
+    } else if (selectedChannelId === "channel-cash") {
+      router.push(`/qr/${tableParam}/bayar/cash` as Route);
+    } else {
+      router.push(`/qr/${tableParam}/bayar` as Route);
+    }
   };
 
   return (

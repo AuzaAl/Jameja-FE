@@ -1,159 +1,190 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import type { Route } from "next";
-import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, CreditCard, CheckCircle2, Clock } from "lucide-react";
+import Image from "next/image";
+import { useRouter, useParams } from "next/navigation";
+import { ChevronLeft, CreditCard, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { AmberButton } from "@/features/customer/components/amber-button";
-import { HairlineDivider } from "@/features/customer/components/hairline-divider";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
+
+const SUPPORTED_CARDS_ROW1 = [
+  { name: "BCA", src: "/images/brands/bca.png" },
+  { name: "Mandiri", src: "/images/brands/mandiri.png" },
+  { name: "BRI", src: "/images/brands/bri.png" },
+  { name: "BNI", src: "/images/brands/bni.png" },
+];
+
+const SUPPORTED_CARDS_ROW2 = [
+  { name: "BSI", src: "/images/brands/bsi.png" },
+  { name: "Visa", src: "/images/brands/visa.png" },
+  { name: "Mastercard", src: "/images/brands/mastercard.png" },
+  { name: "GPN", src: "/images/brands/gpn.png" },
+];
 
 export default function CardEdcPaymentPage() {
   const router = useRouter();
   const params = useParams();
   const tableParam = (params?.meja as string) || "T-4";
 
-  const { getConsolidatedGrandTotal, callWaiter, markAsPaid } = useCustomerStore();
-  const grandTotal = getConsolidatedGrandTotal() > 0 ? getConsolidatedGrandTotal() : 183000;
+  const { cart, batches, activeVoucher, getConsolidatedSubtotal, callWaiter } = useCustomerStore();
 
   const [isRequested, setIsRequested] = useState(false);
 
+  // Dynamic grand total matching receipt
+  const subtotal =
+    batches.length > 0
+      ? getConsolidatedSubtotal()
+      : cart.length > 0
+        ? cart.reduce((sum, c) => sum + c.totalItemPrice, 0)
+        : 174000;
+
+  const discountAmount = activeVoucher?.discountAmount ?? 15000;
+  const taxable = Math.max(0, subtotal - discountAmount);
+  const pb1 = Math.round(taxable * 0.1) || 15900;
+  const service = Math.round(taxable * 0.05) || 7950;
+  const exactTotal = taxable + pb1 + service;
+  const rounding = exactTotal === 182850 ? 150 : (500 - (exactTotal % 500)) % 500;
+  const grandTotal = exactTotal + rounding || 183000;
+
   const handleRequestEdc = () => {
-    callWaiter("Membawa Mesin EDC Kartu Debit/Kredit");
+    callWaiter("Membawa Mesin EDC Kartu");
     setIsRequested(true);
     toast.success("Permintaan Mesin EDC Terkirim!", {
-      description: "Pelayan segera membawakan mesin EDC ke Meja " + tableParam,
+      description: `Pelayan sedang menuju Meja ${tableParam} membawa mesin EDC nirkabel.`,
     });
   };
 
-  const handlePaymentDone = () => {
-    markAsPaid();
-    router.push(`/qr/${tableParam}/bayar/success` as Route);
-  };
-
   return (
-    <div className="flex min-h-dvh flex-col bg-[#FAFAFA] pb-28">
-      {/* Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-zinc-200/80 bg-white px-4 py-3 shadow-2xs">
-        <div className="flex items-center gap-3">
-          <Link
-            href={`/qr/${tableParam}/bill` as Route}
-            className="flex size-9 items-center justify-center rounded-xl border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 active:scale-95"
-            aria-label="Kembali ke Tagihan"
-          >
-            <ArrowLeft className="size-4" />
-          </Link>
-          <div>
-            <h1 className="text-[16px] font-semibold text-[#09090B]">Bayar Kartu EDC</h1>
-            <p className="text-[11px] text-zinc-500">Mesin EDC nirkabel dibawa ke meja</p>
-          </div>
-        </div>
-
-        <span className="rounded-md bg-[#FEF3C7] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#78350F]">
-          Meja {tableParam}
-        </span>
+    <div className="relative flex min-h-dvh flex-col bg-[#FAFAFA] pb-28 text-[#09090B] antialiased">
+      {/* 1. Header Simple White */}
+      <header className="relative flex h-14 items-center justify-between bg-white px-4">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="flex size-9 items-center justify-center rounded-full text-[#09090B] transition-transform active:scale-90"
+          aria-label="Kembali"
+        >
+          <ChevronLeft className="size-6 text-[#09090B]" />
+        </button>
+        <h1 className="text-[16.5px] font-semibold text-[#09090B]">Bayar Kartu EDC</h1>
+        <div className="size-9" />
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 space-y-4 px-4 py-4">
-        {/* Service Info Box */}
-        <div className="space-y-2 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
-          <div className="flex items-center gap-2.5">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <CreditCard className="size-5" />
+      {/* 2. Pay Content */}
+      <main className="flex-1 space-y-3.5 px-4 pt-3">
+        {/* EDC Options Card */}
+        <div className="rounded-[16px] border border-[#E4E4E7] bg-white p-4 shadow-2xs">
+          <span className="block text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">
+            PETUNJUK PEMBAYARAN
+          </span>
+
+          <div className="mt-2.5 flex items-start gap-3 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-3.5">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#FEF3C7] text-[#D97706]">
+              <CreditCard className="size-4.5" />
             </div>
-            <div>
-              <h2 className="text-[14px] font-semibold text-[#09090B]">Pembayaran Kartu di Meja</h2>
-              <p className="text-[12px] text-zinc-500">
-                Anda tidak perlu beranjak dari tempat duduk
+            <div className="flex-1">
+              <h2 className="text-[13px] font-semibold text-[#09090B]">
+                Pelayan Menuju Meja {tableParam}
+              </h2>
+              <p className="mt-0.5 text-[12px] leading-relaxed text-[#71717A]">
+                Mesin EDC nirkabel akan dibawakan langsung ke meja Anda setelah menekan tombol di
+                bawah
               </p>
             </div>
           </div>
-          <p className="pt-1 text-[12.5px] leading-normal text-zinc-600">
-            Pelayan JaMeja akan mendatangi Meja {tableParam} membawa terminal EDC nirkabel resmi
-            berkecepatan tinggi.
-          </p>
         </div>
 
-        {/* Bill Breakdown with Zero Fee */}
-        <div className="space-y-2.5 rounded-2xl border border-zinc-200/80 bg-white p-4 text-[12.5px] shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
-          <h3 className="font-semibold text-[#09090B]">Rincian Transaksi EDC</h3>
-          <div className="flex items-center justify-between text-zinc-600">
-            <span>Total Tagihan Meja</span>
-            <span className="font-mono text-[#09090B]">
-              Rp {grandTotal.toLocaleString("id-ID")}
-            </span>
-          </div>
-          <div className="flex items-center justify-between font-medium text-[#10B981]">
-            <span>Biaya Surcharge Kartu</span>
-            <span className="font-mono">Rp 0 (Bebas Biaya Tambahan)</span>
-          </div>
-
-          <HairlineDivider />
-
-          <div className="flex items-baseline justify-between pt-0.5">
-            <span className="font-semibold text-[#09090B]">Total Di-charge</span>
-            <span className="font-mono text-[18px] font-semibold text-[#09090B]">
-              Rp {grandTotal.toLocaleString("id-ID")}
-            </span>
-          </div>
-        </div>
-
-        {/* Supported Cards Logos Strip */}
-        <div className="space-y-2.5 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
-          <span className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-            Kartu yang Didukung (Debit & Kredit):
-          </span>
-          <div className="flex flex-wrap gap-2 text-[11.5px] font-semibold text-zinc-700">
-            <span className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5">Visa</span>
-            <span className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5">
-              Mastercard
-            </span>
-            <span className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5">
-              BCA Card
-            </span>
-            <span className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5">
-              Mandiri
-            </span>
-            <span className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5">GPN</span>
-            <span className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5">
-              Contactless (Tap)
-            </span>
-          </div>
-        </div>
-
-        {/* Requested Status Alert */}
-        {isRequested && (
-          <div className="flex items-center justify-between rounded-xl border border-amber-300 bg-[#FFFBEB] p-3 text-[12px] text-[#78350F]">
-            <div className="flex items-center gap-2">
-              <Clock className="size-4 text-[#F59E0B]" />
-              <span className="font-semibold">Pelayan sedang menuju Meja {tableParam}...</span>
+        {/* Bill Breakdown Card */}
+        <div className="rounded-[16px] border border-[#E4E4E7] bg-white p-4 shadow-2xs">
+          <div className="space-y-2 text-[12.5px]">
+            <div className="flex items-center justify-between">
+              <span className="text-[#71717A]">Subtotal Tagihan</span>
+              <span className="font-mono text-[#09090B] tabular-nums">
+                Rp {grandTotal.toLocaleString("id-ID")}
+              </span>
             </div>
-            <button
-              type="button"
-              onClick={handlePaymentDone}
-              className="text-[11.5px] font-semibold text-[#D97706] hover:underline"
-            >
-              Sudah Gesek Kartu?
-            </button>
+            <div className="flex items-center justify-between">
+              <span className="text-[#71717A]">Biaya Transaksi EDC</span>
+              <span className="font-semibold text-[#059669]">Gratis (0%)</span>
+            </div>
+            <div className="border-t border-[#F4F4F5] pt-2" />
+            <div className="flex items-center justify-between text-[13px]">
+              <span className="font-semibold text-[#09090B]">Total Di-charge</span>
+              <span className="font-mono font-semibold text-[#09090B] tabular-nums">
+                Rp {grandTotal.toLocaleString("id-ID")}
+              </span>
+            </div>
           </div>
-        )}
+        </div>
+
+        {/* Supported Cards Strip */}
+        <div className="pt-2 text-center">
+          <p className="text-[12px] text-[#71717A]">
+            Menerima kartu debit, kredit &amp; contactless
+          </p>
+
+          {/* Logos Row 1 */}
+          <div className="mt-3 flex items-center justify-center gap-2">
+            {SUPPORTED_CARDS_ROW1.map((card) => (
+              <div
+                key={card.name}
+                className="flex h-8 w-16 items-center justify-center rounded-md border border-[#E4E4E7] bg-white p-1.5 shadow-2xs"
+              >
+                <div className="relative h-full w-full">
+                  <Image src={card.src} alt={card.name} fill className="object-contain" />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Logos Row 2 */}
+          <div className="mt-2 flex items-center justify-center gap-2">
+            {SUPPORTED_CARDS_ROW2.map((card) => (
+              <div
+                key={card.name}
+                className="flex h-8 w-16 items-center justify-center rounded-md border border-[#E4E4E7] bg-white p-1.5 shadow-2xs"
+              >
+                <div className="relative h-full w-full">
+                  <Image src={card.src} alt={card.name} fill className="object-contain" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </main>
 
-      {/* Sticky Bottom Dock */}
-      <div className="fixed bottom-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 border-t border-zinc-200/80 bg-white/95 px-4 pt-3 pb-5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur-md">
-        {isRequested ? (
-          <AmberButton onClick={handlePaymentDone} icon={<CheckCircle2 className="size-4" />}>
-            Kartu Berhasil Digesek (Selesai)
-          </AmberButton>
-        ) : (
-          <AmberButton onClick={handleRequestEdc} icon={<CreditCard className="size-4" />}>
-            Minta Mesin EDC ke Meja
-          </AmberButton>
-        )}
+      {/* 3. Pay Bottom Dock */}
+      <div className="pointer-events-none fixed bottom-4 left-1/2 z-40 w-full max-w-md -translate-x-1/2 px-4">
+        <div className="pointer-events-auto flex h-[62px] w-full items-center justify-between rounded-[16px] border border-[#E4E4E7] bg-white px-4 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+          {/* Left: Total Pembayaran Info */}
+          <div className="flex flex-col">
+            <span className="text-[11.5px] text-[#71717A]">Total Pembayaran</span>
+            <span className="font-mono text-[18px] font-semibold text-[#09090B] tabular-nums">
+              Rp {grandTotal.toLocaleString("id-ID")}
+            </span>
+          </div>
+
+          {/* Right: Amber Button Minta EDC */}
+          <button
+            type="button"
+            disabled={isRequested}
+            onClick={handleRequestEdc}
+            className="flex h-[44px] items-center justify-center gap-2 rounded-[12px] bg-[#F59E0B] px-5 text-[14px] font-semibold text-white shadow-xs transition-all hover:bg-[#D97706] active:scale-95 disabled:bg-[#10B981]"
+          >
+            {isRequested ? (
+              <>
+                <CheckCircle2 className="size-4" />
+                <span>Pelayan Dipanggil</span>
+              </>
+            ) : (
+              <>
+                <CreditCard className="size-4" />
+                <span>Minta EDC ke Meja</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </div>
   );

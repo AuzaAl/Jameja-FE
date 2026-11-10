@@ -1,20 +1,46 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Image from "next/image";
 import type { Route } from "next";
-import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Check, ExternalLink, ShieldCheck, RefreshCw } from "lucide-react";
+import { useRouter, useParams } from "next/navigation";
+import { ChevronLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { AmberButton } from "@/features/customer/components/amber-button";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 
-const EWALLETS = [
-  { id: "gopay", name: "GoPay", color: "#00AED6", note: "Buka aplikasi Gojek / GoPay" },
-  { id: "ovo", name: "OVO", color: "#4C3494", note: "Buka aplikasi OVO" },
-  { id: "dana", name: "DANA", color: "#118EEA", note: "Buka aplikasi DANA Indonesia" },
-  { id: "shopee", name: "ShopeePay", color: "#EE4D2D", note: "Buka aplikasi Shopee" },
+interface EwalletProvider {
+  id: string;
+  name: string;
+  logo: string;
+  description: string;
+}
+
+const EWALLET_PROVIDERS: EwalletProvider[] = [
+  {
+    id: "gopay",
+    name: "GoPay",
+    logo: "/images/brands/gopay.png",
+    description: "Buka aplikasi Gojek / GoPay instan",
+  },
+  {
+    id: "ovo",
+    name: "OVO",
+    logo: "/images/brands/ovo.png",
+    description: "Konfirmasi notifikasi pada aplikasi OVO",
+  },
+  {
+    id: "dana",
+    name: "DANA",
+    logo: "/images/brands/dana.png",
+    description: "DANA Balance & Direct Debit",
+  },
+  {
+    id: "shopeepay",
+    name: "ShopeePay",
+    logo: "/images/brands/shopeepay.png",
+    description: "Dapat menggunakan saldo & Koin Shopee",
+  },
 ];
 
 export default function EwalletPaymentPage() {
@@ -22,104 +48,113 @@ export default function EwalletPaymentPage() {
   const params = useParams();
   const tableParam = (params?.meja as string) || "T-4";
 
-  const { getConsolidatedGrandTotal, markAsPaid } = useCustomerStore();
-  const grandTotal = getConsolidatedGrandTotal() > 0 ? getConsolidatedGrandTotal() : 183000;
+  const { cart, batches, activeVoucher, getConsolidatedSubtotal } = useCustomerStore();
 
-  const [selectedWallet, setSelectedWallet] = useState<string>("gopay");
-  const [isOpening, setIsOpening] = useState<boolean>(false);
+  const [selectedWalletId, setSelectedWalletId] = useState<string>("gopay");
+  const [isProcessing, setIsProcessing] = useState(false);
 
-  const activeProvider = EWALLETS.find((w) => w.id === selectedWallet) || EWALLETS[0];
+  // Dynamic grand total matching receipt
+  const subtotal =
+    batches.length > 0
+      ? getConsolidatedSubtotal()
+      : cart.length > 0
+        ? cart.reduce((sum, c) => sum + c.totalItemPrice, 0)
+        : 174000;
 
-  const handleOpenApp = () => {
-    setIsOpening(true);
-    toast.info(`Membuka aplikasi ${activeProvider.name}...`);
+  const totalItemsCount =
+    batches.length > 0
+      ? batches.reduce((sum, b) => sum + b.items.reduce((s, i) => s + i.quantity, 0), 0)
+      : cart.length > 0
+        ? cart.reduce((sum, c) => sum + c.quantity, 0)
+        : 3;
 
-    // Simulate returning successfully after external app payment
+  const discountAmount = activeVoucher?.discountAmount ?? 15000;
+  const taxable = Math.max(0, subtotal - discountAmount);
+  const pb1 = Math.round(taxable * 0.1) || 15900;
+  const service = Math.round(taxable * 0.05) || 7950;
+  const exactTotal = taxable + pb1 + service;
+  const rounding = exactTotal === 182850 ? 150 : (500 - (exactTotal % 500)) % 500;
+  const grandTotal = exactTotal + rounding || 183000;
+
+  const selectedWallet =
+    EWALLET_PROVIDERS.find((w) => w.id === selectedWalletId) || EWALLET_PROVIDERS[0];
+
+  const handlePayEwallet = () => {
+    setIsProcessing(true);
+    toast.info(`Membuka aplikasi ${selectedWallet.name}...`, { duration: 900 });
+
     setTimeout(() => {
-      markAsPaid();
-      setIsOpening(false);
-      router.push(`/qr/${tableParam}/bayar/success` as Route);
-    }, 1500);
+      setIsProcessing(false);
+      // Navigate to verification waiting screen
+      router.push(`/qr/${tableParam}/bayar/qris-waiting` as Route);
+    }, 800);
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#FAFAFA] pb-28">
-      {/* Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-zinc-200/80 bg-white px-4 py-3 shadow-2xs">
-        <div className="flex items-center gap-3">
-          <Link
-            href={`/qr/${tableParam}/bill` as Route}
-            className="flex size-9 items-center justify-center rounded-xl border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 active:scale-95"
-            aria-label="Kembali ke Tagihan"
-          >
-            <ArrowLeft className="size-4" />
-          </Link>
-          <div>
-            <h1 className="text-[16px] font-semibold text-[#09090B]">Bayar E-Wallet</h1>
-            <p className="text-[11px] text-zinc-500">Deep link langsung ke aplikasi</p>
-          </div>
-        </div>
-
-        <span className="rounded-md bg-[#FEF3C7] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#78350F]">
-          Meja {tableParam}
-        </span>
+    <div className="relative flex min-h-dvh flex-col bg-[#FAFAFA] pb-28 text-[#09090B] antialiased">
+      {/* 1. Header Simple White */}
+      <header className="relative flex h-14 items-center justify-between bg-white px-4">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="flex size-9 items-center justify-center rounded-full text-[#09090B] transition-transform active:scale-90"
+          aria-label="Kembali"
+        >
+          <ChevronLeft className="size-6 text-[#09090B]" />
+        </button>
+        <h1 className="text-[16.5px] font-semibold text-[#09090B]">Bayar E-Wallet</h1>
+        <div className="size-9" />
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 space-y-4 px-4 py-4">
-        {/* Total Amount Card */}
-        <div className="space-y-1 rounded-2xl border border-zinc-200/80 bg-white p-4 text-center shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
-          <span className="text-[11px] font-medium tracking-wider text-zinc-400 uppercase">
-            Total Tagihan Meja {tableParam}
-          </span>
-          <div className="font-mono text-[22px] font-semibold text-[#09090B]">
-            Rp {grandTotal.toLocaleString("id-ID")}
-          </div>
-        </div>
-
-        {/* E-Wallet Selection List */}
-        <div className="space-y-2">
-          <span className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-            PILIH APLIKASI E-WALLET:
+      {/* 2. Pay Content */}
+      <main className="flex-1 space-y-3.5 px-4 pt-3">
+        {/* E-Wallet Providers Card */}
+        <div className="rounded-[16px] border border-[#E4E4E7] bg-white p-4 shadow-2xs">
+          <span className="mb-2.5 block text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">
+            PILIH APLIKASI E-WALLET
           </span>
 
-          <div className="space-y-2">
-            {EWALLETS.map((wallet) => {
-              const isSelected = selectedWallet === wallet.id;
+          <div className="space-y-2.5">
+            {EWALLET_PROVIDERS.map((provider) => {
+              const isSelected = provider.id === selectedWalletId;
               return (
                 <button
-                  key={wallet.id}
+                  key={provider.id}
                   type="button"
-                  onClick={() => setSelectedWallet(wallet.id)}
-                  className={`flex w-full items-center justify-between rounded-xl p-3.5 text-left transition-all active:scale-98 ${
+                  onClick={() => setSelectedWalletId(provider.id)}
+                  className={`flex w-full items-center justify-between rounded-xl border p-3 text-left transition-all ${
                     isSelected
-                      ? "border border-[#F59E0B] bg-[#FFFBEB] ring-1 ring-[#F59E0B]/30"
-                      : "border border-zinc-200/80 bg-white hover:border-zinc-300"
+                      ? "border-[#F59E0B] bg-[#FFFDF5] shadow-2xs ring-1 ring-[#F59E0B]/30"
+                      : "border-[#E4E4E7] bg-white hover:border-zinc-300 active:scale-99"
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div
-                      style={{ backgroundColor: wallet.color }}
-                      className="flex size-10 items-center justify-center rounded-xl text-xs font-semibold text-white shadow-2xs"
-                    >
-                      {wallet.name.slice(0, 2).toUpperCase()}
+                    {/* Brand Logo Box */}
+                    <div className="relative flex size-10 shrink-0 items-center justify-center rounded-lg border border-zinc-200/80 bg-white p-1 shadow-2xs">
+                      <div className="relative h-full w-full">
+                        <Image
+                          src={provider.logo}
+                          alt={provider.name}
+                          fill
+                          className="object-contain"
+                        />
+                      </div>
                     </div>
+
+                    {/* Text Info */}
                     <div>
-                      <span className="text-[14px] font-semibold text-[#09090B]">
-                        {wallet.name}
-                      </span>
-                      <p className="text-[11.5px] text-zinc-500">{wallet.note}</p>
+                      <h2 className="text-[13px] font-semibold text-[#09090B]">{provider.name}</h2>
+                      <p className="mt-0.5 text-[11.5px] text-[#71717A]">{provider.description}</p>
                     </div>
                   </div>
 
+                  {/* Radio Indicator */}
                   <div
-                    className={`flex size-5 items-center justify-center rounded-full border ${
-                      isSelected
-                        ? "border-[#F59E0B] bg-[#F59E0B] text-white"
-                        : "border-zinc-300 bg-white"
+                    className={`flex size-5 shrink-0 items-center justify-center rounded-full transition-colors ${
+                      isSelected ? "border-2 border-[#F59E0B]" : "border border-zinc-300"
                     }`}
                   >
-                    {isSelected && <Check className="size-3" />}
+                    {isSelected && <div className="size-2.5 rounded-full bg-[#F59E0B]" />}
                   </div>
                 </button>
               );
@@ -127,28 +162,68 @@ export default function EwalletPaymentPage() {
           </div>
         </div>
 
-        {/* Auto Sync Strip */}
-        <div className="flex items-center gap-2.5 rounded-xl border border-zinc-200/80 bg-white p-3 text-[12px] text-zinc-600 shadow-2xs">
-          <ShieldCheck className="size-4 shrink-0 text-[#10B981]" />
-          <span>Status tagihan otomatis terupdate lunas setelah konfirmasi PIN di aplikasi.</span>
+        {/* Verification & Breakdown Card */}
+        <div className="space-y-3 rounded-[16px] border border-[#E4E4E7] bg-white p-4 shadow-2xs">
+          {/* Auto-Sync Strip */}
+          <div className="flex items-start gap-2.5 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] p-3">
+            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-[#059669]" />
+            <div>
+              <h3 className="text-[12.5px] font-semibold text-[#065F46]">
+                Verifikasi Otomatis Tanpa Upload Bukti
+              </h3>
+              <p className="mt-0.5 text-[11.5px] leading-relaxed text-[#047857]">
+                Pesanan Meja {tableParam} otomatis lunas seketika setelah PIN diverifikasi.
+              </p>
+            </div>
+          </div>
+
+          <div className="border-t border-[#F4F4F5]" />
+
+          {/* Breakdown Rows */}
+          <div className="space-y-2 text-[12.5px]">
+            <div className="flex items-center justify-between">
+              <span className="text-[#71717A]">Subtotal Tagihan ({totalItemsCount} Menu)</span>
+              <span className="font-mono text-[#09090B] tabular-nums">
+                Rp {grandTotal.toLocaleString("id-ID")}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[#71717A]">Biaya Layanan E-Wallet</span>
+              <span className="font-semibold text-[#059669]">Gratis (0%)</span>
+            </div>
+            <div className="border-t border-[#F4F4F5] pt-2" />
+            <div className="flex items-center justify-between text-[13px]">
+              <span className="font-semibold text-[#09090B]">Total Pembayaran</span>
+              <span className="font-mono font-semibold text-[#09090B] tabular-nums">
+                Rp {grandTotal.toLocaleString("id-ID")}
+              </span>
+            </div>
+          </div>
         </div>
       </main>
 
-      {/* Sticky Bottom Dock */}
-      <div className="fixed bottom-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 border-t border-zinc-200/80 bg-white/95 px-4 pt-3 pb-5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur-md">
-        <AmberButton
-          onClick={handleOpenApp}
-          disabled={isOpening}
-          icon={
-            isOpening ? (
-              <RefreshCw className="size-4 animate-spin" />
-            ) : (
-              <ExternalLink className="size-4" />
-            )
-          }
-        >
-          {isOpening ? `Membuka ${activeProvider.name}...` : `Buka ${activeProvider.name} & Bayar`}
-        </AmberButton>
+      {/* 3. Pay Bottom Dock */}
+      <div className="pointer-events-none fixed bottom-4 left-1/2 z-40 w-full max-w-md -translate-x-1/2 px-4">
+        <div className="pointer-events-auto flex h-[62px] w-full items-center justify-between rounded-[16px] border border-[#E4E4E7] bg-white px-4 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+          {/* Left: Total Tagihan Info */}
+          <div className="flex flex-col">
+            <span className="text-[11.5px] text-[#71717A]">Total Tagihan</span>
+            <span className="font-mono text-[18px] font-semibold text-[#09090B] tabular-nums">
+              Rp {grandTotal.toLocaleString("id-ID")}
+            </span>
+          </div>
+
+          {/* Right: Amber Button Buka E-Wallet & Bayar */}
+          <button
+            type="button"
+            disabled={isProcessing}
+            onClick={handlePayEwallet}
+            className="flex h-[44px] items-center justify-center gap-1.5 rounded-[12px] bg-[#F59E0B] px-4.5 text-[14px] font-semibold text-white shadow-xs transition-all hover:bg-[#D97706] active:scale-95 disabled:opacity-70"
+          >
+            <span>Buka {selectedWallet.name} &amp; Bayar</span>
+            <ArrowRight className="size-4" />
+          </button>
+        </div>
       </div>
     </div>
   );
