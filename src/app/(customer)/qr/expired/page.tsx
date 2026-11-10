@@ -1,66 +1,79 @@
 "use client";
 
+import { Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
-import { Clock, QrCode, CheckCircle2 } from "lucide-react";
-import { HeaderDarkCard } from "@/features/customer/components/header-dark-card";
-import { HairlineDivider } from "@/features/customer/components/hairline-divider";
-import { AmberButton } from "@/features/customer/components/amber-button";
+import { useParams, useSearchParams } from "next/navigation";
 
-export default function QrExpiredPage() {
+function ExpiredContent({ defaultTable = "T-4" }: { defaultTable?: string }) {
+  const params = useParams();
+  const searchParams = useSearchParams();
+  const tableParam = (params?.meja as string) || searchParams.get("meja") || defaultTable;
+
+  const formattedTable =
+    tableParam.startsWith("T-") && tableParam.length === 3
+      ? `T-0${tableParam.slice(2)}`
+      : tableParam;
+
   return (
-    <div className="flex min-h-dvh flex-col bg-[#FAFAFA] pb-24">
-      {/* Header Dark Card */}
-      <HeaderDarkCard tableId="T-4" showSearch={false} />
+    <div className="flex min-h-dvh flex-col bg-[#FAFAFA]">
+      {/* Header Simple White */}
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between bg-[#FAFAFA] px-4">
+        {/* Left Spacer to keep title centered (no back button since session ended) */}
+        <div className="size-9" />
 
-      {/* Main Expired Content */}
-      <main className="flex flex-1 flex-col items-center justify-center px-4 py-8">
-        <div className="w-full rounded-2xl border border-zinc-200/80 bg-white p-6 text-center shadow-[0_4px_16px_rgba(0,0,0,0.03),inset_0_1px_0_rgba(255,255,255,0.8)]">
-          {/* Illustration Circle */}
-          <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-[#F4F4F5] text-zinc-500">
-            <Clock className="size-10" />
-          </div>
+        <h1 className="text-[16.5px] font-semibold tracking-tight text-[#09090B]">
+          Selesai Bersantap
+        </h1>
 
-          {/* Title Stack */}
-          <h1 className="mt-4 text-[18px] font-semibold tracking-tight text-[#09090B]">
-            Sesi Meja T-4 Telah Berakhir
-          </h1>
-          <p className="mt-1 text-[13px] leading-normal text-zinc-500">
-            Sesi pesanan untuk meja ini telah diselesaikan dan ditutup oleh kasir. Terima kasih
-            telah menikmati hidangan di JaMeja.
+        {/* Right Spacer */}
+        <div className="size-9" />
+      </header>
+
+      {/* Expired Canvas Body */}
+      <main className="flex flex-1 flex-col items-center justify-center px-6 pt-4 pb-16">
+        {/* Cat Chef Mascot */}
+        <div className="relative flex size-[187px] items-center justify-center">
+          <Image
+            src="/images/cat-chef-waving.png"
+            alt="Terima Kasih Sudah Bersantap"
+            width={187}
+            height={187}
+            priority
+            className="size-full object-contain select-none"
+          />
+        </div>
+
+        {/* Title Stack */}
+        <div className="mt-6 max-w-[342px] space-y-2 text-center">
+          <h2 className="text-[20px] font-semibold tracking-tight text-[#09090B]">
+            Terima Kasih Sudah Bersantap
+          </h2>
+          <p className="text-[13.5px] leading-relaxed font-normal text-[#71717A]">
+            Sesi Meja {formattedTable} telah ditutup oleh kasir. Silakan scan ulang kode QR di meja
+            bila ingin memesan kembali.
           </p>
-
-          <HairlineDivider className="my-5" />
-
-          {/* Invoice Meta Box */}
-          <div className="space-y-1.5 rounded-xl border border-zinc-200/60 bg-[#F4F4F5] p-3.5 text-left text-[12px]">
-            <div className="flex items-center justify-between">
-              <span className="text-zinc-500">No. Tagihan Terakhir</span>
-              <span className="font-mono font-semibold text-[#09090B]">INV-20261106-042</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-zinc-500">Waktu Ditutup</span>
-              <span className="font-mono text-zinc-700">14:30 WIB</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-zinc-500">Status Meja</span>
-              <span className="inline-flex items-center gap-1 font-semibold text-[#10B981]">
-                <CheckCircle2 className="size-3.5" />
-                Lunas (Paid)
-              </span>
-            </div>
-          </div>
         </div>
       </main>
 
-      {/* Floating Bottom Dock */}
-      <div className="fixed bottom-4 left-1/2 z-40 w-full max-w-md -translate-x-1/2 px-4">
-        <div className="flex h-[62px] w-full items-center justify-center rounded-2xl border border-zinc-200/80 bg-white p-2 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
-          <Link href={"/qr/T-4/menu" as Route} className="w-full">
-            <AmberButton icon={<QrCode className="size-4" />}>Scan Ulang QR Meja Baru</AmberButton>
-          </Link>
-        </div>
-      </div>
+      {/* Bottom Link Dock */}
+      <footer className="pt-4 pb-8 text-center">
+        <Link
+          href={`/qr/${tableParam}/bayar/success` as Route}
+          className="text-[12px] font-medium text-[#71717A] transition-colors hover:text-[#09090B] active:opacity-70"
+        >
+          Lihat E-Struk Terakhir
+        </Link>
+      </footer>
     </div>
+  );
+}
+
+export default function QrExpiredPage() {
+  return (
+    <Suspense fallback={<div className="min-h-dvh bg-[#FAFAFA]" />}>
+      <ExpiredContent />
+    </Suspense>
   );
 }
