@@ -4,10 +4,11 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
-import { useRouter, useParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import { ChevronLeft, Minus, Plus, ShoppingCart } from "lucide-react";
 
 import { MOCK_CUSTOMER_MENU } from "@/features/customer/data/mock-menu";
+import { CustomModifierDrawer } from "@/features/customer/components/custom-modifier-drawer";
 
 // Standard Portion Options (Small, Medium, Big) matching Figcraft Frame 2
 const SIZE_OPTIONS: { id: string; label: string; priceDelta: number }[] = [
@@ -17,7 +18,6 @@ const SIZE_OPTIONS: { id: string; label: string; priceDelta: number }[] = [
 ];
 
 export default function ItemDetailPage() {
-  const router = useRouter();
   const params = useParams();
   const tableParam = (params?.meja as string) || "T-04";
   const itemSlug = (params?.item as string) || "butter-chicken";
@@ -28,6 +28,7 @@ export default function ItemDetailPage() {
   // States matching Figcraft Frame 2
   const [quantity, setQuantity] = useState(2);
   const [selectedSize, setSelectedSize] = useState<string>("size-medium");
+  const [isCustomDrawerOpen, setIsCustomDrawerOpen] = useState<boolean>(false);
 
   // Calculate dynamic price based on size delta & quantity
   const activeSize = SIZE_OPTIONS.find((s) => s.id === selectedSize) || SIZE_OPTIONS[1];
@@ -45,10 +46,8 @@ export default function ItemDetailPage() {
   };
 
   const handleAddToCart = () => {
-    // Navigate to Frame 3 Kustomisasi & Modifier sheet as specified in Figcraft flow
-    router.push(
-      `/qr/${tableParam}/custom?item=${menuItem.slug}&qty=${quantity}&size=${selectedSize}` as Route,
-    );
+    // Open Frame 3 Kustomisasi & Modifier drawer bottom sheet directly on page
+    setIsCustomDrawerOpen(true);
   };
 
   return (
@@ -184,6 +183,18 @@ export default function ItemDetailPage() {
           </button>
         </div>
       </div>
+
+      {/* Frame 3 Kustomisasi & Modifier Drawer Bottom Sheet */}
+      <CustomModifierDrawer
+        tableParam={tableParam}
+        isOpen={isCustomDrawerOpen}
+        onClose={() => setIsCustomDrawerOpen(false)}
+        menuItem={menuItem}
+        quantity={quantity}
+        sizeId={selectedSize}
+        sizePriceDelta={activeSize.priceDelta}
+        sizeName={activeSize.label}
+      />
     </div>
   );
 }
