@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { Bell, MapPin, QrCode, Search, ShoppingCart, SlidersHorizontal } from "lucide-react";
+import { Bell, MapPin, Search, ShoppingCart, SlidersHorizontal } from "lucide-react";
 import { useCustomerStore } from "../store/customer-store";
 
 interface HeaderDarkCardProps {
@@ -13,7 +13,7 @@ interface HeaderDarkCardProps {
   searchPlaceholder?: string;
   unreadCount?: number;
   showCart?: boolean;
-  showQrButton?: boolean;
+  onFilterClick?: () => void;
 }
 
 export function HeaderDarkCard({
@@ -24,7 +24,7 @@ export function HeaderDarkCard({
   searchPlaceholder = "Cari hidangan favorit Anda...",
   unreadCount = 1,
   showCart = true,
-  showQrButton = true,
+  onFilterClick,
 }: HeaderDarkCardProps) {
   const getCartItemCount = useCustomerStore((s) => s.getCartItemCount);
   const cartCount = getCartItemCount();
@@ -49,7 +49,7 @@ export function HeaderDarkCard({
 
         {/* Right Action Icons: Cart & Bell */}
         <div className="flex items-center gap-2.5">
-          {/* Cart Icon with badge (conditional) */}
+          {/* Cart Icon with amber badge */}
           {showCart && (
             <Link
               href={`/qr/${tableId}/cart` as Route}
@@ -57,19 +57,13 @@ export function HeaderDarkCard({
               aria-label="Keranjang Meja"
             >
               <ShoppingCart className="size-5" />
-              {cartCount > 0 ? (
-                <span className="absolute -top-1 -right-1.5 flex size-4 items-center justify-center rounded-full bg-[#F59E0B] font-mono text-[9.5px] font-semibold text-white ring-2 ring-[#09090B]">
-                  {cartCount}
-                </span>
-              ) : (
-                <span className="absolute -top-1 -right-1.5 flex size-4 items-center justify-center rounded-full bg-[#F59E0B] font-mono text-[9.5px] font-semibold text-white ring-2 ring-[#09090B]">
-                  2
-                </span>
-              )}
+              <span className="absolute -top-1 -right-1.5 flex size-4 items-center justify-center rounded-full bg-[#F59E0B] font-mono text-[9.5px] font-semibold text-white ring-2 ring-[#09090B]">
+                {cartCount > 0 ? cartCount : 2}
+              </span>
             </Link>
           )}
 
-          {/* Bell Icon with Red Badge */}
+          {/* Bell Icon with Red Dot Badge */}
           <Link
             href={`/qr/${tableId}/notifications` as Route}
             className="relative flex size-8 items-center justify-center text-white transition-transform active:scale-90"
@@ -77,19 +71,17 @@ export function HeaderDarkCard({
           >
             <Bell className="size-5" />
             {unreadCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-[#EF4444] font-mono text-[9.5px] font-semibold text-white ring-2 ring-[#09090B]">
-                {unreadCount}
-              </span>
+              <span className="absolute top-0.5 right-1 size-2 rounded-full bg-[#EF4444] ring-2 ring-[#09090B]" />
             )}
           </Link>
         </div>
       </div>
 
-      {/* Search Input Row */}
+      {/* Search Input Row + White Filter Button */}
       {showSearch && (
         <div className="mt-3 flex items-center gap-2">
           {/* Search bar with sliders inside on right */}
-          <div className="relative flex h-[38px] w-full flex-1 items-center rounded-[12px] border border-zinc-800/90 bg-[#18181B] px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+          <div className="relative flex h-[38px] flex-1 items-center rounded-[14px] border border-zinc-800/90 bg-[#18181B] px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
             <Search className="size-4 shrink-0 text-zinc-400" />
             <input
               type="text"
@@ -100,6 +92,7 @@ export function HeaderDarkCard({
             />
             <button
               type="button"
+              onClick={onFilterClick}
               className="shrink-0 text-zinc-400 transition-colors hover:text-white"
               aria-label="Filter Hidangan"
             >
@@ -107,17 +100,16 @@ export function HeaderDarkCard({
             </button>
           </div>
 
-          {/* White square QR / Action button (optional) */}
-          {showQrButton && (
-            <Link
-              href={`/qr/${tableId}/panggil` as Route}
-              className="flex size-[38px] shrink-0 items-center justify-center rounded-[12px] bg-white text-[#09090B] shadow-sm transition-transform active:scale-95"
-              title="Panggil Pelayan / Bantuan"
-              aria-label="Panggil Pelayan"
-            >
-              <QrCode className="size-4.5" />
-            </Link>
-          )}
+          {/* White square filter button next to search bar */}
+          <button
+            type="button"
+            onClick={onFilterClick}
+            className="flex size-[38px] shrink-0 items-center justify-center rounded-[14px] bg-white text-[#09090B] shadow-sm transition-transform hover:bg-zinc-100 active:scale-95"
+            title="Filter Menu"
+            aria-label="Filter Menu"
+          >
+            <SlidersHorizontal className="size-4.5 text-[#09090B]" />
+          </button>
         </div>
       )}
     </header>
