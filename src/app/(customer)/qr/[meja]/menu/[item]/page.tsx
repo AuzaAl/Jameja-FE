@@ -25,8 +25,8 @@ export default function ItemDetailPage() {
   // Find dish by slug, fallback to Butter Chicken if not found
   const menuItem = MOCK_CUSTOMER_MENU.find((m) => m.slug === itemSlug) || MOCK_CUSTOMER_MENU[0];
 
-  // States matching Figcraft Frame 2
-  const [quantity, setQuantity] = useState(2);
+  // Default initial quantity is 1 for fresh dish selection
+  const [quantity, setQuantity] = useState(1);
   const [selectedSize, setSelectedSize] = useState<string>("size-medium");
   const [isCustomDrawerOpen, setIsCustomDrawerOpen] = useState<boolean>(false);
 

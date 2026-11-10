@@ -3,7 +3,16 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { useParams } from "next/navigation";
-import { ChevronLeft, CheckCircle2, ChefHat, Clock, Bell, Plus } from "lucide-react";
+import {
+  ChevronLeft,
+  CheckCircle2,
+  ChefHat,
+  Clock,
+  Bell,
+  Plus,
+  Receipt,
+  ChevronRight,
+} from "lucide-react";
 
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 
@@ -167,6 +176,25 @@ export default function OrderStatusPage() {
               </div>
             ))}
           </div>
+
+          {/* Quick Link to View Bill / Tagihan */}
+          <Link
+            href={`/qr/${tableParam}/bill` as Route}
+            className="mt-3 flex items-center justify-between rounded-2xl border border-zinc-200/80 bg-white p-3.5 transition-all hover:bg-zinc-50 active:scale-98"
+          >
+            <div className="flex items-center gap-3">
+              <div className="flex size-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                <Receipt className="size-5" />
+              </div>
+              <div className="text-left">
+                <span className="text-[13.5px] font-semibold text-[#09090B]">
+                  Lihat Tagihan Meja
+                </span>
+                <p className="text-[11.5px] text-zinc-500">Total sementara & metode pembayaran</p>
+              </div>
+            </div>
+            <ChevronRight className="size-4 text-zinc-400" />
+          </Link>
         </section>
       </main>
 
@@ -182,9 +210,9 @@ export default function OrderStatusPage() {
             <span>Panggil Pelayan</span>
           </Link>
 
-          {/* Right Button: + Tambah Menu -> navigates to Frame 6 Tagihan / Bill as specified by user & Figcraft interaction 17179879510 */}
+          {/* Right Button: + Tambah Menu -> navigates to Menu */}
           <Link
-            href={`/qr/${tableParam}/bill` as Route}
+            href={`/qr/${tableParam}/menu` as Route}
             className="flex h-[44px] flex-1 items-center justify-center gap-1.5 rounded-[12px] bg-[#F59E0B] text-[13.5px] font-semibold text-white shadow-xs transition-all hover:bg-[#D97706] active:scale-95"
           >
             <Plus className="size-4 text-white" />

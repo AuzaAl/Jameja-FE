@@ -57,9 +57,11 @@ export function HeaderDarkCard({
               aria-label="Keranjang Meja"
             >
               <ShoppingCart className="size-5" />
-              <span className="absolute -top-1 -right-1.5 flex size-4 items-center justify-center rounded-full bg-[#F59E0B] font-mono text-[9.5px] font-semibold text-white ring-2 ring-[#09090B]">
-                {cartCount > 0 ? cartCount : 2}
-              </span>
+              {cartCount > 0 && (
+                <span className="absolute -top-1 -right-1.5 flex size-4 items-center justify-center rounded-full bg-[#F59E0B] font-mono text-[9.5px] font-semibold text-white ring-2 ring-[#09090B]">
+                  {cartCount}
+                </span>
+              )}
             </Link>
           )}
 

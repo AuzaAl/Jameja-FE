@@ -50,6 +50,7 @@ interface CustomerState {
   selectPaymentMethod: (method: CustomerPaymentMethod) => void;
   markAsPaid: () => void;
   resetSession: () => void;
+  demoPopulateSession: () => void;
 
   // Selectors / Helpers
   getCartItemCount: () => number;
@@ -175,18 +176,28 @@ export const useCustomerStore = create<CustomerState>()(
   persist(
     (set, get) => ({
       tableId: "T-04",
-      sessionStatus: "in_kitchen",
-      cart: DEFAULT_INITIAL_CART,
-      batches: DEFAULT_INITIAL_BATCHES,
-      activeVoucher: {
-        code: "JAMEJA15",
-        label: "Diskon Promo JaMeja",
-        discountAmount: 15000,
-      },
+      sessionStatus: "active",
+      cart: [],
+      batches: [],
+      activeVoucher: null,
       waiterCall: null,
-      selectedPaymentMethod: "qris",
+      selectedPaymentMethod: null,
       searchQuery: "",
       selectedCategory: "Semua",
+
+      demoPopulateSession: () => {
+        set({
+          sessionStatus: "in_kitchen",
+          cart: DEFAULT_INITIAL_CART,
+          batches: DEFAULT_INITIAL_BATCHES,
+          activeVoucher: {
+            code: "JAMEJA15",
+            label: "Diskon Promo JaMeja",
+            discountAmount: 15000,
+          },
+          selectedPaymentMethod: "qris",
+        });
+      },
 
       setTableId: (tableId: string) => set({ tableId }),
 
@@ -433,7 +444,7 @@ export const useCustomerStore = create<CustomerState>()(
       },
     }),
     {
-      name: "jameja_customer_table_session",
+      name: "jameja_customer_table_session_v3",
     },
   ),
 );

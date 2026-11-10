@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, Suspense } from "react";
+import { useMemo, useEffect, Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
@@ -41,15 +41,24 @@ function CustomerMenuContent() {
     addToCart,
     batches,
     sessionStatus,
+    resetSession,
+    demoPopulateSession,
   } = useCustomerStore();
 
   const isForceNew = searchParams.get("state") === "new";
   const isForceActive =
     searchParams.get("state") === "active" || searchParams.get("pesanan") === "aktif";
+  const isReset = searchParams.get("reset") === "1" || searchParams.get("reset") === "true";
 
-  // Screen 1c active mode condition
+  useEffect(() => {
+    if (isReset) {
+      resetSession();
+    }
+  }, [isReset, resetSession]);
+
+  // Screen 1c active mode condition: active only if real batches exist in kitchen or forced active
   const hasActiveKitchenOrder =
-    !isForceNew && (isForceActive || batches.length > 0 || sessionStatus === "in_kitchen");
+    !isForceNew && (isForceActive || (batches.length > 0 && sessionStatus === "in_kitchen"));
 
   const activeBatch = batches[batches.length - 1];
 
@@ -356,6 +365,31 @@ function CustomerMenuContent() {
             )}
           </div>
         )}
+
+        {/* Subtle QA & Testing Helper */}
+        <div className="flex items-center justify-center gap-3 pt-6 pb-24 text-[11px] text-zinc-400">
+          <button
+            type="button"
+            onClick={() => {
+              resetSession();
+              toast.info("Sesi meja di-reset ke kondisi awal (Menu Baru).");
+            }}
+            className="underline underline-offset-2 transition-colors hover:text-zinc-700"
+          >
+            Reset Alur Awal
+          </button>
+          <span>·</span>
+          <button
+            type="button"
+            onClick={() => {
+              demoPopulateSession();
+              toast.success("Sesi demo pesanan aktif diaktifkan.");
+            }}
+            className="underline underline-offset-2 transition-colors hover:text-zinc-700"
+          >
+            Muat Contoh Pesanan Aktif
+          </button>
+        </div>
       </main>
 
       {/* Screen 1c: Active Order Tracker Dock ($358 x 64px) */}

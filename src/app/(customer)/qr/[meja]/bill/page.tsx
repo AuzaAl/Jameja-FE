@@ -1,24 +1,61 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, CreditCard, ChevronRight } from "lucide-react";
 
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 import { PaymentDrawer } from "@/features/customer/components/payment-drawer";
 
-export default function BillPage() {
+function BillContent() {
   const router = useRouter();
   const params = useParams();
+  const searchParams = useSearchParams();
   const tableParam = (params?.meja as string) || "T-4";
+  const isDemo = searchParams.get("demo") === "1" || searchParams.get("preview") === "1";
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedChannelId, setSelectedChannelId] = useState("channel-qris");
 
   const { cart, batches, activeVoucher, getConsolidatedItems, getConsolidatedSubtotal } =
     useCustomerStore();
+
+  // If table has no batches and no cart items (and not in demo preview), show empty bill state
+  if (batches.length === 0 && cart.length === 0 && !isDemo) {
+    return (
+      <div className="relative flex min-h-dvh flex-col bg-[#FAFAFA] text-[#09090B] antialiased">
+        <header className="relative flex items-center justify-between bg-white px-4 pt-4 pb-2">
+          <Link
+            href={`/qr/${tableParam}/menu` as Route}
+            className="flex size-9 items-center justify-center rounded-full text-[#09090B] transition-transform active:scale-90"
+            aria-label="Kembali ke Menu"
+          >
+            <ChevronLeft className="size-6 text-[#09090B]" />
+          </Link>
+          <h1 className="text-[17px] font-semibold text-[#09090B]">Tagihan Meja</h1>
+          <div className="size-9" />
+        </header>
+
+        <main className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+          <div className="flex size-16 items-center justify-center rounded-full bg-zinc-100 text-zinc-400">
+            <CreditCard className="size-8" />
+          </div>
+          <h2 className="mt-4 text-[18px] font-semibold text-[#09090B]">Belum Ada Pesanan Aktif</h2>
+          <p className="mt-1 max-w-[280px] text-[13px] text-zinc-500">
+            Meja {tableParam} belum memiliki pesanan yang dikirim ke dapur.
+          </p>
+          <Link
+            href={`/qr/${tableParam}/menu` as Route}
+            className="mt-6 flex h-[44px] items-center justify-center rounded-xl bg-[#F59E0B] px-6 text-[14px] font-semibold text-white shadow-xs transition-all hover:bg-[#D97706] active:scale-95"
+          >
+            Mulai Pesan Menu
+          </Link>
+        </main>
+      </div>
+    );
+  }
 
   // Dynamic dishes fallback to the showcase order matching screenshot & Figcraft Frame 6
   const orderedItems = (() => {
@@ -247,5 +284,13 @@ export default function BillPage() {
         onSelectChannel={setSelectedChannelId}
       />
     </div>
+  );
+}
+
+export default function BillPage() {
+  return (
+    <Suspense fallback={<div className="min-h-dvh bg-[#FAFAFA]" />}>
+      <BillContent />
+    </Suspense>
   );
 }
