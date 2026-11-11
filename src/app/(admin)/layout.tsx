@@ -7,5 +7,5 @@ import type { ReactNode } from "react";
  *         /admin/pembayaran · /admin/laporan · /admin/settings/*
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  return <div className="flex min-h-dvh flex-col bg-background">{children}</div>;
+  return <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#EEF0F4]">{children}</div>;
 }

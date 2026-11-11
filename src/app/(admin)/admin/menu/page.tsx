@@ -1,13 +1,10 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+import { Suspense } from "react";
+import { AdminMenuView } from "@/features/admin/menu/components/admin-menu-view";
 
-export default function Page() {
+export default function AdminMenuPage() {
   return (
-    <PagePlaceholder
-      title="Menu dan kategori"
-      route="/admin/menu"
-      description="Scaffold page. Build the real UI from the design tasks (03.x)."
-      device="Desktop"
-      tags={[]}
-    />
+    <Suspense fallback={<div className="h-dvh w-full bg-[#EEF0F4]" />}>
+      <AdminMenuView />
+    </Suspense>
   );
 }

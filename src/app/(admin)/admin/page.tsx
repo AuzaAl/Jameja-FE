@@ -1,13 +1,11 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+import { AdminDashboardView } from "@/features/admin/components/admin-dashboard-view";
+import type { Metadata } from "next";
 
-export default function Page() {
-  return (
-    <PagePlaceholder
-      title="Dashboard KPI dan grafik"
-      route="/admin"
-      description="Scaffold page. Build the real UI from the design tasks (03.x)."
-      device="Desktop"
-      tags={[]}
-    />
-  );
+export const metadata: Metadata = {
+  title: "Admin Dashboard · JaMeja",
+  description: "JaMeja Restobar Master Admin Dashboard",
+};
+
+export default function AdminPage() {
+  return <AdminDashboardView />;
 }
