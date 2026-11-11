@@ -6,7 +6,7 @@ import {
   Store,
   Grid3X3,
   Receipt,
-  UtensilsCrossed,
+  ChefHat,
   Box,
   BarChart3,
   Settings,
@@ -60,13 +60,13 @@ export function PosSidebarNavigation({
       id: "orders",
       label: "Orders",
       icon: Receipt,
-      href: "/pos/minta-bill" as Route,
+      href: "/pos/transaksi" as Route,
       isActive: activeItem === "orders",
     },
     {
       id: "kitchen",
       label: "Kitchen Display",
-      icon: UtensilsCrossed,
+      icon: ChefHat,
       href: "/kitchen" as Route,
       isActive: activeItem === "kitchen",
     },
@@ -74,14 +74,14 @@ export function PosSidebarNavigation({
       id: "inventory",
       label: "Inventory",
       icon: Box,
-      href: "/admin/inventory" as Route,
+      href: "/admin/menu" as Route,
       isActive: activeItem === "inventory",
     },
     {
       id: "reports",
       label: "Reports",
       icon: BarChart3,
-      href: "/admin/reports" as Route,
+      href: "/admin/laporan" as Route,
       isActive: activeItem === "reports",
     },
     {
@@ -115,7 +115,7 @@ export function PosSidebarNavigation({
               </div>
             </div>
             <div className="flex flex-col leading-tight">
-              <span className="text-[14px] font-bold tracking-tight text-[#09090B] dark:text-zinc-100">
+              <span className="text-[14px] font-semibold tracking-tight text-[#09090B] dark:text-zinc-100">
                 JaMeja
               </span>
               <span className="text-[10.5px] font-medium text-[#71717A]">Denah Meja</span>
@@ -136,7 +136,7 @@ export function PosSidebarNavigation({
 
         {/* WORKSPACE Section Label */}
         <div className="px-4 pt-4 pb-1">
-          <span className="text-[11px] font-bold tracking-[0.7px] text-[#71717A] uppercase">
+          <span className="text-[11px] font-semibold tracking-[0.7px] text-[#71717A] uppercase">
             WORKSPACE
           </span>
         </div>
@@ -169,11 +169,13 @@ export function PosSidebarNavigation({
       <div className="w-[240px] border-t border-[#F1F5F9] p-3 dark:border-zinc-800">
         <div className="flex items-center justify-between rounded-xl px-2 py-1.5 transition-colors hover:bg-black/5 dark:hover:bg-zinc-800">
           <div className="flex items-center gap-2.5">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#0A0B0C] text-[11px] font-bold text-white">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#0A0B0C] text-[11px] font-semibold text-white">
               AR
             </div>
             <div className="flex flex-col leading-tight">
-              <span className="text-xs font-bold text-[#0F172A] dark:text-zinc-100">Ana R.</span>
+              <span className="text-xs font-semibold text-[#0F172A] dark:text-zinc-100">
+                Ana R.
+              </span>
               <span className="text-[10.5px] text-[#71717A]">Shift - Counter</span>
             </div>
           </div>
