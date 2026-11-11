@@ -136,7 +136,7 @@ export default function QrisPaymentPage() {
             type="button"
             disabled={isVerifying}
             onClick={handleCheckStatus}
-            className="flex h-[44px] min-w-[120px] items-center justify-center rounded-[12px] bg-[#F59E0B] px-4 text-[14px] font-semibold text-white shadow-xs transition-all hover:bg-[#D97706] active:scale-95 disabled:opacity-70"
+            className="flex h-[44px] min-w-[120px] items-center justify-center rounded-[12px] border border-amber-500/40 border-t-white/30 bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] px-4 text-[14px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(245,158,11,0.25)] transition-all hover:brightness-105 active:scale-95 disabled:opacity-70"
           >
             {isVerifying ? "Mengecek..." : "Cek Status"}
           </button>

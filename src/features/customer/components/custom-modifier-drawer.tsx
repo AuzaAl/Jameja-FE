@@ -169,7 +169,7 @@ export function CustomModifierDrawer({
                 onClick={() => toggleTopping(top.id)}
                 className={`flex h-[37px] w-full items-center justify-between rounded-full px-4 text-[13px] font-semibold transition-all active:scale-95 ${
                   isSelected
-                    ? "bg-[#F59E0B] text-white shadow-xs"
+                    ? "border border-amber-500/40 border-t-white/40 bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]"
                     : "border border-[#E4E4E7] bg-white text-[#09090B] hover:bg-zinc-50"
                 }`}
               >
@@ -193,7 +193,7 @@ export function CustomModifierDrawer({
                   onClick={() => toggleDrink(drink.id)}
                   className={`h-[36px] shrink-0 rounded-full px-4 text-[12.5px] font-semibold transition-all active:scale-95 ${
                     isSelected
-                      ? "bg-[#F59E0B] text-white shadow-xs"
+                      ? "border border-amber-500/40 border-t-white/40 bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]"
                       : "border border-[#E4E4E7] bg-white text-[#09090B] hover:bg-zinc-50"
                   }`}
                 >
@@ -218,7 +218,7 @@ export function CustomModifierDrawer({
           <button
             type="button"
             onClick={handleSaveCustomization}
-            className="flex h-[44px] items-center justify-center rounded-[12px] bg-[#F59E0B] px-6 text-[14px] font-semibold text-white shadow-xs transition-all hover:bg-[#D97706] active:scale-95"
+            className="flex h-[44px] items-center justify-center rounded-[12px] border border-amber-500/40 border-t-white/30 bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] px-6 text-[14px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(245,158,11,0.25)] transition-all hover:brightness-105 active:scale-95"
           >
             Simpan Kustomisasi
           </button>

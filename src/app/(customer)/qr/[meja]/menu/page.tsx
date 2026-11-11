@@ -191,7 +191,7 @@ function CustomerMenuContent() {
                   onClick={() => handleCategoryClick(cat.id)}
                   className={`flex h-[60px] flex-col items-center justify-center gap-1 rounded-[14px] transition-all active:scale-95 ${
                     isActive
-                      ? "bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] text-white shadow-xs"
+                      ? "border border-amber-500/40 border-t-white/40 bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_8px_rgba(245,158,11,0.25)]"
                       : "border border-[#E4E4E7] bg-white text-zinc-500 hover:bg-zinc-50"
                   }`}
                 >

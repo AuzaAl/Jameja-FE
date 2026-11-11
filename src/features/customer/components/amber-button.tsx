@@ -28,7 +28,7 @@ export function AmberButton({
 
   const variantStyles = {
     primary:
-      "bg-[#F59E0B] text-white hover:bg-[#D97706] active:bg-[#B45309] shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(245,158,11,0.25)]",
+      "bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] text-white border border-t-white/40 border-amber-500/30 hover:brightness-105 active:brightness-95 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_8px_rgba(245,158,11,0.25)]",
     secondary:
       "bg-[#09090B] text-white hover:bg-[#18181B] active:bg-black shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]",
     outline:

@@ -132,7 +132,7 @@ export function PaymentDrawer({
                 onClick={() => handleSelect(ch)}
                 className={`flex h-[62px] w-full items-center justify-between rounded-[16px] px-3.5 text-left transition-all active:scale-[0.99] ${
                   isSelected
-                    ? "border-2 border-[#F59E0B] bg-white shadow-xs"
+                    ? "border-2 border-[#F59E0B] bg-gradient-to-r from-amber-50/40 to-white shadow-2xs"
                     : "border border-[#E4E4E7] bg-white hover:bg-zinc-50"
                 }`}
               >
@@ -189,7 +189,7 @@ export function PaymentDrawer({
           <button
             type="button"
             onClick={handleProceed}
-            className="flex h-[48px] w-full items-center justify-center gap-2 rounded-[14px] bg-[#F59E0B] text-[14.5px] font-semibold text-white shadow-xs transition-all hover:bg-[#D97706] active:scale-98"
+            className="flex h-[46px] w-full items-center justify-center gap-2 rounded-[14px] border border-amber-500/40 border-t-white/30 bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] text-[14.5px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(245,158,11,0.25)] transition-all hover:brightness-105 active:scale-98"
           >
             <CreditCard className="size-4 text-white" />
             <span>Lanjutkan Pembayaran</span>

@@ -131,8 +131,8 @@ export default function CallWaiterPage() {
                   onClick={() => setSelectedReason(item.label)}
                   className={`flex flex-col items-center justify-center rounded-[18px] p-4 text-center transition-all active:scale-[0.98] ${
                     isSelected
-                      ? "border border-[#F59E0B] bg-[#F59E0B] text-white shadow-xs"
-                      : "border border-zinc-200/90 bg-white text-[#09090B] shadow-2xs hover:border-zinc-300"
+                      ? "border border-amber-500/40 border-t-white/40 bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_8px_rgba(245,158,11,0.25)]"
+                      : "border border-[#E4E4E7] bg-[#FAFAFA] text-[#09090B] shadow-2xs hover:border-zinc-300"
                   }`}
                 >
                   <Icon className={`size-6 ${isSelected ? "text-white" : "text-[#18181B]"}`} />
@@ -144,7 +144,7 @@ export default function CallWaiterPage() {
                     {item.label}
                   </span>
                   <span
-                    className={`mt-1 text-[11px] ${isSelected ? "text-white/90" : "text-zinc-500"}`}
+                    className={`mt-1 text-[11px] ${isSelected ? "text-[#FEF3C7]" : "text-[#71717A]"}`}
                   >
                     {item.sub}
                   </span>
@@ -190,7 +190,7 @@ export default function CallWaiterPage() {
           <button
             type="button"
             onClick={handleCall}
-            className="flex h-[48px] w-full items-center justify-center gap-2 rounded-[14px] bg-[#F59E0B] text-[14px] font-semibold text-white shadow-xs transition-all hover:bg-[#D97706] active:scale-[0.98]"
+            className="flex h-[48px] w-full items-center justify-center gap-2 rounded-[14px] border border-amber-500/40 border-t-white/30 bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] text-[14px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(245,158,11,0.25)] transition-all hover:brightness-105 active:scale-[0.98]"
           >
             <Bell className="size-[18px] text-white" />
             <span>Panggil Pelayan Sekarang</span>

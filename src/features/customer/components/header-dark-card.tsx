@@ -82,7 +82,7 @@ export function HeaderDarkCard({
       {/* Search Input Row + White Filter Button */}
       {showSearch && (
         <div className="mt-3 flex items-center gap-2">
-          {/* Search bar with sliders inside on right */}
+          {/* Search bar */}
           <div className="relative flex h-[38px] flex-1 items-center rounded-[14px] border border-zinc-800/90 bg-[#18181B] px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
             <Search className="size-4 shrink-0 text-zinc-400" />
             <input
@@ -92,14 +92,6 @@ export function HeaderDarkCard({
               onChange={(e) => onSearchChange?.(e.target.value)}
               className="h-full w-full bg-transparent px-2.5 text-[12.5px] text-white placeholder:text-zinc-500 focus:outline-none"
             />
-            <button
-              type="button"
-              onClick={onFilterClick}
-              className="shrink-0 text-zinc-400 transition-colors hover:text-white"
-              aria-label="Filter Hidangan"
-            >
-              <SlidersHorizontal className="size-4" />
-            </button>
           </div>
 
           {/* White square filter button next to search bar */}

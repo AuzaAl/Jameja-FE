@@ -117,7 +117,7 @@ export default function OrderStatusPage() {
             </div>
 
             {/* Step 2 (Active Step Banner): Sedang Dimasak di Dapur */}
-            <div className="my-2 flex items-center gap-3 rounded-[12px] bg-[#F59E0B] p-3 shadow-xs transition-all">
+            <div className="my-2 flex items-center gap-3 rounded-[12px] border border-amber-500/40 border-t-white/40 bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_8px_rgba(245,158,11,0.25)] transition-all">
               <ChefHat className="size-5 shrink-0 text-white" />
               <div className="flex min-w-0 flex-col">
                 <span className="text-[14px] font-semibold text-white">
@@ -213,7 +213,7 @@ export default function OrderStatusPage() {
           {/* Right Button: + Tambah Menu -> navigates to Menu */}
           <Link
             href={`/qr/${tableParam}/menu` as Route}
-            className="flex h-[44px] flex-1 items-center justify-center gap-1.5 rounded-[12px] bg-[#F59E0B] text-[13.5px] font-semibold text-white shadow-xs transition-all hover:bg-[#D97706] active:scale-95"
+            className="flex h-[44px] flex-1 items-center justify-center gap-1.5 rounded-[12px] border border-amber-500/40 border-t-white/30 bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] text-[13.5px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(245,158,11,0.25)] transition-all hover:brightness-105 active:scale-95"
           >
             <Plus className="size-4 text-white" />
             <span>Tambah Menu</span>
