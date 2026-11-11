@@ -1,12 +1,18 @@
+import type { ReactNode } from "react";
+import { KdsProvider } from "@/features/kds/kds-context";
+
 /**
  * (kds) — Kitchen / Bar Display System.
  *
- * Device: landscape wall display, read at a distance. Needs large type, high
- * contrast and audio alerts when a new order arrives.
+ * Device: landscape wall display, read at a distance. Fixed grid, horizontal scroll, FIFO.
  * Routes: /kitchen · /kitchen/preparing · /kitchen/ready
  */
-export default function KdsLayout({ children }: { children: React.ReactNode }) {
+export default function KdsLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="dark flex min-h-dvh flex-col bg-neutral-950 text-neutral-50">{children}</div>
+    <KdsProvider>
+      <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#FAFAFA] font-sans antialiased select-none dark:bg-zinc-950">
+        {children}
+      </div>
+    </KdsProvider>
   );
 }
