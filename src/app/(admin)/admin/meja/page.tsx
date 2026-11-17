@@ -1,13 +1,21 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+import { Suspense } from "react";
+import { AdminMejaView } from "@/features/admin/meja/components/admin-meja-view";
 
-export default function Page() {
+export const metadata = {
+  title: "Manajemen Meja & QR Self-Order | JaMeja POS",
+  description: "Kelola daftar meja, QR Code self-order, dan denah tata letak restoran JaMeja.",
+};
+
+export default function AdminMejaPage() {
   return (
-    <PagePlaceholder
-      title="Meja dan QR (generate, print)"
-      route="/admin/meja"
-      description="Scaffold page. Build the real UI from the design tasks (03.x)."
-      device="Desktop"
-      tags={[]}
-    />
+    <Suspense
+      fallback={
+        <div className="flex h-dvh w-full items-center justify-center bg-[#EEF0F4] text-sm text-zinc-500">
+          Memuat Manajemen Meja &amp; QR...
+        </div>
+      }
+    >
+      <AdminMejaView />
+    </Suspense>
   );
 }
