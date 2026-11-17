@@ -1,13 +1,5 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+import { Error404ResponsiveView } from "@/components/error/error-404-responsive-view";
 
-export default function Page() {
-  return (
-    <PagePlaceholder
-      title="Halaman tidak ditemukan"
-      route="/error/404"
-      description="Scaffold page. Build the real UI from the design tasks (03.x)."
-      device="Semua role"
-      tags={[]}
-    />
-  );
+export default function Error404Page() {
+  return <Error404ResponsiveView />;
 }

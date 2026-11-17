@@ -1,13 +1,5 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+import { Error410MobileQrView } from "@/components/error/error-410-mobile-qr-view";
 
-export default function Page() {
-  return (
-    <PagePlaceholder
-      title="Sesi QR sudah ditutup"
-      route="/error/qr-expired"
-      description="Scaffold page. Build the real UI from the design tasks (03.x)."
-      device="HP"
-      tags={["Celah"]}
-    />
-  );
+export default function QrExpiredPage() {
+  return <Error410MobileQrView />;
 }
