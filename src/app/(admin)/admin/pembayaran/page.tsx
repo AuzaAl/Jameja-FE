@@ -1,13 +1,18 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+import { Suspense } from "react";
+import { AdminPembayaranView } from "@/features/admin/pembayaran/components/admin-pembayaran-view";
 
-export default function Page() {
+export default function AdminPembayaranPage() {
   return (
-    <PagePlaceholder
-      title="Metode bayar dan QRIS"
-      route="/admin/pembayaran"
-      description="Scaffold page. Build the real UI from the design tasks (03.x)."
-      device="Desktop"
-      tags={[]}
-    />
+    <Suspense
+      fallback={
+        <div className="flex h-dvh w-full items-center justify-center bg-[#EEF0F4]">
+          <div className="text-[13px] font-medium text-[#71717A]">
+            Memuat pengaturan pembayaran...
+          </div>
+        </div>
+      }
+    >
+      <AdminPembayaranView />
+    </Suspense>
   );
 }
