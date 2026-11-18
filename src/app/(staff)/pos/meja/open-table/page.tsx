@@ -1,13 +1,5 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+import { PosTablesWorkspace } from "@/features/pos/components/pos-tables-workspace";
 
-export default function Page() {
-  return (
-    <PagePlaceholder
-      title="Buka meja (buat session)"
-      route="/pos/meja/open-table"
-      description="Scaffold page. Build the real UI from the design tasks (03.x)."
-      device="Desktop, Tablet"
-      tags={[]}
-    />
-  );
+export default function PosOpenTablePage() {
+  return <PosTablesWorkspace initialOverlay="open-table" returnToPosOnClose />;
 }

@@ -1,13 +1,5 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+import { PosTablesWorkspace } from "@/features/pos/components/pos-tables-workspace";
 
-export default function Page() {
-  return (
-    <PagePlaceholder
-      title="Gabung meja (satu grup)"
-      route="/pos/meja/gabung-meja"
-      description="Scaffold page. Build the real UI from the design tasks (03.x)."
-      device="Desktop"
-      tags={["Celah"]}
-    />
-  );
+export default function PosGabungMejaPage() {
+  return <PosTablesWorkspace initialOverlay="gabung" returnToPosOnClose />;
 }
