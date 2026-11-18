@@ -1,190 +1,274 @@
 "use client";
 
+import { useState, useRef, useEffect } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import {
-  LayoutDashboard,
   Store,
-  Grid3X3,
-  Receipt,
+  Armchair,
+  ReceiptText,
   ChefHat,
-  Box,
-  BarChart3,
-  Settings,
+  Clock,
   LogOut,
-  PanelLeftClose,
+  Search,
+  PanelLeft,
 } from "lucide-react";
 import type { Route } from "next";
 import { cn } from "@/lib/utils";
 
+export type PosSidebarActiveItem =
+  | "pos"
+  | "tables"
+  | "orders"
+  | "kitchen"
+  | "shift"
+  | "dashboard"
+  | "inventory"
+  | "reports"
+  | "settings";
+
 interface PosSidebarNavigationProps {
   isOpen: boolean;
   onClose?: () => void;
-  activeItem?:
-    "dashboard" | "pos" | "tables" | "orders" | "kitchen" | "inventory" | "reports" | "settings";
+  activeItem?: PosSidebarActiveItem;
+  subtitle?: string;
 }
+
+const NAV_ITEMS: Array<{
+  id: "pos" | "tables" | "orders" | "kitchen" | "shift";
+  label: string;
+  subtitle: string;
+  icon: React.ComponentType<{ className?: string }>;
+  href: Route;
+}> = [
+  {
+    id: "pos",
+    label: "POS / Order Builder",
+    subtitle: "Order Builder",
+    icon: Store,
+    href: "/pos/order/baru" as Route,
+  },
+  {
+    id: "tables",
+    label: "Denah Meja",
+    subtitle: "Denah Meja",
+    icon: Armchair,
+    href: "/pos" as Route,
+  },
+  {
+    id: "orders",
+    label: "Daftar Order",
+    subtitle: "Daftar Order",
+    icon: ReceiptText,
+    href: "/pos/transaksi" as Route,
+  },
+  {
+    id: "kitchen",
+    label: "Kitchen Display",
+    subtitle: "Kitchen Display",
+    icon: ChefHat,
+    href: "/kitchen" as Route,
+  },
+  {
+    id: "shift",
+    label: "Tutup Shift",
+    subtitle: "Tutup Shift",
+    icon: Clock,
+    href: "/pos/shift" as Route,
+  },
+];
 
 export function PosSidebarNavigation({
   isOpen,
   onClose,
-  activeItem = "tables",
+  activeItem,
+  subtitle,
 }: PosSidebarNavigationProps) {
-  const NAV_ITEMS: Array<{
-    id: string;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-    href: Route;
-    isActive?: boolean;
-  }> = [
-    {
-      id: "dashboard",
-      label: "Dashboard",
-      icon: LayoutDashboard,
-      href: "/admin" as Route,
-      isActive: activeItem === "dashboard",
-    },
-    {
-      id: "pos",
-      label: "POS",
-      icon: Store,
-      href: "/pos/order/baru" as Route,
-      isActive: activeItem === "pos",
-    },
-    {
-      id: "tables",
-      label: "Tables",
-      icon: Grid3X3,
-      href: "/pos" as Route,
-      isActive: activeItem === "tables",
-    },
-    {
-      id: "orders",
-      label: "Orders",
-      icon: Receipt,
-      href: "/pos/transaksi" as Route,
-      isActive: activeItem === "orders",
-    },
-    {
-      id: "kitchen",
-      label: "Kitchen Display",
-      icon: ChefHat,
-      href: "/kitchen" as Route,
-      isActive: activeItem === "kitchen",
-    },
-    {
-      id: "inventory",
-      label: "Inventory",
-      icon: Box,
-      href: "/admin/menu" as Route,
-      isActive: activeItem === "inventory",
-    },
-    {
-      id: "reports",
-      label: "Reports",
-      icon: BarChart3,
-      href: "/admin/laporan" as Route,
-      isActive: activeItem === "reports",
-    },
-    {
-      id: "settings",
-      label: "Settings",
-      icon: Settings,
-      href: "/admin/settings/roles" as Route,
-      isActive: activeItem === "settings",
-    },
-  ];
+  const pathname = usePathname();
+  const router = useRouter();
+  const [navSearch, setNavSearch] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  // Resolve active item from explicit prop or current pathname
+  const resolvedActive: "pos" | "tables" | "orders" | "kitchen" | "shift" = (() => {
+    if (
+      activeItem === "pos" ||
+      activeItem === "tables" ||
+      activeItem === "orders" ||
+      activeItem === "kitchen" ||
+      activeItem === "shift"
+    ) {
+      return activeItem;
+    }
+    if (pathname?.startsWith("/pos/order")) return "pos";
+    if (pathname?.startsWith("/pos/transaksi")) return "orders";
+    if (pathname?.startsWith("/pos/shift")) return "shift";
+    if (pathname?.startsWith("/kitchen")) return "kitchen";
+    return "tables";
+  })();
+
+  const brandSubtitle =
+    subtitle ?? NAV_ITEMS.find((item) => item.id === resolvedActive)?.subtitle ?? "Denah Meja";
+
+  const filteredItems = navSearch.trim()
+    ? NAV_ITEMS.filter((item) => item.label.toLowerCase().includes(navSearch.trim().toLowerCase()))
+    : NAV_ITEMS;
+
+  // ⌘K / Ctrl+K focuses the sidebar search input when sidebar is open
+  useEffect(() => {
+    if (!isOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen]);
 
   return (
     <aside
       className={cn(
-        "flex h-full flex-col justify-between border-r border-[#E5E7EB] bg-[#FAFAFA] transition-all duration-200 select-none dark:border-zinc-800 dark:bg-zinc-950",
+        "flex h-full flex-col justify-between border-r border-[#E4E4E7] bg-[#FAFAFA] transition-all duration-200 select-none dark:border-zinc-800 dark:bg-zinc-950",
         isOpen ? "w-[240px] shrink-0" : "w-0 overflow-hidden border-r-0",
       )}
     >
-      {/* Top Section: Brand & Nav Items */}
-      <div className="w-[240px]">
-        {/* Brand Logo & Name & Close Button */}
-        <div className="flex items-center justify-between px-4 pt-5 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex size-[30px] shrink-0 items-center justify-center rounded-[8px] bg-[#0A0B0C] text-white shadow-xs">
-              {/* Custom mini table logo */}
-              <div className="grid grid-cols-2 gap-0.5">
-                <span className="size-1.5 rounded-xs bg-white" />
-                <span className="size-1.5 rounded-xs bg-white/70" />
-                <span className="size-1.5 rounded-xs bg-white/70" />
-                <span className="size-1.5 rounded-xs bg-white" />
-              </div>
+      {/* Top Section: Brand, Search & WORKSPACE Nav */}
+      <div className="flex w-[240px] flex-col gap-4 pt-[19px] pb-8">
+        {/* Header Row (240x31, px-14px) */}
+        <div className="flex h-[31px] items-center justify-between px-[14px]">
+          <Link href={"/pos" as Route} className="flex items-center gap-[10px]">
+            <div className="relative flex size-[30px] shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-[#131415] shadow-2xs">
+              <Image
+                src="/images/auth/JamejaLogo.png"
+                alt="JaMeja"
+                width={30}
+                height={30}
+                className="size-[30px] object-contain"
+              />
             </div>
-            <div className="flex flex-col leading-tight">
+            <div className="flex flex-col leading-none">
               <span className="text-[14px] font-semibold tracking-tight text-[#09090B] dark:text-zinc-100">
                 JaMeja
               </span>
-              <span className="text-[10.5px] font-medium text-[#71717A]">Denah Meja</span>
+              <span className="mt-[2px] text-[10.5px] font-normal text-[#71717A]">
+                {brandSubtitle}
+              </span>
             </div>
-          </div>
+          </Link>
 
           {onClose && (
             <button
               type="button"
               onClick={onClose}
               title="Tutup Sidebar"
-              className="flex size-7 items-center justify-center rounded-lg text-[#71717A] transition hover:bg-black/5 hover:text-[#09090B] dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+              style={{
+                background:
+                  "linear-gradient(#F4F4F5, #F4F4F5) padding-box, linear-gradient(to bottom, #E4E4E7 0%, rgba(228,228,231,0.10) 100%) border-box",
+              }}
+              className="flex size-[26px] shrink-0 cursor-pointer items-center justify-center rounded-[7px] border border-transparent text-[#71717A] transition hover:text-[#09090B] active:scale-95"
             >
-              <PanelLeftClose className="size-4" />
+              <PanelLeft className="size-[14px]" />
             </button>
           )}
         </div>
 
-        {/* WORKSPACE Section Label */}
-        <div className="px-4 pt-4 pb-1">
-          <span className="text-[11px] font-semibold tracking-[0.7px] text-[#71717A] uppercase">
-            WORKSPACE
-          </span>
+        {/* Search Input (212x36, px-14px wrapper) */}
+        <div className="px-[14px]">
+          <div className="flex h-[36px] w-full items-center justify-between rounded-[10px] border border-[#ECEDF0] bg-[#F4F4F5] px-[10px] transition focus-within:border-[#CBD5E1] focus-within:bg-white dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex min-w-0 flex-1 items-center gap-[8px]">
+              <Search className="size-[14px] shrink-0 text-[#8C929E]" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={navSearch}
+                onChange={(e) => setNavSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && filteredItems.length > 0) {
+                    router.push(filteredItems[0].href);
+                    setNavSearch("");
+                  } else if (e.key === "Escape") {
+                    setNavSearch("");
+                    searchInputRef.current?.blur();
+                  }
+                }}
+                placeholder="Search"
+                className="w-full bg-transparent text-[12.5px] text-[#09090B] placeholder:text-[#8C929E] focus:outline-none dark:text-zinc-100"
+              />
+            </div>
+            <kbd className="inline-flex h-[19px] shrink-0 items-center rounded-[5px] bg-white px-[6px] font-sans text-[10.5px] font-medium text-[#71717A] shadow-[0_1px_1px_rgba(0,0,0,0.04)] dark:bg-zinc-800 dark:text-zinc-300">
+              ⌘ K
+            </kbd>
+          </div>
         </div>
 
-        {/* Nav Items List */}
-        <nav className="space-y-0.5 px-2.5 py-1">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.label}
-                href={item.href}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium transition-all ${
-                  item.isActive
-                    ? "border border-[#E5E7EB]/80 bg-white font-semibold text-[#0F172A] shadow-xs dark:border-zinc-700 dark:bg-card dark:text-zinc-100"
-                    : "text-[#64748B] hover:bg-black/5 hover:text-[#0F172A] dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
-                }`}
-              >
-                <Icon
-                  className={`size-4 ${item.isActive ? "text-[#0F172A] dark:text-zinc-100" : "text-[#94A3B8]"}`}
-                />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
+        {/* Navigation Section */}
+        <div className="flex flex-col gap-[1px] px-[14px]">
+          <span className="px-[2px] text-[10.5px] font-semibold tracking-[0.06em] text-[#5F7261] uppercase">
+            WORKSPACE
+          </span>
+
+          <nav className="flex flex-col gap-[4px] py-[6px]">
+            {filteredItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = item.id === resolvedActive;
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  style={
+                    isActive
+                      ? {
+                          background: "linear-gradient(135deg, #525252 1%, #0A0A0A 58%)",
+                        }
+                      : undefined
+                  }
+                  className={cn(
+                    "flex h-[34px] items-center gap-[10px] rounded-[8px] px-[10px] text-[13px] font-medium transition-all",
+                    isActive
+                      ? "text-white shadow-[0_2px_6px_rgba(10,10,10,0.18)]"
+                      : "text-[#18181B] hover:bg-black/[0.04] dark:text-zinc-200 dark:hover:bg-zinc-800/80",
+                  )}
+                >
+                  <Icon
+                    className={cn(
+                      "size-[16px] shrink-0",
+                      isActive ? "text-white" : "text-[#71717A]",
+                    )}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
       </div>
 
-      {/* Bottom User Profile Section */}
-      <div className="w-[240px] border-t border-[#F1F5F9] p-3 dark:border-zinc-800">
-        <div className="flex items-center justify-between rounded-xl px-2 py-1.5 transition-colors hover:bg-black/5 dark:hover:bg-zinc-800">
-          <div className="flex items-center gap-2.5">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#0A0B0C] text-[11px] font-semibold text-white">
+      {/* Bottom User Profile Section (240x62) */}
+      <div className="w-[240px] px-[10px] pt-[10px] pb-[12px]">
+        <div className="flex h-[40px] items-center justify-between rounded-[10px] px-[4px] transition-colors hover:bg-black/[0.04] dark:hover:bg-zinc-800">
+          <div className="flex items-center gap-[9px]">
+            <div className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-[#18181B] text-[10.5px] font-semibold text-white">
               AR
             </div>
-            <div className="flex flex-col leading-tight">
-              <span className="text-xs font-semibold text-[#0F172A] dark:text-zinc-100">
+            <div className="flex flex-col leading-none">
+              <span className="text-[12.5px] font-semibold text-[#09090B] dark:text-zinc-100">
                 Ana R.
               </span>
-              <span className="text-[10.5px] text-[#71717A]">Shift - Counter</span>
+              <span className="mt-[2px] text-[10.5px] font-normal text-[#71717A]">
+                Shift · Counter
+              </span>
             </div>
           </div>
+
           <Link
             href={"/auth/logout" as Route}
             title="Keluar / Ganti Shift"
-            className="text-[#94A3B8] transition-colors hover:text-[#0F172A] dark:hover:text-zinc-100"
+            className="flex size-7 items-center justify-center rounded-md text-[#71717A] transition-colors hover:text-[#09090B] dark:hover:text-zinc-100"
           >
-            <LogOut className="size-4" />
+            <LogOut className="size-[14px]" />
           </Link>
         </div>
       </div>
