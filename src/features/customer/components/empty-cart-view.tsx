@@ -29,21 +29,23 @@ export function EmptyCartView({ tableParam = "T-04" }: EmptyCartViewProps) {
       </header>
 
       {/* 2. Empty Canvas Body (Cat Chef Mascot + Title Stack) */}
-      <main className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
-        {/* Cat Chef Mascot */}
-        <div className="relative size-[187px] transition-transform duration-300 select-none hover:scale-105">
-          <Image
-            src="/images/cat-chef-empty.png"
-            alt="Mascot Kucing Koki JaMeja - Keranjang Kosong"
-            fill
-            priority
-            sizes="187px"
-            className="object-contain drop-shadow-sm"
-          />
+      <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 pt-10 pb-[70px] text-center">
+        {/* Cat Chef Halo (160x160) with 187x187 Mascot centered (-13.5px offset) */}
+        <div className="relative flex size-[160px] shrink-0 items-center justify-center select-none">
+          <div className="relative size-[187px] shrink-0 transition-transform duration-300 hover:scale-105">
+            <Image
+              src="/images/cat-chef-empty.png"
+              alt="Mascot Kucing Koki JaMeja - Keranjang Kosong"
+              fill
+              priority
+              sizes="187px"
+              className="object-contain"
+            />
+          </div>
         </div>
 
         {/* Title Stack */}
-        <div className="mt-6 max-w-[320px]">
+        <div className="max-w-[342px]">
           <h2 className="text-[22px] font-semibold tracking-tight text-[#09090B]">
             Perut Masih Kosong?
           </h2>

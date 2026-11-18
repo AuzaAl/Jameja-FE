@@ -143,22 +143,34 @@ function CustomerMenuContent() {
       <main className="flex-1 space-y-4 px-4 pt-3.5">
         {/* Kitchen Status Banner (Pesanan Utama Sedang Dimasak di Dapur) */}
         {hasActiveKitchenOrder && (
-          <div className="flex items-center gap-3.5 rounded-[16px] border border-[#F59E0B] bg-white p-3.5 shadow-2xs">
-            <div className="relative size-[62px] shrink-0">
+          <div
+            className="relative flex h-[74px] items-center gap-3 overflow-hidden rounded-[16px] bg-white px-[14px] py-[12px] shadow-2xs"
+            style={{
+              border: "1px solid transparent",
+              backgroundImage:
+                "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #F59E0B 0%, rgba(245, 158, 11, 0.15) 100%)",
+              backgroundOrigin: "border-box",
+              backgroundClip: "padding-box, border-box",
+            }}
+          >
+            {/* Clipped Cat Chef Avatar (90.38x86.37 @ -11.38, 1.32 inside 74px card) */}
+            <div className="pointer-events-none absolute top-[1.5px] -left-[11.5px] h-[86.5px] w-[90.5px] select-none">
               <Image
                 src="/images/cat-chef-cooking.png"
                 alt="Pesanan Utama Sedang Dimasak"
                 fill
-                sizes="62px"
+                sizes="91px"
                 className="object-contain"
                 priority
               />
             </div>
-            <div className="space-y-0.5">
-              <h3 className="text-[13.5px] font-semibold text-[#78350F]">
+            {/* Spacer matching 48x48 flow slot */}
+            <div className="size-[48px] shrink-0" aria-hidden="true" />
+            <div className="min-w-0 space-y-0.5">
+              <h3 className="text-[12.5px] leading-tight font-semibold text-[#78350F]">
                 Pesanan Utama Sedang Dimasak di Dapur
               </h3>
-              <p className="text-[11.5px] text-[#92400E]">
+              <p className="text-[11px] leading-tight text-[#92400E]">
                 Estimasi selesai ~{activeBatch?.estimatedMinutes || 12} mnt.
               </p>
             </div>

@@ -32,21 +32,23 @@ function ExpiredContent({ defaultTable = "T-4" }: { defaultTable?: string }) {
       </header>
 
       {/* Expired Canvas Body */}
-      <main className="flex flex-1 flex-col items-center justify-center px-6 pt-4 pb-16">
-        {/* Cat Chef Mascot */}
-        <div className="relative flex size-[187px] items-center justify-center">
-          <Image
-            src="/images/cat-chef-waving.png"
-            alt="Terima Kasih Sudah Bersantap"
-            width={187}
-            height={187}
-            priority
-            className="size-full object-contain select-none"
-          />
+      <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 pt-10 pb-[70px]">
+        {/* Cat Chef Halo (160x160) with 187x187 Mascot centered (-13.5px offset) */}
+        <div className="relative flex size-[160px] shrink-0 items-center justify-center select-none">
+          <div className="relative size-[187px] shrink-0">
+            <Image
+              src="/images/cat-chef-waving.png"
+              alt="Terima Kasih Sudah Bersantap"
+              fill
+              sizes="187px"
+              priority
+              className="object-contain select-none"
+            />
+          </div>
         </div>
 
         {/* Title Stack */}
-        <div className="mt-6 max-w-[342px] space-y-2 text-center">
+        <div className="max-w-[342px] space-y-2 text-center">
           <h2 className="text-[20px] font-semibold tracking-tight text-[#09090B]">
             Terima Kasih Sudah Bersantap
           </h2>

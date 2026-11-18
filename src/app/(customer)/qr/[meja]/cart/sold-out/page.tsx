@@ -66,9 +66,18 @@ export default function TableSoldOutGuardCheckoutPage() {
       {/* 2. Backdrop Overlay (Dimmed background) */}
       <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]">
         {/* 3. Sold-Out Dialog Container (342px, radius 28px) */}
-        <div className="w-full max-w-[342px] animate-in rounded-[28px] border border-zinc-200/80 bg-white px-[22px] py-[28px] text-center shadow-2xl duration-200 zoom-in-95">
-          {/* Cat Chef Mascot Looking into Empty Pot */}
-          <div className="relative mx-auto size-[110px] shrink-0">
+        <div
+          className="flex w-full max-w-[342px] animate-in flex-col items-center gap-4 rounded-[28px] bg-white px-[22px] py-[28px] text-center shadow-2xl duration-200 zoom-in-95"
+          style={{
+            border: "1px solid transparent",
+            backgroundImage:
+              "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
+            backgroundOrigin: "border-box",
+            backgroundClip: "padding-box, border-box",
+          }}
+        >
+          {/* Cat Chef Mascot Looking into Empty Pot (110x110) */}
+          <div className="relative size-[110px] shrink-0 select-none">
             <Image
               src="/images/cat-chef-empty-pot.png"
               alt="Stok Habis di Dapur"
@@ -80,23 +89,23 @@ export default function TableSoldOutGuardCheckoutPage() {
           </div>
 
           {/* Badge Pill */}
-          <div className="mt-4 inline-flex items-center justify-center rounded-[6px] bg-[#F4F4F5] px-2.5 py-1 text-[11.5px] font-semibold text-[#3F3F46]">
+          <div className="inline-flex items-center justify-center rounded-[6px] bg-[#F4F4F5] px-2.5 py-1 text-[11.5px] font-semibold text-[#3F3F46]">
             Stok Habis di Dapur
           </div>
 
           {/* Title Stack */}
-          <div className="mt-4 space-y-1.5">
+          <div className="space-y-1.5">
             <h2 className="text-[17px] font-semibold tracking-tight text-[#09090B]">
               Wah, Hidangan Baru Saja Habis!
             </h2>
-            <p className="mx-auto max-w-[280px] text-[12.5px] leading-relaxed text-[#52525B]">
+            <p className="mx-auto max-w-[296px] text-[12.5px] leading-relaxed text-[#52525B]">
               Butter Chicken Masala baru saja ludes di dapur sebelum pesananmu terkirim. Tenang,
               masih banyak menu lezat lainnya!
             </p>
           </div>
 
           {/* Action: Tutup & Kembali ke Keranjang */}
-          <div className="mt-5">
+          <div className="pt-1">
             <Link
               href={`/qr/${tableParam}/cart` as Route}
               onClick={(e) => {
