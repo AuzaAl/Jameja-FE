@@ -45,39 +45,44 @@ export default function WaiterFeedbackPage() {
       </header>
 
       {/* Center Feedback Content */}
-      <main className="-mt-10 flex flex-1 flex-col items-center justify-center px-6 text-center">
-        {/* Mascot Cat Chef Illustration */}
-        <div className="relative size-[175px] shrink-0">
-          <Image
-            src="/images/cat-chef-cash.png"
-            alt="Pelayan Sedang Menuju Meja"
-            fill
-            sizes="175px"
-            priority
-            className="object-contain"
-          />
+      <main className="flex flex-1 flex-col items-center justify-center gap-[22px] px-6 pt-10 pb-[60px] text-center">
+        {/* Cat Chef Mascot Halo (150x150) with 187x187 Mascot centered (-18.5px offset) */}
+        <div className="relative flex size-[150px] shrink-0 items-center justify-center select-none">
+          <div className="relative size-[187px] shrink-0">
+            <Image
+              src="/images/cat-chef-feedback.png"
+              alt="Pelayan Sedang Menuju Meja"
+              fill
+              sizes="187px"
+              priority
+              className="object-contain"
+            />
+          </div>
         </div>
 
         {/* Status Pill Badge */}
-        <div className="mt-5 inline-flex items-center rounded-lg border border-zinc-200/90 bg-zinc-100/80 px-3.5 py-1 text-[12px] font-semibold text-zinc-700">
+        <div className="inline-flex items-center rounded-md border border-[#E4E4E7] bg-zinc-100/80 px-2.5 py-1 text-[11.5px] font-semibold text-[#3F3F46]">
           Panggilan Diterima · Estimasi ~2 mnt
         </div>
 
         {/* Title Stack */}
-        <h2 className="mt-3.5 text-[20px] font-semibold tracking-tight text-[#09090B]">
-          Pelayan Sedang Menuju Meja
-        </h2>
-        <p className="mt-1.5 max-w-[280px] text-[13px] leading-relaxed text-zinc-500">
-          Staf JaMeja telah menerima panggilan Anda dan akan segera datang ke Meja {formattedTable}.
-        </p>
+        <div className="space-y-2">
+          <h2 className="text-[20px] font-semibold tracking-tight text-[#09090B]">
+            Pelayan Sedang Menuju Meja
+          </h2>
+          <p className="mx-auto max-w-[342px] text-[13.5px] leading-relaxed text-[#71717A]">
+            Staf JaMeja telah menerima panggilan Anda dan akan segera datang ke Meja{" "}
+            {formattedTable}.
+          </p>
+        </div>
 
         {/* Cancel Action Button */}
         <button
           type="button"
           onClick={handleCancel}
-          className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-200/90 bg-white px-5 py-2.5 text-[13px] font-semibold text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-[0.98]"
+          className="inline-flex h-9 items-center justify-center gap-2.5 rounded-xl border border-zinc-200/90 bg-white px-4.5 text-[13px] font-semibold text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-[0.98]"
         >
-          <X className="size-4 text-zinc-700" />
+          <X className="size-3.5 text-zinc-700" />
           <span>Batalkan Panggilan</span>
         </button>
       </main>

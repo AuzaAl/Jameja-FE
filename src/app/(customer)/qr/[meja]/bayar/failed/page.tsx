@@ -28,26 +28,28 @@ export default function PaymentFailedPage() {
       </header>
 
       {/* 2. Main Content Canvas */}
-      <main className="flex flex-1 flex-col items-center justify-center px-6 pt-4 pb-12 text-center">
-        {/* Cat Chef Mascot Halo */}
-        <div className="relative flex size-[150px] items-center justify-center">
-          <Image
-            src="/images/cat-chef-failed.png"
-            alt="Maskot Koki JaMeja Pembayaran Gagal"
-            width={187}
-            height={187}
-            priority
-            className="object-contain"
-          />
+      <main className="flex flex-1 flex-col items-center justify-center gap-[22px] px-6 pt-10 pb-[60px] text-center">
+        {/* Cat Chef Mascot Halo (150x150) with 187x187 Mascot centered (-18.5px offset) */}
+        <div className="relative flex size-[150px] shrink-0 items-center justify-center select-none">
+          <div className="relative size-[187px] shrink-0">
+            <Image
+              src="/images/cat-chef-failed.png"
+              alt="Maskot Koki JaMeja Pembayaran Gagal"
+              fill
+              sizes="187px"
+              priority
+              className="object-contain"
+            />
+          </div>
         </div>
 
         {/* Status Pill */}
-        <div className="mt-6 inline-flex items-center rounded-md border border-[#E4E4E7] bg-zinc-100/80 px-2.5 py-1 text-[11.5px] font-semibold text-[#3F3F46]">
+        <div className="inline-flex items-center rounded-md border border-[#E4E4E7] bg-zinc-100/80 px-2.5 py-1 text-[11.5px] font-semibold text-[#3F3F46]">
           Koneksi Terputus · Timeout
         </div>
 
         {/* Title Stack */}
-        <div className="mt-5 space-y-2">
+        <div className="space-y-2">
           <h2 className="text-[20px] font-semibold tracking-tight text-[#09090B]">
             Pembayaran Belum Berhasil
           </h2>
@@ -57,7 +59,7 @@ export default function PaymentFailedPage() {
         </div>
 
         {/* Ghost Button: Coba Bayar Lagi */}
-        <div className="mt-7">
+        <div>
           <Link
             href={`/qr/${tableParam}/bayar` as Route}
             className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-4.5 text-[13px] font-semibold text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-98"

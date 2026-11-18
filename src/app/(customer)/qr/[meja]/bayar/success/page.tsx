@@ -62,21 +62,23 @@ export default function PaymentSuccessPage() {
       </header>
 
       {/* 2. Main Content Canvas */}
-      <main className="flex flex-1 flex-col items-center justify-center px-4 pt-4 pb-6">
-        {/* Cat Chef Mascot Halo */}
-        <div className="relative flex size-[156px] items-center justify-center">
-          <Image
-            src="/images/cat-chef-success.png"
-            alt="Maskot Koki JaMeja Transaksi Berhasil"
-            width={181}
-            height={181}
-            priority
-            className="object-contain"
-          />
+      <main className="flex flex-1 flex-col items-center justify-center gap-3 px-6 pt-4 pb-6">
+        {/* Cat Chef Mascot Halo (156x156) with 181x181 Mascot centered (-12.5px offset) */}
+        <div className="relative flex size-[156px] shrink-0 items-center justify-center select-none">
+          <div className="relative size-[181px] shrink-0">
+            <Image
+              src="/images/cat-chef-success.png"
+              alt="Maskot Koki JaMeja Transaksi Berhasil"
+              fill
+              sizes="181px"
+              priority
+              className="object-contain"
+            />
+          </div>
         </div>
 
         {/* E-Struk Ticket Receipt Card */}
-        <div className="relative mt-2 w-full max-w-[342px] overflow-hidden rounded-[16px] border border-[#E4E4E7] bg-white shadow-2xs">
+        <div className="relative w-full max-w-[342px] overflow-hidden rounded-[16px] border border-[#E4E4E7] bg-white shadow-2xs">
           {/* Receipt Header */}
           <div className="px-4.5 pt-4 pb-3 text-center">
             <span className="block text-[11px] font-semibold tracking-wider text-[#059669] uppercase">

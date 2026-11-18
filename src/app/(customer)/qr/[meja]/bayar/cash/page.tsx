@@ -48,21 +48,23 @@ export default function CashPaymentPage() {
       </header>
 
       {/* 2. Main Content Canvas */}
-      <main className="flex flex-1 flex-col items-center justify-center px-4 pt-4 pb-6">
-        {/* Cat Chef Mascot Halo */}
-        <div className="relative flex size-[150px] items-center justify-center">
-          <Image
-            src="/images/cat-chef-cash.png"
-            alt="Maskot Koki JaMeja Bayar Tunai"
-            width={187}
-            height={187}
-            priority
-            className="object-contain"
-          />
+      <main className="flex flex-1 flex-col items-center justify-center gap-3 px-6 pt-4 pb-6">
+        {/* Cat Chef Mascot Halo (154x154) with 185x185 Mascot centered (-15.5px offset) */}
+        <div className="relative flex size-[154px] shrink-0 items-center justify-center select-none">
+          <div className="relative size-[185px] shrink-0">
+            <Image
+              src="/images/cat-chef-cash.png"
+              alt="Maskot Koki JaMeja Bayar Tunai"
+              fill
+              sizes="185px"
+              priority
+              className="object-contain"
+            />
+          </div>
         </div>
 
         {/* Cash Receipt Ticket Card */}
-        <div className="relative mt-2 w-full max-w-[342px] overflow-hidden rounded-[16px] border border-[#E4E4E7] bg-white shadow-2xs">
+        <div className="relative w-full max-w-[342px] overflow-hidden rounded-[16px] border border-[#E4E4E7] bg-white shadow-2xs">
           {/* Receipt Header */}
           <div className="px-4.5 pt-4 pb-3 text-center">
             <span className="block text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">

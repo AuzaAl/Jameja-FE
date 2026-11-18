@@ -68,28 +68,30 @@ export default function StandaloneQrisWaitingPage() {
       </header>
 
       {/* 2. Main Content Canvas */}
-      <main className="flex flex-1 flex-col items-center justify-center px-6 pt-4 pb-12 text-center">
-        {/* Cat Chef Mascot Halo */}
-        <div className="relative flex size-[150px] items-center justify-center">
-          <Image
-            src="/images/cat-chef-waiting.png"
-            alt="Maskot Koki JaMeja Menunggu Verifikasi QRIS"
-            width={187}
-            height={187}
-            priority
-            className="object-contain"
-          />
+      <main className="flex flex-1 flex-col items-center justify-center gap-[22px] px-6 pt-10 pb-[60px] text-center">
+        {/* Cat Chef Mascot Halo (150x150) with 187x187 Mascot centered (-18.5px offset) */}
+        <div className="relative flex size-[150px] shrink-0 items-center justify-center select-none">
+          <div className="relative size-[187px] shrink-0">
+            <Image
+              src="/images/cat-chef-waiting.png"
+              alt="Maskot Koki JaMeja Menunggu Verifikasi QRIS"
+              fill
+              sizes="187px"
+              priority
+              className="object-contain"
+            />
+          </div>
         </div>
 
         {/* Status Pill with Live Countdown */}
-        <div className="mt-6 inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-zinc-100/80 px-2.5 py-1 text-[11.5px] font-semibold text-[#3F3F46]">
+        <div className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-zinc-100/80 px-2.5 py-1 text-[11.5px] font-semibold text-[#3F3F46]">
           <span>Sinkronisasi Otomatis</span>
           <span>·</span>
           <span className="font-mono tabular-nums">{formattedTimer}</span>
         </div>
 
         {/* Title Stack */}
-        <div className="mt-5 space-y-2">
+        <div className="space-y-2">
           <h2 className="text-[20px] font-semibold tracking-tight text-[#09090B]">
             Menunggu Konfirmasi Bank
           </h2>
@@ -100,7 +102,7 @@ export default function StandaloneQrisWaitingPage() {
         </div>
 
         {/* Ghost Button: Cek Status Sekarang */}
-        <div className="mt-7">
+        <div>
           <button
             type="button"
             disabled={isChecking}
