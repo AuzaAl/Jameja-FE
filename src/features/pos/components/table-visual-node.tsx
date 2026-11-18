@@ -1,6 +1,6 @@
 "use client";
 
-import { Users, Check } from "lucide-react";
+import type { CSSProperties } from "react";
 import type { FloorTable, TableStatus } from "../types";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,158 @@ interface TableVisualNodeProps {
   onSelect: (table: FloorTable) => void;
 }
 
+interface NodeTheme {
+  bodyFill: string;
+  bodyStrokeTop: string;
+  bodyStrokeBottom: string;
+  chairFill: string;
+  chairStrokeTop: string;
+  chairStrokeBottom: string;
+  numberColor: string;
+  metaColor: string;
+  pillFill?: string;
+  pillText?: string;
+  shadow?: string;
+}
+
+function getNodeTheme(table: FloorTable, isSelected: boolean): NodeTheme {
+  if (isSelected) {
+    return {
+      bodyFill: "#EFF6FF",
+      bodyStrokeTop: "#2563EB",
+      bodyStrokeBottom: "rgba(37, 99, 235, 0.55)",
+      chairFill: "#BFDBFE",
+      chairStrokeTop: "rgba(37, 99, 235, 0.90)",
+      chairStrokeBottom: "rgba(37, 99, 235, 0.35)",
+      numberColor: "#1E3A8A",
+      metaColor: "#1D4ED8",
+      pillFill: "#DBEAFE",
+      pillText: "#1E40AF",
+      shadow: "0 3px 14px rgba(37, 99, 235, 0.28)",
+    };
+  }
+
+  const status: TableStatus = table.status;
+  switch (status) {
+    case "OCCUPIED": {
+      const hasWarmGlow = Boolean(table.hasBillRequest);
+      return {
+        bodyFill: "#FEF3C7",
+        bodyStrokeTop: "#F59E0B",
+        bodyStrokeBottom: hasWarmGlow ? "rgba(245, 158, 11, 0.40)" : "rgba(245, 158, 11, 0.15)",
+        chairFill: "#FDE68A",
+        chairStrokeTop: "rgba(245, 158, 11, 0.70)",
+        chairStrokeBottom: "rgba(245, 158, 11, 0.10)",
+        numberColor: "#78350F",
+        metaColor: "#92400E",
+        pillFill: "#FDE68A",
+        pillText: "#78350F",
+        shadow: hasWarmGlow
+          ? "0 4px 14px rgba(245, 158, 11, 0.33), 0 0 12px 1px rgba(245, 158, 11, 0.22)"
+          : undefined,
+      };
+    }
+    case "DIRTY":
+      return {
+        bodyFill: "#EFEBE9",
+        bodyStrokeTop: "#A1887F",
+        bodyStrokeBottom: "rgba(161, 136, 127, 0.15)",
+        chairFill: "#D7CCC8",
+        chairStrokeTop: "rgba(161, 136, 127, 0.70)",
+        chairStrokeBottom: "rgba(161, 136, 127, 0.10)",
+        numberColor: "#3E2723",
+        metaColor: "#4E342E",
+        pillFill: "#D7CCC8",
+        pillText: "#3E2723",
+      };
+    case "RESERVED":
+      return {
+        bodyFill: "#F3E8FF",
+        bodyStrokeTop: "#A855F7",
+        bodyStrokeBottom: "rgba(168, 85, 247, 0.15)",
+        chairFill: "#E9D5FF",
+        chairStrokeTop: "rgba(168, 85, 247, 0.70)",
+        chairStrokeBottom: "rgba(168, 85, 247, 0.10)",
+        numberColor: "#5B21B6",
+        metaColor: "#6B21A8",
+        pillFill: "#E9D5FF",
+        pillText: "#5B21B6",
+      };
+    case "BILLED":
+      return {
+        bodyFill: "#FFEDD5",
+        bodyStrokeTop: "#F97316",
+        bodyStrokeBottom: "rgba(249, 115, 22, 0.15)",
+        chairFill: "#FED7AA",
+        chairStrokeTop: "rgba(249, 115, 22, 0.70)",
+        chairStrokeBottom: "rgba(249, 115, 22, 0.10)",
+        numberColor: "#9A3412",
+        metaColor: "#7C2D12",
+        pillFill: "#FED7AA",
+        pillText: "#7C2D12",
+      };
+    case "CALLING":
+      return {
+        bodyFill: "#FFE4E6",
+        bodyStrokeTop: "#F43F5E",
+        bodyStrokeBottom: "rgba(244, 63, 94, 0.15)",
+        chairFill: "#FECDD3",
+        chairStrokeTop: "rgba(244, 63, 94, 0.70)",
+        chairStrokeBottom: "rgba(244, 63, 94, 0.10)",
+        numberColor: "#9F1239",
+        metaColor: "#881337",
+        pillFill: "#FECDD3",
+        pillText: "#881337",
+      };
+    case "BLOCKED":
+      return {
+        bodyFill: "#E4E4E7",
+        bodyStrokeTop: "#71717A",
+        bodyStrokeBottom: "rgba(113, 113, 122, 0.15)",
+        chairFill: "#D4D4D8",
+        chairStrokeTop: "rgba(113, 113, 122, 0.70)",
+        chairStrokeBottom: "rgba(113, 113, 122, 0.10)",
+        numberColor: "#18181B",
+        metaColor: "#3F3F46",
+        pillFill: "#D4D4D8",
+        pillText: "#18181B",
+      };
+    case "AVAILABLE":
+    default:
+      return {
+        bodyFill: "#F1F5F9",
+        bodyStrokeTop: "#94A3B8",
+        bodyStrokeBottom: "rgba(148, 163, 184, 0.15)",
+        chairFill: "#E2E8F0",
+        chairStrokeTop: "rgba(148, 163, 184, 0.70)",
+        chairStrokeBottom: "rgba(148, 163, 184, 0.10)",
+        numberColor: "#0F172A",
+        metaColor: "#475569",
+      };
+  }
+}
+
+function resolvePillLabel(table: FloorTable, isSelected: boolean): string | null {
+  if (isSelected) return "Selected";
+  if (table.statusTag) return table.statusTag;
+  switch (table.status) {
+    case "OCCUPIED":
+      return "In use";
+    case "DIRTY":
+      return "Dirty";
+    case "RESERVED":
+      return "Reserved";
+    case "BILLED":
+      return "Billed";
+    case "CALLING":
+      return "Calling";
+    case "BLOCKED":
+      return "Blocked";
+    default:
+      return null;
+  }
+}
+
 export function TableVisualNode({
   table,
   isSelected,
@@ -19,241 +171,115 @@ export function TableVisualNode({
   isDimmed = false,
   onSelect,
 }: TableVisualNodeProps) {
-  // Check special tags
-  const isHold = table.statusTag === "Hold";
-
-  function getStyle(tbl: FloorTable, status: TableStatus, selected: boolean) {
-    if (selected) {
-      if (status === "OCCUPIED") {
-        return {
-          body: "bg-gradient-to-b from-[#FFFBEB] to-[#FEF3C7] border-[2.5px] border-[#2563EB] text-[#78350F]",
-          chair: "bg-[#FDE68A] border-[#D97706]",
-          meta: "text-[#92400E]",
-        };
-      }
-      if (status === "RESERVED") {
-        return {
-          body: "bg-gradient-to-b from-[#F5F3FF] to-[#EDE9FE] border-[2.5px] border-[#2563EB] text-[#4C1D95]",
-          chair: "bg-[#DDD6FE] border-[#7C3AED]",
-          meta: "text-[#6D28D9]",
-        };
-      }
-      if (status === "BILLED") {
-        return {
-          body: "bg-gradient-to-b from-[#FFF7ED] to-[#FFEDD5] border-[2.5px] border-[#2563EB] text-[#7C2D12]",
-          chair: "bg-[#FED7AA] border-[#EA580C]",
-          meta: "text-[#C2410C]",
-        };
-      }
-      if (status === "CALLING") {
-        return {
-          body: "bg-gradient-to-b from-[#FFF1F2] to-[#FFE4E6] border-[2.5px] border-[#2563EB] text-[#881337]",
-          chair: "bg-[#FECDD3] border-[#E11D48]",
-          meta: "text-[#BE123C]",
-        };
-      }
-      // Available / Default selected
-      return {
-        body: "bg-gradient-to-b from-[#EFF6FF] to-[#DBEAFE] border-[2.5px] border-[#2563EB] text-[#1E40AF]",
-        chair: "bg-[#BFDBFE] border-[#2563EB]",
-        meta: "text-[#2563EB]",
-      };
-    }
-
-    switch (status) {
-      case "AVAILABLE":
-        return {
-          body: "bg-gradient-to-b from-[#F8FAFC] to-[#F1F5F9] border border-[#94A3B8] text-[#0F172A]",
-          chair: "bg-[#E2E8F0] border-[#94A3B8]",
-          meta: "text-[#64748B]",
-        };
-      case "OCCUPIED":
-        return {
-          body: "bg-gradient-to-b from-[#FFFBEB] to-[#FEF3C7] border border-[#F59E0B] text-[#78350F]",
-          chair: "bg-[#FDE68A] border-[#D97706]",
-          meta: "text-[#92400E]",
-        };
-      case "DIRTY":
-        return {
-          body: "bg-gradient-to-b from-[#FAFAF9] to-[#E7E5E4] border border-[#A8A29E] text-[#1C1917]",
-          chair: "bg-[#D6D3D1] border-[#78716C]",
-          meta: "text-[#78716C]",
-        };
-      case "RESERVED":
-        if (isHold) {
-          return {
-            body: "bg-gradient-to-b from-[#EEF2FF] to-[#E0E7FF] border border-[#818CF8] text-[#312E81]",
-            chair: "bg-[#C7D2FE] border-[#6366F1]",
-            meta: "text-[#4F46E5]",
-          };
-        }
-        return {
-          body: "bg-gradient-to-b from-[#F5F3FF] to-[#EDE9FE] border border-[#8B5CF6] text-[#4C1D95]",
-          chair: "bg-[#DDD6FE] border-[#7C3AED]",
-          meta: "text-[#6D28D9]",
-        };
-      case "BILLED":
-        return {
-          body: "bg-gradient-to-b from-[#FFF7ED] to-[#FFEDD5] border border-[#FB923C] text-[#7C2D12]",
-          chair: "bg-[#FED7AA] border-[#EA580C]",
-          meta: "text-[#C2410C]",
-        };
-      case "CALLING":
-        return {
-          body: "bg-gradient-to-b from-[#FFF1F2] to-[#FFE4E6] border border-[#F43F5E] text-[#881337]",
-          chair: "bg-[#FECDD3] border-[#E11D48]",
-          meta: "text-[#BE123C]",
-        };
-      case "BLOCKED":
-        return {
-          body: "bg-gradient-to-b from-[#F1F5F9] to-[#E2E8F0] border border-[#94A3B8] text-[#0F172A]",
-          chair: "bg-[#CBD5E1] border-[#94A3B8]",
-          meta: "text-[#64748B]",
-        };
-      default:
-        return {
-          body: "bg-gradient-to-b from-[#F8FAFC] to-[#F1F5F9] border border-[#94A3B8] text-[#0F172A]",
-          chair: "bg-[#E2E8F0] border-[#94A3B8]",
-          meta: "text-[#64748B]",
-        };
-    }
-  }
-
-  function getTagColor(tag?: string, selected?: boolean) {
-    if (!tag && selected) return "bg-[#2563EB]";
-    if (!tag) return "";
-    switch (tag.toLowerCase()) {
-      case "in use":
-        return "bg-[#D97706]";
-      case "dirty":
-        return "bg-[#44403C]";
-      case "hold":
-        return "bg-[#4338CA]";
-      case "billed":
-        return "bg-[#EA580C]";
-      case "calling":
-        return "bg-[#E11D48]";
-      case "19:30":
-        return "bg-[#7C3AED]";
-      case "blocked":
-        return "bg-[#0F172A]";
-      default:
-        return "bg-[#D97706]";
-    }
-  }
-
-  const style = getStyle(table, table.status, isSelected);
-  const tagColor = getTagColor(table.statusTag, isSelected);
-  const is2Seats = table.capacity === 2;
+  const theme = getNodeTheme(table, isSelected);
+  const pillLabel = resolvePillLabel(table, isSelected);
+  const is2Seats = table.capacity <= 2;
   const is6Seats = table.capacity >= 6;
 
+  const chairStyle: CSSProperties = {
+    background: `linear-gradient(${theme.chairFill}, ${theme.chairFill}) padding-box, linear-gradient(180deg, ${theme.chairStrokeTop} 0%, ${theme.chairStrokeBottom} 100%) border-box`,
+    border: "1px solid transparent",
+  };
+
+  const bodyStyle: CSSProperties = {
+    background: `linear-gradient(${theme.bodyFill}, ${theme.bodyFill}) padding-box, linear-gradient(180deg, ${theme.bodyStrokeTop} 0%, ${theme.bodyStrokeBottom} 100%) border-box`,
+    border: isSelected ? "1.5px solid transparent" : "1px solid transparent",
+    boxShadow: theme.shadow,
+  };
+
   return (
-    <div
+    <button
+      type="button"
       onClick={() => onSelect(table)}
       className={cn(
-        "group relative flex size-[86px] cursor-pointer items-center justify-center transition-all duration-200 select-none",
-        isDimmed && "pointer-events-auto opacity-20 grayscale-[25%]",
-        (isHighlighted || isSelected) && "z-20 scale-105",
+        "group relative flex h-[88px] w-[98px] shrink-0 cursor-pointer items-center justify-center transition-all duration-200 select-none focus:outline-none",
+        isDimmed && "opacity-25 grayscale-[25%]",
+        (isHighlighted || isSelected) && "z-20",
       )}
     >
-      {/* Status Pill Tag / Selected Checkmark (top-right of frame) */}
-      {table.statusTag ? (
-        <span
-          className={cn(
-            "absolute -top-1 -right-1 z-20 flex h-4 min-w-[38px] items-center justify-center rounded-full px-2 text-[9px] leading-none font-bold text-white shadow-xs",
-            tagColor,
-          )}
-        >
-          {table.statusTag}
-        </span>
-      ) : isSelected ? (
-        <span className="ring-1.5 absolute -top-1 -right-1 z-20 flex size-4.5 items-center justify-center rounded-full bg-[#2563EB] text-white shadow-xs ring-white">
-          <Check className="size-2.5 stroke-[3]" />
-        </span>
-      ) : null}
-
       {/* Top Chair(s) */}
       {is6Seats ? (
-        <div className="absolute -top-0.5 left-1/2 z-0 flex -translate-x-1/2 gap-1.5">
-          <span className={cn("h-[7px] w-[18px] rounded-[3px] border", style.chair)} />
-          <span className={cn("h-[7px] w-[18px] rounded-[3px] border", style.chair)} />
-        </div>
+        <>
+          <span
+            style={chairStyle}
+            className="pointer-events-none absolute top-0 left-[18px] h-[5px] w-[24px] rounded-[3px]"
+          />
+          <span
+            style={chairStyle}
+            className="pointer-events-none absolute top-0 left-[56px] h-[5px] w-[24px] rounded-[3px]"
+          />
+        </>
       ) : (
         <span
-          className={cn(
-            "absolute -top-0.5 left-1/2 z-0 h-[7px] w-[27px] -translate-x-1/2 rounded-[3px] border",
-            style.chair,
-          )}
+          style={chairStyle}
+          className="pointer-events-none absolute top-0 left-[34px] h-[5px] w-[30px] rounded-[3px]"
         />
       )}
 
       {/* Bottom Chair(s) */}
       {is6Seats ? (
-        <div className="absolute -bottom-0.5 left-1/2 z-0 flex -translate-x-1/2 gap-1.5">
-          <span className={cn("h-[7px] w-[18px] rounded-[3px] border", style.chair)} />
-          <span className={cn("h-[7px] w-[18px] rounded-[3px] border", style.chair)} />
-        </div>
+        <>
+          <span
+            style={chairStyle}
+            className="pointer-events-none absolute bottom-0 left-[18px] h-[5px] w-[24px] rounded-[3px]"
+          />
+          <span
+            style={chairStyle}
+            className="pointer-events-none absolute bottom-0 left-[56px] h-[5px] w-[24px] rounded-[3px]"
+          />
+        </>
       ) : (
         <span
-          className={cn(
-            "absolute -bottom-0.5 left-1/2 z-0 h-[7px] w-[27px] -translate-x-1/2 rounded-[3px] border",
-            style.chair,
-          )}
+          style={chairStyle}
+          className="pointer-events-none absolute bottom-0 left-[34px] h-[5px] w-[30px] rounded-[3px]"
         />
       )}
 
-      {/* Left Chair (only for >= 4 seats) */}
+      {/* Left Chair (for >= 4 seats) */}
       {!is2Seats && (
         <span
-          className={cn(
-            "absolute top-1/2 -left-0.5 z-0 h-[27px] w-[7px] -translate-y-1/2 rounded-[3px] border",
-            style.chair,
-          )}
+          style={chairStyle}
+          className="pointer-events-none absolute top-[30px] left-0 h-[28px] w-[5px] rounded-[3px]"
         />
       )}
 
-      {/* Right Chair (only for >= 4 seats) */}
+      {/* Right Chair (for >= 4 seats) */}
       {!is2Seats && (
         <span
-          className={cn(
-            "absolute top-1/2 -right-0.5 z-0 h-[27px] w-[7px] -translate-y-1/2 rounded-[3px] border",
-            style.chair,
-          )}
+          style={chairStyle}
+          className="pointer-events-none absolute top-[30px] right-0 h-[28px] w-[5px] rounded-[3px]"
         />
       )}
 
-      {/* Table Body (76x76px inside 86x86 squircle) */}
+      {/* Table Body (84x74px centered inside 98x88px) */}
       <div
+        style={bodyStyle}
         className={cn(
-          "relative z-10 flex size-[76px] flex-col items-center justify-center rounded-[14px] shadow-xs transition-all duration-200",
-          "group-hover:shadow-md",
-          style.body,
-          isSelected && "scale-102 shadow-[0_0_16px_rgba(37,99,235,0.35)] ring-4 ring-[#2563EB]/25",
-          isHighlighted && !isSelected && "ring-3 ring-blue-500/60 ring-offset-1",
+          "relative z-10 flex h-[74px] w-[84px] flex-col items-center justify-center gap-[3px] rounded-[12px] p-[4px] transition-all duration-200",
+          "group-hover:-translate-y-[1px] group-hover:shadow-sm",
+          isHighlighted && !isSelected && "ring-2 ring-[#2563EB]/60 ring-offset-1",
         )}
       >
-        {/* Table Number */}
-        <span className="text-[16px] leading-tight font-bold tracking-tight">{table.number}</span>
-
-        {/* Table Meta */}
-        <div
-          className={cn(
-            "mt-1 flex items-center justify-center gap-1 text-[10px] leading-none font-medium",
-            style.meta,
-          )}
+        <span
+          style={{ color: theme.numberColor }}
+          className="text-[14px] leading-tight font-semibold tracking-tight"
         >
-          {table.status === "BLOCKED" ? (
-            <span>Blocked</span>
-          ) : table.number === "T-1" ? (
-            <>
-              <Users className="size-2.5 shrink-0" />
-              <span>{table.capacity}</span>
-            </>
-          ) : (
-            <span>{table.capacity} seats</span>
-          )}
-        </div>
+          {table.number}
+        </span>
+
+        <span style={{ color: theme.metaColor }} className="text-[11.5px] leading-none font-normal">
+          {table.capacity} seats
+        </span>
+
+        {pillLabel && theme.pillFill && theme.pillText && (
+          <span
+            style={{ backgroundColor: theme.pillFill, color: theme.pillText }}
+            className="mt-[1px] inline-flex h-[18px] items-center justify-center rounded-full px-[6px] text-[11px] leading-none font-semibold"
+          >
+            {pillLabel}
+          </span>
+        )}
       </div>
-    </div>
+    </button>
   );
 }

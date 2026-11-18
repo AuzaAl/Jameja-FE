@@ -91,7 +91,7 @@ export function InboxSidePanel({
       <div className="flex items-center justify-between px-5 pt-5 pb-3">
         <div className="flex items-center gap-2.5">
           <Inbox className="size-6 text-[#09090B]" />
-          <h2 className="text-[20px] font-bold tracking-tight text-[#09090B]">Inbox</h2>
+          <h2 className="text-[20px] font-semibold tracking-tight text-[#09090B]">Inbox</h2>
         </div>
 
         {/* Circular Close Button */}
@@ -152,7 +152,7 @@ export function InboxSidePanel({
                     {/* Table Pill */}
                     <span
                       className={cn(
-                        "rounded-[6px] border px-2 py-0.5 text-[11px] leading-none font-bold",
+                        "rounded-[6px] border px-2 py-0.5 text-[11px] leading-none font-semibold",
                         styles.tablePill,
                       )}
                     >
@@ -162,7 +162,9 @@ export function InboxSidePanel({
                     {/* Title */}
                     <div className="flex items-center gap-1.5">
                       {isCall && <span className="size-2 rounded-full bg-[#DC2626]" />}
-                      <span className={cn("text-[13px] leading-none font-bold", styles.titleColor)}>
+                      <span
+                        className={cn("text-[13px] leading-none font-semibold", styles.titleColor)}
+                      >
                         {notif.title}
                       </span>
                       {isCall && <span className="h-2 w-4 rounded-full border border-[#FCA5A5]" />}
@@ -180,14 +182,17 @@ export function InboxSidePanel({
 
                 {/* Action Buttons Row */}
                 <div className="flex items-center gap-2 pt-0.5">
-                  {/* Primary Action Button (Black) */}
+                  {/* Primary Action Button (Obsidian Gradient) */}
                   <button
                     type="button"
                     onClick={() => {
                       onSelectTableFromInbox(notif.tableNumber);
                       onDismiss(notif.id);
                     }}
-                    className="flex h-7.5 items-center gap-1.5 rounded-[8px] bg-[#09090B] px-3.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-black"
+                    style={{
+                      background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
+                    }}
+                    className="flex h-7.5 cursor-pointer items-center gap-1.5 rounded-[8px] px-3.5 text-xs font-medium text-white shadow-xs transition-opacity hover:opacity-95"
                   >
                     <span>
                       {notif.primaryActionLabel || (isCall ? "Selesaikan ↵" : "Buka Meja ↵")}

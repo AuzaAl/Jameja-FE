@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import Image from "next/image";
 import type { FloorZone } from "../types";
 
 interface FloorWindowHeaderProps {
@@ -21,23 +21,30 @@ export function FloorWindowHeader({
   selectedTableNumber,
 }: FloorWindowHeaderProps) {
   return (
-    <header className="flex h-11 items-center justify-between border-b border-[#F1F5F9] px-6 select-none">
-      {/* Left: Sidebar Toggle & Breadcrumbs */}
-      <div className="flex items-center gap-2.5">
-        <button
-          type="button"
-          onClick={onToggleSidebar}
-          title={isSidebarOpen ? "Tutup Sidebar Navigasi" : "Buka Sidebar Navigasi"}
-          className="flex size-7 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-[#71717A] shadow-2xs transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B] dark:border-zinc-800 dark:bg-card dark:text-zinc-300"
-        >
-          {isSidebarOpen ? (
-            <PanelLeftClose className="size-3.5" />
-          ) : (
-            <PanelLeftOpen className="size-3.5" />
-          )}
-        </button>
+    <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-[#E4E4E7] bg-white px-[23px] select-none dark:border-zinc-800 dark:bg-zinc-950">
+      {/* Left: Re-open Sidebar Button (only when collapsed) + Title */}
+      <div className="flex items-center gap-3">
+        {!isSidebarOpen && (
+          <>
+            <button
+              type="button"
+              onClick={onToggleSidebar}
+              title="Buka Sidebar Navigasi"
+              className="flex h-[26.5px] w-[28px] cursor-pointer items-center justify-center overflow-hidden rounded-[6px] bg-[#131415] transition hover:opacity-90 active:scale-95"
+            >
+              <Image
+                src="/images/auth/JamejaLogo.png"
+                alt="JaMeja"
+                width={26}
+                height={26}
+                className="size-[26px] object-contain"
+              />
+            </button>
+            <span className="h-[14px] w-px bg-[#E4E4E7] dark:bg-zinc-800" />
+          </>
+        )}
 
-        <span className="text-xs font-medium text-[#64748B]">
+        <span className="text-[13px] font-medium text-[#5F7261] dark:text-zinc-400">
           {selectedTableNumber
             ? `Table ${selectedTableNumber} · ${activeFloor}`
             : `Tables · ${activeFloor}`}
@@ -45,7 +52,7 @@ export function FloorWindowHeader({
       </div>
 
       {/* Right: Occupancy Counter */}
-      <div className="text-xs font-medium text-[#64748B]">
+      <div className="text-[12.5px] font-medium text-[#71717A] tabular-nums">
         {occupiedCount} of {totalCount} occupied
       </div>
     </header>

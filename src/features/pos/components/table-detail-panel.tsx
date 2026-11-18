@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import type { Route } from "next";
 import {
   Plus,
   Minus,
@@ -14,6 +15,10 @@ import {
   Pause,
   Split,
   Percent,
+  Timer,
+  UserRound,
+  Contact,
+  AlertCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -27,6 +32,13 @@ interface TableDetailPanelProps {
   onUpdateQty: (tableId: string, orderItemId: string, delta: number) => void;
   onRemoveItem: (tableId: string, orderItemId: string) => void;
   onPrintBill: (tableId: string) => void;
+  onOpenHoldModal?: () => void;
+  onOpenSplitModal?: () => void;
+  onOpenDiscountModal?: () => void;
+  onOpenPaymentModal?: () => void;
+  onOpenTransferModal?: () => void;
+  onOpenMergeModal?: () => void;
+  onOpenStartSessionModal?: () => void;
 }
 
 export function TableDetailPanel({
@@ -36,10 +48,16 @@ export function TableDetailPanel({
   onOpenActivityModal,
   onUpdateQty,
   onPrintBill,
+  onOpenHoldModal,
+  onOpenSplitModal,
+  onOpenDiscountModal,
+  onOpenPaymentModal,
+  onOpenTransferModal,
+  onOpenMergeModal,
+  onOpenStartSessionModal,
 }: TableDetailPanelProps) {
   if (!table) return null;
 
-  // Check currency mode ($ vs Rp)
   const isDollar = table.orders.some((o) => o.price < 100);
 
   function formatMoney(amount: number) {
@@ -49,8 +67,6 @@ export function TableDetailPanel({
     return `Rp ${amount.toLocaleString("id-ID")}`;
   }
 
-  // Financial Breakdown calculations
-  // Match screenshot exactly for table T-2 and T-4 (Subtotal $48.70, Discount -$4.87, Tax $4.82, Total $48.65)
   const isStandardDesignTable =
     (table.id === "t-02" || table.id === "t-04") && Math.abs(table.subtotal - 48.7) < 0.01;
 
@@ -86,27 +102,37 @@ export function TableDetailPanel({
     : `Subtotal (${table.orders.length} items)`;
 
   return (
-    <aside className="relative flex h-full w-[380px] shrink-0 flex-col border-l border-border/80 bg-white shadow-xl select-none lg:w-[398px] dark:bg-card">
-      {/* 1. Table Header (Table T-2 · Occupied · 34m  •  Close) */}
-      <div className="border-b border-border/70 px-5 pt-3.5 pb-2.5">
+    <aside className="relative flex h-full w-[380px] shrink-0 flex-col border-l border-[#E4E4E7] bg-white shadow-xl select-none lg:w-[400px] dark:border-zinc-800 dark:bg-card">
+      {/* 1. Table Header (matching Figcraft 17179876563) */}
+      <div className="border-b border-[#E4E4E7] px-5 pt-4 pb-3 dark:border-zinc-800">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <h3 className="text-base font-bold text-foreground">Table {table.number}</h3>
+            <h3 className="text-[16.5px] font-semibold tracking-[-0.02em] text-[#09090B] dark:text-zinc-100">
+              Table {table.number}
+            </h3>
 
-            {table.status === "OCCUPIED" ? (
-              <span className="inline-flex items-center rounded-full border border-amber-300 bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-semibold text-[#92400E] shadow-2xs">
-                Occupied · {table.durationMinutes ?? 34}m
+            {table.status === "OCCUPIED" || table.status === "BILLED" ? (
+              <span className="inline-flex h-[21px] items-center rounded-full bg-[#EAEDFB] px-2 text-[11px] font-semibold text-[#00219C]">
+                Unpaid
               </span>
             ) : table.status === "RESERVED" ? (
-              <span className="inline-flex items-center rounded-full border border-purple-300 bg-[#EDE9FE] px-2 py-0.5 text-[11px] font-semibold text-[#6D28D9] shadow-2xs">
-                Reserved · {table.statusTag ?? "Hold"}
+              <span className="inline-flex h-[21px] items-center rounded-full bg-[#F3E8FF] px-2 text-[11px] font-semibold text-[#5B21B6]">
+                Reserved · {table.statusTag ?? "19:30"}
               </span>
-            ) : table.status === "BILLED" ? (
-              <span className="inline-flex items-center rounded-full border border-orange-300 bg-[#FFEDD5] px-2 py-0.5 text-[11px] font-semibold text-[#C2410C] shadow-2xs">
-                Billed
+            ) : table.status === "CALLING" ? (
+              <span className="inline-flex h-[21px] items-center rounded-full bg-[#FFE4E6] px-2 text-[11px] font-semibold text-[#9F1239]">
+                Calling
+              </span>
+            ) : table.status === "DIRTY" ? (
+              <span className="inline-flex h-[21px] items-center rounded-full bg-[#EFEBE9] px-2 text-[11px] font-semibold text-[#3E2723]">
+                Dirty
+              </span>
+            ) : table.status === "BLOCKED" ? (
+              <span className="inline-flex h-[21px] items-center rounded-full bg-[#E4E4E7] px-2 text-[11px] font-semibold text-[#18181B]">
+                Blocked
               </span>
             ) : (
-              <span className="inline-flex items-center rounded-full border border-slate-200 bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-semibold text-[#475569] shadow-2xs">
+              <span className="inline-flex h-[21px] items-center rounded-full bg-[#F1F5F9] px-2 text-[11px] font-semibold text-[#475569]">
                 Available
               </span>
             )}
@@ -115,71 +141,109 @@ export function TableDetailPanel({
           <button
             type="button"
             onClick={onClose}
-            className="flex size-6 items-center justify-center rounded-full bg-zinc-100 text-zinc-400 transition hover:bg-zinc-200 hover:text-zinc-700 dark:bg-zinc-800 dark:text-zinc-400"
+            className="flex size-[26px] cursor-pointer items-center justify-center rounded-[7px] bg-[#F1F5F9] text-[#64748B] transition hover:bg-[#E2E8F0] hover:text-[#09090B] dark:bg-zinc-800 dark:text-zinc-400"
             title="Tutup Panel Meja"
           >
-            <X className="size-3.5" />
+            <X className="size-[13px]" />
           </button>
         </div>
 
-        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span>
-            {table.zone} · {table.section}
+        {/* Meta Row */}
+        <div className="mt-3 flex items-center gap-[10px] text-[11.5px] font-medium text-[#64748B]">
+          <span className="inline-flex items-center gap-[5px]">
+            <Users className="size-[12px]" />
+            <span>{table.capacity} seats</span>
           </span>
-          <span className="text-zinc-300">•</span>
-          <span>{table.capacity} seats</span>
-          <span className="text-zinc-300">•</span>
-          <span>Dine In</span>
-        </p>
+          <span className="inline-flex items-center gap-[5px]">
+            <Timer className="size-[12px]" />
+            <span>Seated {table.openedAt ?? "12:04"}</span>
+          </span>
+          <span className="inline-flex items-center gap-[5px]">
+            <UserRound className="size-[12px]" />
+            <span>{table.serverName ?? "Ana R."}</span>
+          </span>
+        </div>
+
+        {/* Guest Row */}
+        <div className="mt-3 flex h-[32px] items-center justify-between rounded-[9px] border border-[#E4E4E7] bg-white px-[10px] dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="flex items-center gap-[6px]">
+            <Contact className="size-[12px] text-[#1E293B] dark:text-zinc-300" />
+            <span className="text-[12px] font-semibold text-[#0F172A] dark:text-zinc-100">
+              Budi Santoso · Member
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => toast.info("Ganti data tamu / member meja.")}
+            className="cursor-pointer text-[11.5px] font-medium text-[#2563EB] hover:underline"
+          >
+            Change
+          </button>
+        </div>
+
+        {/* Service Status Strip */}
+        <div className="mt-2.5 flex h-[36px] items-center justify-between rounded-[10px] bg-[#F1F5F9] px-[10px] dark:bg-zinc-800/70">
+          <div className="flex items-center gap-[7px]">
+            <AlertCircle className="size-[13px] shrink-0 text-[#71717A]" />
+            <span className="text-[11.5px] font-medium text-[#0F172A] dark:text-zinc-200">
+              {table.orders.length > 0
+                ? "All items served · not yet paid"
+                : "Table ready for guest"}
+            </span>
+          </div>
+          <span className="text-[11px] font-medium text-[#64748B] tabular-nums">
+            {table.durationMinutes ? `${table.durationMinutes} min` : "—"}
+          </span>
+        </div>
+
+        {/* see status details. link */}
+        <div className="mt-2 flex justify-end">
+          <button
+            type="button"
+            onClick={() => onOpenActivityModal(table)}
+            className="cursor-pointer text-[11px] font-normal text-[#64748B] underline underline-offset-2 transition hover:text-[#09090B]"
+          >
+            see status details.
+          </button>
+        </div>
       </div>
 
-      {/* 2. Items Subheader (6 items · + Add item) */}
-      <div className="flex h-11 shrink-0 items-center justify-between border-b border-border/70 px-5">
-        <span className="text-xs font-semibold text-muted-foreground">
-          {table.orders.length} items
-        </span>
+      {/* 2. Items Subheader */}
+      <div className="flex h-[42px] shrink-0 items-center justify-between border-b border-[#E4E4E7] px-5 dark:border-zinc-800">
+        <span className="text-xs font-semibold text-[#64748B]">{table.orders.length} items</span>
 
         <Button
           type="button"
           variant="outline"
           size="micro"
           onClick={() => onOpenAddItem(table.id)}
-          className="h-7.5 gap-1.5 rounded-[8px] border-[#E4E4E7] bg-white px-3 text-xs font-semibold text-[#09090B] shadow-2xs hover:bg-[#F4F4F5] dark:border-zinc-700 dark:bg-card dark:text-zinc-100"
+          className="h-7 gap-1.5 rounded-[8px] border-[#E4E4E7] bg-white px-2.5 text-xs font-semibold text-[#09090B] shadow-2xs hover:bg-[#F4F4F5] dark:border-zinc-700 dark:bg-card dark:text-zinc-100"
         >
           <Plus className="size-3.5 text-foreground" />
           <span>Add item</span>
         </Button>
       </div>
 
-      {/* 3. KOT Kitchen Ticket Alert Strip (UI-KIT Section 05) */}
-      <div className="px-5 pt-3 pb-1">
-        <div className="flex h-9 w-full items-center justify-between rounded-[10px] border border-[#E4E4E7] bg-[#F1F5F9] px-3 text-xs select-none dark:border-zinc-800 dark:bg-zinc-800/60">
-          <div className="flex items-center gap-2">
-            <ChefHat className="size-3.5 text-[#0F172A] dark:text-zinc-200" />
-            <span className="font-semibold text-[#0F172A] dark:text-zinc-200">
-              Not sent to kitchen yet
-            </span>
-          </div>
-          <span className="text-[11px] font-normal text-[#64748B] dark:text-zinc-400">
-            Prints on charge
-          </span>
-        </div>
-      </div>
-
-      {/* 4. Scrollable Order Items List (UI-KIT Section 04: 358px Width × 100px Height per item) */}
-      <div className="flex-1 space-y-3.5 overflow-y-auto px-5 py-3">
+      {/* 3. Scrollable Order Items List */}
+      <div className="flex-1 space-y-3 overflow-y-auto px-5 py-3">
         {table.orders.length === 0 ? (
-          <div className="flex min-h-[180px] flex-col items-center justify-center rounded-xl border border-dashed border-border py-8 text-center text-xs text-muted-foreground">
-            <ChefHat className="mb-2 size-6 text-muted-foreground/60" />
+          <div className="flex min-h-[160px] flex-col items-center justify-center rounded-xl border border-dashed border-[#E4E4E7] py-8 text-center text-xs text-[#64748B]">
+            <ChefHat className="mb-2 size-6 text-[#94A3B8]" />
             <span>Belum ada item pesanan aktif.</span>
             <Button
               type="button"
               variant="outline"
               size="action"
-              onClick={() => onOpenAddItem(table.id)}
+              onClick={() =>
+                table.status === "AVAILABLE" && onOpenStartSessionModal
+                  ? onOpenStartSessionModal()
+                  : onOpenAddItem(table.id)
+              }
               className="mt-3 text-xs font-medium"
             >
-              + Buka Menu &amp; Tambah Item
+              {table.status === "AVAILABLE" && onOpenStartSessionModal
+                ? "+ Buka Sesi Meja Baru"
+                : "+ Buka Menu & Tambah Item"}
             </Button>
           </div>
         ) : (
@@ -194,8 +258,7 @@ export function TableDetailPanel({
                 key={item.id}
                 className="flex items-start gap-3 rounded-xl border border-transparent p-1 transition-colors hover:border-[#E4E4E7]/60"
               >
-                {/* 74x74 Food Thumbnail with 12px Radius (UI-KIT Standard) */}
-                <div className="relative size-[74px] shrink-0 overflow-hidden rounded-[12px] border border-black/6 bg-muted shadow-2xs">
+                <div className="relative size-[68px] shrink-0 overflow-hidden rounded-[12px] border border-black/6 bg-muted">
                   {item.thumbnail ? (
                     <Image
                       src={item.thumbnail}
@@ -203,7 +266,7 @@ export function TableDetailPanel({
                       fill
                       unoptimized
                       className="object-cover"
-                      sizes="74px"
+                      sizes="68px"
                     />
                   ) : (
                     <div className="flex size-full items-center justify-center text-xs text-muted-foreground">
@@ -212,23 +275,22 @@ export function TableDetailPanel({
                   )}
                 </div>
 
-                {/* Name, Price, Status & Modifiers (14px SemiBold / 14px Bold / 12px Regular) */}
                 <div className="min-w-0 flex-1 py-0.5">
-                  <h4 className="truncate text-sm leading-snug font-semibold text-[#09090B] dark:text-zinc-100">
+                  <h4 className="truncate text-[13.5px] leading-snug font-semibold text-[#09090B] dark:text-zinc-100">
                     {item.name}
                   </h4>
-                  <p className="mt-0.5 text-sm font-bold text-[#09090B] tabular-nums dark:text-zinc-100">
+                  <p className="mt-0.5 text-[13.5px] font-semibold text-[#09090B] tabular-nums dark:text-zinc-100">
                     {formatMoney(item.price)}
                   </p>
 
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11.5px]">
                     {item.status === "COOKING" || item.status === "PREPARING" ? (
-                      <span className="flex items-center gap-1 font-semibold text-amber-600">
+                      <span className="flex items-center gap-1 font-medium text-amber-600">
                         <span className="inline-block size-1.5 rounded-full bg-amber-500" />
                         Cooking
                       </span>
                     ) : (
-                      <span className="flex items-center gap-1 font-semibold text-emerald-600">
+                      <span className="flex items-center gap-1 font-medium text-emerald-600">
                         <span className="inline-block size-1.5 rounded-full bg-emerald-500" />
                         Served
                       </span>
@@ -242,22 +304,20 @@ export function TableDetailPanel({
                   </div>
                 </div>
 
-                {/* Right: + Add note link (top) & Emil-Style Stepper Capsule (bottom) */}
                 <div className="flex shrink-0 flex-col items-end justify-between self-stretch py-0.5">
                   <button
                     type="button"
                     onClick={() => toast.info(`Tambah catatan untuk ${item.name}`)}
-                    className="text-xs font-medium text-[#2563EB] hover:text-blue-700 hover:underline"
+                    className="cursor-pointer text-[11.5px] font-medium text-[#2563EB] hover:underline"
                   >
                     + Add note
                   </button>
 
-                  {/* Emil-Style Stepper Capsule (Height: 24px, Radius: 9999px / rounded-full) */}
-                  <div className="mt-auto inline-flex h-6 items-center rounded-full border border-[#E4E4E7] bg-[#F4F4F6] p-0.5 shadow-2xs select-none dark:border-zinc-700 dark:bg-zinc-800">
+                  <div className="mt-auto inline-flex h-6 items-center rounded-full border border-[#E4E4E7] bg-[#F4F4F6] p-0.5 select-none dark:border-zinc-700 dark:bg-zinc-800">
                     <button
                       type="button"
                       onClick={() => onUpdateQty(table.id, item.id, -1)}
-                      className="flex size-5 items-center justify-center rounded-full text-[#71717A] transition hover:bg-white hover:text-[#09090B] dark:hover:bg-card dark:hover:text-zinc-100"
+                      className="flex size-5 cursor-pointer items-center justify-center rounded-full text-[#71717A] transition hover:bg-white hover:text-[#09090B] dark:hover:bg-card dark:hover:text-zinc-100"
                       title="Kurang"
                     >
                       <Minus className="size-2.5" />
@@ -268,7 +328,7 @@ export function TableDetailPanel({
                     <button
                       type="button"
                       onClick={() => onUpdateQty(table.id, item.id, 1)}
-                      className="flex size-5 items-center justify-center rounded-full text-[#71717A] transition hover:bg-white hover:text-[#09090B] dark:hover:bg-card dark:hover:text-zinc-100"
+                      className="flex size-5 cursor-pointer items-center justify-center rounded-full text-[#71717A] transition hover:bg-white hover:text-[#09090B] dark:hover:bg-card dark:hover:text-zinc-100"
                       title="Tambah"
                     >
                       <Plus className="size-2.5" />
@@ -281,47 +341,66 @@ export function TableDetailPanel({
         )}
       </div>
 
-      {/* 5. Bottom Pinned Section: Quick Actions + Financial Summary + CTAs */}
-      <div className="shrink-0 border-t border-border/80 bg-white px-5 pt-3.5 pb-4 dark:bg-card">
-        {/* Quick Actions Header & 3-Button Row */}
+      {/* 4. Bottom Pinned Checkout Footer (matching Figcraft 17179876709) */}
+      <div className="shrink-0 border-t border-[#E4E4E7] bg-white px-5 pt-3 pb-4 dark:border-zinc-800 dark:bg-card">
+        {/* Quick Actions */}
         <div className="mb-3">
-          <div className="mb-2 text-[10px] font-bold tracking-wider text-[#71717A] uppercase">
+          <div className="mb-2 text-[10.5px] font-semibold tracking-[0.06em] text-[#64748B] uppercase">
             QUICK ACTIONS
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => toast.info("Fitur Transfer Meja aktif.")}
-              className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#E4E4E7] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
-            >
-              <MoveUpRight className="size-3.5 text-[#71717A]" />
-              <span>Transfer</span>
-            </button>
+          <div className="grid grid-cols-3 gap-[7px]">
+            {onOpenTransferModal ? (
+              <button
+                type="button"
+                onClick={onOpenTransferModal}
+                className="flex h-[34px] cursor-pointer items-center justify-center gap-[5px] rounded-[8px] border border-[#E2E8F0] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+              >
+                <MoveUpRight className="size-[12px] text-[#1E293B]" />
+                <span>Transfer</span>
+              </button>
+            ) : (
+              <Link
+                href={"/pos/meja/pindah-meja" as Route}
+                className="flex h-[34px] items-center justify-center gap-[5px] rounded-[8px] border border-[#E2E8F0] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+              >
+                <MoveUpRight className="size-[12px] text-[#1E293B]" />
+                <span>Transfer</span>
+              </Link>
+            )}
 
-            <button
-              type="button"
-              onClick={() => toast.info("Pilih meja untuk digabungkan.")}
-              className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#E4E4E7] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
-            >
-              <Users className="size-3.5 text-[#71717A]" />
-              <span>Merge</span>
-            </button>
+            {onOpenMergeModal ? (
+              <button
+                type="button"
+                onClick={onOpenMergeModal}
+                className="flex h-[34px] cursor-pointer items-center justify-center gap-[5px] rounded-[8px] border border-[#E2E8F0] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+              >
+                <Users className="size-[12px] text-[#1E293B]" />
+                <span>Merge</span>
+              </button>
+            ) : (
+              <Link
+                href={"/pos/meja/gabung-meja" as Route}
+                className="flex h-[34px] items-center justify-center gap-[5px] rounded-[8px] border border-[#E2E8F0] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+              >
+                <Users className="size-[12px] text-[#1E293B]" />
+                <span>Merge</span>
+              </Link>
+            )}
 
             <button
               type="button"
               onClick={() => onPrintBill(table.id)}
-              className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#E4E4E7] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
+              className="flex h-[34px] cursor-pointer items-center justify-center gap-[5px] rounded-[8px] border border-[#E2E8F0] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
             >
-              <Printer className="size-3.5 text-[#71717A]" />
+              <Printer className="size-[12px] text-[#1E293B]" />
               <span>Reprint</span>
             </button>
           </div>
         </div>
 
-        {/* Divider */}
+        {/* Summary Breakdown */}
         <div className="border-t border-[#E4E4E7] pt-3 dark:border-zinc-800">
-          {/* Subtotal, Member Discount, Tax */}
-          <div className="space-y-1.5 text-xs">
+          <div className="space-y-1.5 text-[12px]">
             <div className="flex justify-between text-[#64748B]">
               <span>{itemCountLabel}</span>
               <span className="font-semibold text-[#0F172A] tabular-nums dark:text-zinc-100">
@@ -331,7 +410,7 @@ export function TableDetailPanel({
 
             <div className="flex justify-between text-[#64748B]">
               <span>Member discount (10%)</span>
-              <span className="font-semibold text-[#059669] tabular-nums">
+              <span className="font-semibold text-[#10B981] tabular-nums">
                 -{formatMoney(memberDiscount)}
               </span>
             </div>
@@ -344,59 +423,78 @@ export function TableDetailPanel({
             </div>
           </div>
 
-          {/* Total Due Big Row (UI-KIT Display Metric: 30px Bold) */}
-          <div className="mt-3 flex items-baseline justify-between border-t border-[#E4E4E7] pt-2.5 dark:border-zinc-800">
+          {/* Total Due */}
+          <div className="mt-2.5 flex items-baseline justify-between border-t border-[#E4E4E7] pt-2.5 dark:border-zinc-800">
             <div>
-              <span className="text-xs font-medium text-[#71717A]">Total due</span>
-              <div className="text-[28px] font-bold tracking-tight text-[#09090B] tabular-nums dark:text-zinc-100">
+              <span className="text-[11.5px] font-normal text-[#09090B] dark:text-zinc-400">
+                Total due
+              </span>
+              <div className="text-[25px] leading-tight font-semibold tracking-[-0.03em] text-[#09090B] tabular-nums dark:text-zinc-100">
                 {formatMoney(totalDue)}
               </div>
             </div>
-            <span className="text-xs font-medium text-[#71717A]">incl. tax</span>
+            <span className="text-[11px] font-normal text-[#64748B]">incl. tax</span>
           </div>
 
-          {/* Secondary POS Order Actions: Hold, Split, Discount (UI-KIT Section 02 & 06) */}
-          <div className="mt-3 grid grid-cols-3 gap-2">
+          {/* Secondary Actions: Hold, Split, Discount */}
+          <div className="mt-3 grid grid-cols-3 gap-[7px]">
             <button
               type="button"
-              onClick={() => onOpenActivityModal(table)}
-              className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#E4E4E7] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
+              onClick={() => (onOpenHoldModal ? onOpenHoldModal() : onOpenActivityModal(table))}
+              className="flex h-[32px] cursor-pointer items-center justify-center gap-[5px] rounded-[8px] border border-[#E2E8F0] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
             >
-              <Pause className="size-3 text-[#71717A]" />
+              <Pause className="size-[11px] text-[#1E293B]" />
               <span>Hold</span>
             </button>
 
             <button
               type="button"
-              onClick={() => toast.info("Pisah tagihan meja aktif.")}
-              className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#E4E4E7] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
+              onClick={() =>
+                onOpenSplitModal ? onOpenSplitModal() : toast.info("Pisah tagihan meja aktif.")
+              }
+              className="flex h-[32px] cursor-pointer items-center justify-center gap-[5px] rounded-[8px] border border-[#E2E8F0] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
             >
-              <Split className="size-3 text-[#71717A]" />
+              <Split className="size-[11px] text-[#1E293B]" />
               <span>Split</span>
             </button>
 
             <button
               type="button"
-              onClick={() => toast.info("Tambah diskon manual.")}
-              className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#E4E4E7] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
+              onClick={() =>
+                onOpenDiscountModal ? onOpenDiscountModal() : toast.info("Tambah diskon manual.")
+              }
+              className="flex h-[32px] cursor-pointer items-center justify-center gap-[5px] rounded-[8px] border border-[#E2E8F0] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
             >
-              <Percent className="size-3 text-[#71717A]" />
+              <Percent className="size-[11px] text-[#1E293B]" />
               <span>Discount</span>
             </button>
           </div>
 
-          {/* Primary Transaction CTA (UI-KIT Tier 1: 52px Obsidian Gradient) */}
-          <Button
-            asChild
-            variant="obsidian"
-            size="cta"
-            className="mt-3 h-[52px] w-full gap-2 rounded-[12px] text-base font-bold text-white shadow-md transition-all active:scale-[0.99]"
-          >
-            <Link href={`/pos/bayar?meja=${table.id}`}>
-              <CreditCard className="size-4.5 text-white" />
+          {/* Primary CTA (50px Obsidian Linear Gradient) */}
+          {onOpenPaymentModal ? (
+            <button
+              type="button"
+              onClick={onOpenPaymentModal}
+              style={{
+                background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
+              }}
+              className="mt-3 flex h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-[12px] text-[14.5px] font-semibold tracking-[-0.01em] text-white shadow-[0_4px_12px_-1px_rgba(13,40,24,0.22)] transition hover:opacity-95 active:scale-[0.99]"
+            >
+              <CreditCard className="size-[16px] text-white" />
+              <span>Charge {formatMoney(totalDue)}</span>
+            </button>
+          ) : (
+            <Link
+              href={`/pos/bayar?meja=${table.id}` as Route}
+              style={{
+                background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
+              }}
+              className="mt-3 flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] text-[14.5px] font-semibold tracking-[-0.01em] text-white shadow-[0_4px_12px_-1px_rgba(13,40,24,0.22)] transition hover:opacity-95 active:scale-[0.99]"
+            >
+              <CreditCard className="size-[16px] text-white" />
               <span>Charge {formatMoney(totalDue)}</span>
             </Link>
-          </Button>
+          )}
         </div>
       </div>
     </aside>
