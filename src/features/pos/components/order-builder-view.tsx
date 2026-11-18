@@ -2,7 +2,6 @@
 
 import { useState, useMemo, useRef, useEffect, Fragment } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import {
   Search,
   RotateCcw,
@@ -37,6 +36,11 @@ import {
 } from "./pos-ui-kit";
 import { INITIAL_TABLES, CATALOG_DISHES } from "../mock-data";
 import type { CatalogDish, FloorTable, OrderItem } from "../types";
+import { PosHoldOrderModal } from "./modals/pos-hold-order-modal";
+import { PosSplitBillModal } from "./modals/pos-split-bill-modal";
+import { PosDiscountPinModal } from "./modals/pos-discount-pin-modal";
+import { PosPaymentModal } from "./modals/pos-payment-modal";
+import { PosQuickViewOrderDrawer } from "./modals/pos-quick-view-order-drawer";
 
 const CATEGORIES = ["All", "Mains", "Breads", "Rice", "Salad", "Desserts", "Beverages"];
 
@@ -88,19 +92,29 @@ const DEMO_ORDER_ITEMS: OrderItem[] = [
   },
 ];
 
+export type PosActiveModal = "hold" | "split" | "discount" | "bayar" | "quick-view" | null;
+
 interface OrderBuilderViewProps {
   initialTableId?: string | null;
   initialMode?: FulfilmentType;
   isAddingToExistingOrder?: boolean;
+  initialModal?: PosActiveModal;
 }
 
 export function OrderBuilderView({
   initialTableId = null,
   initialMode = "Dine In",
   isAddingToExistingOrder = false,
+  initialModal = null,
 }: OrderBuilderViewProps) {
-  const router = useRouter();
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  // Active POS modal / drawer state
+  const [activeModal, setActiveModal] = useState<PosActiveModal>(initialModal);
+  const [splitPaymentOverride, setSplitPaymentOverride] = useState<{
+    orderCode: string;
+    subtotalRp: number;
+  } | null>(null);
 
   // Left Sidebar state (Toggle between With Sidebar and Collapsed Sidebar)
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
@@ -343,15 +357,11 @@ export function OrderBuilderView({
     setIsEditingDeliveryAddress(false);
   }
 
-  function handleToggleDiscount() {
-    if (discountPercent === 0) {
-      setDiscountPercent(10);
-      toast.success("Diskon 10% diterapkan.");
-    } else {
-      setDiscountPercent(0);
-      toast.info("Diskon dihapus.");
-    }
-  }
+  const currentOrderCode =
+    fulfilment === "Pickup" ? "#A-120" : fulfilment === "Delivery" ? "#A-119" : "#A-118";
+  const currentTableDisplay = `Table ${selectedTable?.number || "T-04"}`;
+  const currentTableShort = `Meja ${selectedTable?.number || "T-04"}`;
+  const currentSubtotalRp = subtotal > 0 ? Math.round(subtotal * 10000) : 640000;
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-white font-sans antialiased select-none dark:bg-zinc-950">
@@ -653,16 +663,17 @@ export function OrderBuilderView({
             {/* 1. Header: Current order & Badge */}
             <div className="border-b border-[#F1F5F9] p-4 pb-3 dark:border-zinc-800">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-base font-bold text-[#09090B] dark:text-zinc-100">
+                <h3 className="text-base font-semibold text-[#09090B] dark:text-zinc-100">
                   Current order
                 </h3>
-                <span className="rounded-md bg-[#F4F4F5] px-2 py-0.5 text-xs font-semibold text-[#71717A] dark:bg-zinc-800 dark:text-zinc-300">
-                  {fulfilment === "Pickup"
-                    ? "#A-120"
-                    : fulfilment === "Delivery"
-                      ? "#A-119"
-                      : "#A-118"}
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveModal("quick-view")}
+                  title="Lihat Quick-View Order Drawer"
+                  className="cursor-pointer rounded-md bg-[#F4F4F5] px-2 py-0.5 text-xs font-semibold text-[#71717A] transition hover:bg-[#EFF6FF] hover:text-[#2563EB] dark:bg-zinc-800 dark:text-zinc-300"
+                >
+                  {currentOrderCode}
+                </button>
               </div>
 
               {/* Fulfilment Segmented Control (Dine In | Pickup | Delivery) */}
@@ -726,11 +737,11 @@ export function OrderBuilderView({
                   <>
                     <span className="inline-flex items-center gap-1.5 font-medium">
                       <Clock className="size-3.5 text-[#71717A]" />
-                      <span>ETA 25 min</span>
+                      <span>Ready in 15 min</span>
                     </span>
                     <span className="inline-flex items-center gap-1.5 font-medium">
                       <Bike className="size-3.5 text-[#71717A]" />
-                      <span>Rider unassigned</span>
+                      <span>Kurir · ETA 25 mnt</span>
                     </span>
                   </>
                 )}
@@ -1161,29 +1172,51 @@ export function OrderBuilderView({
               <div className="mt-3 grid grid-cols-3 gap-2">
                 <button
                   type="button"
-                  onClick={() => toast.info("Pesanan disimpan dalam antrean (Hold).")}
-                  className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#E4E4E7] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  onClick={() => setActiveModal("hold")}
+                  className={`flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border bg-white text-xs font-semibold shadow-2xs transition dark:bg-card ${
+                    activeModal === "hold"
+                      ? "border-[#09090B] text-[#09090B] dark:border-white dark:text-white"
+                      : "border-[#E4E4E7] text-[#0F172A] hover:bg-[#F4F4F5] dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  }`}
                 >
-                  <Pause className="size-3 text-[#71717A]" />
+                  <Pause
+                    className={`size-3 ${activeModal === "hold" ? "text-[#09090B]" : "text-[#71717A]"}`}
+                  />
                   <span>Hold</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => toast.info("Mode split bill aktif.")}
-                  className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#E4E4E7] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  onClick={() => setActiveModal("split")}
+                  className={`flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border bg-white text-xs font-semibold shadow-2xs transition dark:bg-card ${
+                    activeModal === "split"
+                      ? "border-[#09090B] text-[#09090B] dark:border-white dark:text-white"
+                      : "border-[#E4E4E7] text-[#0F172A] hover:bg-[#F4F4F5] dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  }`}
                 >
-                  <Split className="size-3 text-[#71717A]" />
+                  <Split
+                    className={`size-3 ${activeModal === "split" ? "text-[#09090B]" : "text-[#71717A]"}`}
+                  />
                   <span>Split</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={handleToggleDiscount}
-                  className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#E4E4E7] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  onClick={() => setActiveModal("discount")}
+                  className={`flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border bg-white text-xs font-semibold shadow-2xs transition dark:bg-card ${
+                    activeModal === "discount" || discountPercent > 0
+                      ? "border-[#09090B] text-[#09090B] dark:border-white dark:text-white"
+                      : "border-[#E4E4E7] text-[#0F172A] hover:bg-[#F4F4F5] dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  }`}
                 >
-                  <Percent className="size-3 text-[#71717A]" />
-                  <span>Discount</span>
+                  <Percent
+                    className={`size-3 ${
+                      activeModal === "discount" || discountPercent > 0
+                        ? "text-[#09090B]"
+                        : "text-[#71717A]"
+                    }`}
+                  />
+                  <span>{discountPercent > 0 ? `Discount (${discountPercent}%)` : "Discount"}</span>
                 </button>
               </div>
 
@@ -1195,11 +1228,10 @@ export function OrderBuilderView({
                 disabled={totalDue === 0}
                 onClick={() => {
                   if (totalDue === 0) return;
-                  router.push(
-                    `/pos/bayar?meja=${selectedTableId || "t-04"}&total=${totalDue.toFixed(2)}`,
-                  );
+                  setSplitPaymentOverride(null);
+                  setActiveModal("bayar");
                 }}
-                className={`mt-3 h-[52px] w-full gap-2 rounded-[12px] text-base font-bold text-white shadow-md transition-all active:scale-[0.99] ${
+                className={`mt-3 h-[52px] w-full gap-2 rounded-[12px] text-base font-semibold text-white shadow-md transition-all active:scale-[0.99] ${
                   totalDue === 0 ? "opacity-90" : ""
                 }`}
               >
@@ -1228,6 +1260,117 @@ export function OrderBuilderView({
           </aside>
         </div>
       </div>
+
+      {/* POS Modals & Quick-View Order Drawer (Figcraft Revamp) */}
+      {activeModal === "hold" && (
+        <PosHoldOrderModal
+          isOpen
+          onClose={() => setActiveModal(null)}
+          orderCode={currentOrderCode}
+          tableName={currentTableDisplay}
+          guestCount={guestCount}
+          onConfirmHold={({ label, mode }) => {
+            setOrderItems([]);
+            setDiscountPercent(0);
+            toast.success(
+              mode === "send-kds"
+                ? `Pesanan ditahan & dikirim ke KDS Dapur (${label})`
+                : `Draft kasir disimpan (${label})`,
+            );
+          }}
+        />
+      )}
+
+      {activeModal === "split" && (
+        <PosSplitBillModal
+          isOpen
+          onClose={() => setActiveModal(null)}
+          orderCode={currentOrderCode}
+          tableName={currentTableDisplay}
+          guestCount={Math.max(2, guestCount)}
+          totalBillRp={554400}
+          onConfirmSplit={({ payCode, holdCode, payAmountRp }) => {
+            toast.success(
+              `Tagihan dipecah! Membuka pembayaran ${payCode} (${`Rp ${payAmountRp.toLocaleString("id-ID")}`}), ${holdCode} disimpan sebagai Open Bill.`,
+            );
+            setSplitPaymentOverride({ orderCode: payCode, subtotalRp: payAmountRp });
+            setActiveModal("bayar");
+          }}
+        />
+      )}
+
+      {activeModal === "discount" && (
+        <PosDiscountPinModal
+          isOpen
+          onClose={() => setActiveModal(null)}
+          orderCode={currentOrderCode}
+          subtotalRp={orderItems.length > 0 ? currentSubtotalRp : 480000}
+          onApplyDiscount={({ discountPercentEquivalent, reason }) => {
+            setDiscountPercent(discountPercentEquivalent);
+            toast.success(
+              `Diskon ${discountPercentEquivalent}% berhasil diterapkan (${reason.replace(/^Alasan:\s*/i, "")}).`,
+            );
+          }}
+        />
+      )}
+
+      {activeModal === "bayar" && (
+        <PosPaymentModal
+          isOpen
+          onClose={() => {
+            setActiveModal(null);
+            setSplitPaymentOverride(null);
+          }}
+          orderCode={splitPaymentOverride?.orderCode || "#JM-8492"}
+          tableLabel={`${currentTableShort} · ${fulfilment}`}
+          guestInfo={
+            guestName === "Walk-in guest"
+              ? `Bpk. Hendra · ${guestCount} Tamu`
+              : `${guestName} · ${guestCount} Tamu`
+          }
+          itemCount={orderItems.length > 0 ? orderItems.reduce((s, i) => s + i.qty, 0) : 7}
+          subtotalRp={
+            splitPaymentOverride
+              ? splitPaymentOverride.subtotalRp
+              : orderItems.length > 0
+                ? currentSubtotalRp
+                : 640000
+          }
+          discountPercent={splitPaymentOverride ? 0 : discountPercent > 0 ? discountPercent : 10}
+          onOpenSplitBill={() => setActiveModal("split")}
+          onConfirmPaid={({ method, totalPaidRp, changeRp }) => {
+            setOrderItems([]);
+            setDiscountPercent(0);
+            setSplitPaymentOverride(null);
+            toast.success(
+              `Pembayaran ${method.toUpperCase()} Rp ${totalPaidRp.toLocaleString("id-ID")} Lunas!${
+                changeRp > 0 ? ` Kembalian: Rp ${changeRp.toLocaleString("id-ID")}` : ""
+              }`,
+            );
+          }}
+        />
+      )}
+
+      {activeModal === "quick-view" && (
+        <PosQuickViewOrderDrawer
+          isOpen
+          onClose={() => setActiveModal(null)}
+          orderCode="#JM-8492"
+          tableLabel={`${currentTableShort} · ${fulfilment}`}
+          tableShort={currentTableShort}
+          onEditInOrderBuilder={() => {
+            if (orderItems.length === 0) {
+              setOrderItems([...DEMO_ORDER_ITEMS]);
+            }
+            toast.info("Order dimuat ke Order Builder untuk diedit.");
+          }}
+          onPayNow={() => setActiveModal("bayar")}
+          onPrintBill={() => toast.success("Perintah cetak Guest Check dikirim ke Printer Kasir.")}
+          onVoidOrder={() =>
+            toast.warning("Otorisasi PIN Manager diperlukan untuk Void transaksi #JM-8492.")
+          }
+        />
+      )}
     </div>
   );
 }
