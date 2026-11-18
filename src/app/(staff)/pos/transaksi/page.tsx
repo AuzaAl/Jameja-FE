@@ -2,175 +2,349 @@
 
 import { useState, useMemo, useEffect } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, Receipt, AlertCircle, Filter, Download } from "lucide-react";
+import { ChevronLeft, Search, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { PosSidebarNavigation } from "@/features/pos/components/pos-sidebar-navigation";
+import { PosQuickViewOrderDrawer } from "@/features/pos/components/modals/pos-quick-view-order-drawer";
+import { PosPaymentModal } from "@/features/pos/components/modals/pos-payment-modal";
 
-interface TransactionRow {
-  id: string; // e.g. "JM-8492"
-  orderId: string; // "#JM-8492"
-  table: string; // "Meja 04 (Dine In)"
-  time: string; // "12:45 PM"
-  guestWaiter: string; // "Bpk. Hendra (Ana R.)"
-  itemsSummary: string; // "5 item · Gulab Jamun, Garlic Naan x2..."
-  paymentMethod: string; // "QRIS (BCA)"
-  total: number; // 48.65
-  status: "lunas" | "dibatalkan";
+type OperationalTab = "open-bills" | "history";
+type HistoryFilter = "all" | "my-tables" | "lunas" | "void";
+
+interface ReceiptItemLine {
+  label: string;
+  amountRp: number;
 }
 
-const MOCK_TRANSACTIONS: TransactionRow[] = [
+interface PosOrderRecord {
+  id: string;
+  orderCode: string;
+  tableChannel: string;
+  tableShort: string;
+  timeWib: string;
+  paymentLabel: string;
+  paymentShort: string;
+  staffName: string;
+  guestName: string;
+  isMyTable: boolean;
+  totalRp: number;
+  subtotalRp: number;
+  itemCount: number;
+  discountPercent: number;
+  discountRp: number;
+  serviceAndTaxRp: number;
+  status: "lunas" | "void" | "open-bill";
+  items: ReceiptItemLine[];
+}
+
+const HISTORY_ORDERS: PosOrderRecord[] = [
   {
     id: "JM-8492",
-    orderId: "#JM-8492",
-    table: "Meja 04 (Dine In)",
-    time: "12:45 PM",
-    guestWaiter: "Bpk. Hendra (Ana R.)",
-    itemsSummary: "5 item · Gulab Jamun, Garlic Naan x2...",
-    paymentMethod: "QRIS (BCA)",
-    total: 48.65,
+    orderCode: "#JM-8492",
+    tableChannel: "Meja T-04 · Dine In",
+    tableShort: "Meja T-04",
+    timeWib: "12:04 WIB",
+    paymentLabel: "QRIS",
+    paymentShort: "QRIS",
+    staffName: "Ana R.",
+    guestName: "Bpk. Hendra",
+    isMyTable: true,
+    totalRp: 665280,
+    subtotalRp: 640000,
+    itemCount: 7,
+    discountPercent: 10,
+    discountRp: 64000,
+    serviceAndTaxRp: 89280,
     status: "lunas",
+    items: [
+      { label: "1× Chicken Kadai", amountRp: 145000 },
+      { label: "2× Garlic Naan", amountRp: 70000 },
+      { label: "1× Paneer Tikka + 4 item lain", amountRp: 425000 },
+    ],
   },
   {
     id: "JM-8491",
-    orderId: "#JM-8491",
-    table: "Meja 12 (Dine In)",
-    time: "12:30 PM",
-    guestWaiter: "Ibu Rina (Budi S.)",
-    itemsSummary: "3 item · Chicken Kadai, Basmati Rice...",
-    paymentMethod: "Tunai (Cash)",
-    total: 32.4,
+    orderCode: "#JM-8491",
+    tableChannel: "Meja T-09 · Dine In",
+    tableShort: "Meja T-09",
+    timeWib: "11:52 WIB",
+    paymentLabel: "Tunai",
+    paymentShort: "Tunai",
+    staffName: "Kasir #01",
+    guestName: "Ibu Rina",
+    isMyTable: false,
+    totalRp: 412500,
+    subtotalRp: 357143,
+    itemCount: 4,
+    discountPercent: 0,
+    discountRp: 0,
+    serviceAndTaxRp: 55357,
     status: "lunas",
+    items: [
+      { label: "2× Butter Chicken", amountRp: 240000 },
+      { label: "2× Mango Lassi", amountRp: 90000 },
+      { label: "1× Basmati Rice", amountRp: 27143 },
+    ],
   },
   {
     id: "JM-8490",
-    orderId: "#JM-8490",
-    table: "Takeaway #14",
-    time: "12:15 PM",
-    guestWaiter: "Sdr. Kevin (Kasir 01)",
-    itemsSummary: "2 item · Mango Lassi x2 (Takeaway)",
-    paymentMethod: "E-Wallet (GoPay)",
-    total: 14.2,
+    orderCode: "#JM-8490",
+    tableChannel: "Counter · Pickup",
+    tableShort: "Counter",
+    timeWib: "11:38 WIB",
+    paymentLabel: "Kartu EDC",
+    paymentShort: "Kartu EDC",
+    staffName: "Kasir #01",
+    guestName: "Sdr. Kevin",
+    isMyTable: false,
+    totalRp: 285000,
+    subtotalRp: 246753,
+    itemCount: 3,
+    discountPercent: 0,
+    discountRp: 0,
+    serviceAndTaxRp: 38247,
     status: "lunas",
+    items: [
+      { label: "1× Chicken Biryani", amountRp: 135000 },
+      { label: "2× Garlic Naan", amountRp: 70000 },
+      { label: "1× Masala Chai", amountRp: 41753 },
+    ],
   },
   {
     id: "JM-8489",
-    orderId: "#JM-8489",
-    table: "Meja 02 (Dine In)",
-    time: "11:58 AM",
-    guestWaiter: "Bpk. Surya (Ana R.)",
-    itemsSummary: "8 item · Family Feast, Butter Chicken...",
-    paymentMethod: "Kartu Mandiri",
-    total: 92.1,
+    orderCode: "#JM-8489",
+    tableChannel: "Meja T-02 · Dine In",
+    tableShort: "Meja T-02",
+    timeWib: "11:20 WIB",
+    paymentLabel: "QRIS",
+    paymentShort: "QRIS",
+    staffName: "Ana R.",
+    guestName: "Bpk. Surya",
+    isMyTable: true,
+    totalRp: 540000,
+    subtotalRp: 467532,
+    itemCount: 6,
+    discountPercent: 0,
+    discountRp: 0,
+    serviceAndTaxRp: 72468,
     status: "lunas",
+    items: [
+      { label: "1× Tandoori Chicken Platter", amountRp: 215000 },
+      { label: "2× Butter Chicken", amountRp: 180000 },
+      { label: "3× Minuman & Dessert", amountRp: 72532 },
+    ],
   },
   {
     id: "JM-8488",
-    orderId: "#JM-8488",
-    table: "Meja 07 (Dine In)",
-    time: "11:40 AM",
-    guestWaiter: "Tamu Meja 07 (Budi S.)",
-    itemsSummary: "4 item · Vegetable Pakoras x2, Tea...",
-    paymentMethod: "—",
-    total: 28.5,
-    status: "dibatalkan",
+    orderCode: "#JM-8488",
+    tableChannel: "Delivery · GrabFood",
+    tableShort: "Delivery",
+    timeWib: "11:05 WIB",
+    paymentLabel: "QRIS",
+    paymentShort: "QRIS",
+    staffName: "Kasir #01",
+    guestName: "Order #GF-402",
+    isMyTable: false,
+    totalRp: 198000,
+    subtotalRp: 171429,
+    itemCount: 3,
+    discountPercent: 0,
+    discountRp: 0,
+    serviceAndTaxRp: 26571,
+    status: "lunas",
+    items: [
+      { label: "1× Vegetable Pakoras", amountRp: 65000 },
+      { label: "1× Dal Makhani", amountRp: 75000 },
+      { label: "1× Garlic Naan", amountRp: 31429 },
+    ],
   },
   {
     id: "JM-8487",
-    orderId: "#JM-8487",
-    table: "Meja 09 (Dine In)",
-    time: "11:25 AM",
-    guestWaiter: "Tamu Meja 09 (Ana R.)",
-    itemsSummary: "3 item · Chicken Biryani, Mango Lassi",
-    paymentMethod: "QRIS (Shopee)",
-    total: 36.8,
-    status: "lunas",
+    orderCode: "#JM-8487",
+    tableChannel: "Meja T-06 · Dine In",
+    tableShort: "Meja T-06",
+    timeWib: "10:48 WIB",
+    paymentLabel: "Tunai",
+    paymentShort: "Tunai",
+    staffName: "Void PIN",
+    guestName: "Tamu Meja T-06",
+    isMyTable: false,
+    totalRp: 320000,
+    subtotalRp: 277056,
+    itemCount: 4,
+    discountPercent: 0,
+    discountRp: 0,
+    serviceAndTaxRp: 42944,
+    status: "void",
+    items: [
+      { label: "2× Mutton Biryani", amountRp: 190000 },
+      { label: "2× Mango Lassi", amountRp: 87056 },
+    ],
   },
   {
     id: "JM-8486",
-    orderId: "#JM-8486",
-    table: "Meja 03 (Dine In)",
-    time: "11:10 AM",
-    guestWaiter: "Ibu Dewi (Budi S.)",
-    itemsSummary: "5 item · Mutton Biryani, Garlic Naan x2...",
-    paymentMethod: "Kartu BCA",
-    total: 64.5,
+    orderCode: "#JM-8486",
+    tableChannel: "Meja T-01 · Dine In",
+    tableShort: "Meja T-01",
+    timeWib: "10:30 WIB",
+    paymentLabel: "Kartu EDC",
+    paymentShort: "Kartu EDC",
+    staffName: "Ana R.",
+    guestName: "Ibu Dewi",
+    isMyTable: true,
+    totalRp: 780000,
+    subtotalRp: 675325,
+    itemCount: 8,
+    discountPercent: 0,
+    discountRp: 0,
+    serviceAndTaxRp: 104675,
     status: "lunas",
-  },
-  {
-    id: "JM-8485",
-    orderId: "#JM-8485",
-    table: "Meja 11 (Dine In)",
-    time: "10:55 AM",
-    guestWaiter: "Tamu Meja 11 (Ana R.)",
-    itemsSummary: "2 item · Paneer Tikka, Mango Lassi",
-    paymentMethod: "QRIS BCA",
-    total: 22.0,
-    status: "lunas",
-  },
-  {
-    id: "JM-8484",
-    orderId: "#JM-8484",
-    table: "Takeaway #04",
-    time: "10:42 AM",
-    guestWaiter: "Rian H. (Kasir)",
-    itemsSummary: "3 item · Chicken Tandoori, Roti Canai",
-    paymentMethod: "GoPay",
-    total: 31.5,
-    status: "lunas",
-  },
-  {
-    id: "JM-8483",
-    orderId: "#JM-8483",
-    table: "Meja 05 (Dine In)",
-    time: "10:30 AM",
-    guestWaiter: "Keluarga Gunawan (Budi S.)",
-    itemsSummary: "6 item · Family Tandoor Set, Teh Tarik x4",
-    paymentMethod: "Tunai",
-    total: 88.0,
-    status: "lunas",
-  },
-  {
-    id: "JM-8482",
-    orderId: "#JM-8482",
-    table: "Meja 01 (Dine In)",
-    time: "10:15 AM",
-    guestWaiter: "Bpk. Aditya (Ana R.)",
-    itemsSummary: "2 item · Gulab Jamun x2, Masala Tea",
-    paymentMethod: "ShopeePay",
-    total: 16.5,
-    status: "lunas",
-  },
-  {
-    id: "JM-8481",
-    orderId: "#JM-8481",
-    table: "Meja 08 (Dine In)",
-    time: "09:50 AM",
-    guestWaiter: "Tamu Meja 08 (Budi S.)",
-    itemsSummary: "4 item · Butter Chicken, Naan x2, Lassi",
-    paymentMethod: "Kartu Mandiri",
-    total: 44.8,
-    status: "lunas",
+    items: [
+      { label: "2× Family Feast Combo", amountRp: 450000 },
+      { label: "4× Garlic Naan", amountRp: 140000 },
+      { label: "2× Gulab Jamun", amountRp: 85325 },
+    ],
   },
 ];
 
-const PERIOD_CHIPS = [
-  { id: "today", label: "Hari Ini (48)" },
-  { id: "yesterday", label: "Kemarin (92)" },
-  { id: "7days", label: "7 Hari" },
-  { id: "thisMonth", label: "Bulan Ini" },
+const OPEN_BILL_ORDERS: PosOrderRecord[] = [
+  {
+    id: "A-118",
+    orderCode: "#A-118",
+    tableChannel: "Meja T-04 · Dine In",
+    tableShort: "Meja T-04",
+    timeWib: "12:18 WIB",
+    paymentLabel: "Open Bill",
+    paymentShort: "Open Bill",
+    staffName: "Ana R.",
+    guestName: "Bpk. Hendra",
+    isMyTable: true,
+    totalRp: 554400,
+    subtotalRp: 480000,
+    itemCount: 6,
+    discountPercent: 0,
+    discountRp: 0,
+    serviceAndTaxRp: 74400,
+    status: "open-bill",
+    items: [
+      { label: "1× Butter Chicken", amountRp: 145000 },
+      { label: "2× Garlic Naan", amountRp: 70000 },
+      { label: "1× Vegetable Pakoras + 2 item lain", amountRp: 265000 },
+    ],
+  },
+  {
+    id: "A-117",
+    orderCode: "#A-117",
+    tableChannel: "Meja T-07 · Dine In",
+    tableShort: "Meja T-07",
+    timeWib: "12:12 WIB",
+    paymentLabel: "Open Bill",
+    paymentShort: "Open Bill",
+    staffName: "Ana R.",
+    guestName: "Ibu Laras",
+    isMyTable: true,
+    totalRp: 346500,
+    subtotalRp: 300000,
+    itemCount: 4,
+    discountPercent: 0,
+    discountRp: 0,
+    serviceAndTaxRp: 46500,
+    status: "open-bill",
+    items: [
+      { label: "1× Chicken Tikka Masala", amountRp: 140000 },
+      { label: "1× Dal Makhani", amountRp: 90000 },
+      { label: "2× Mango Lassi", amountRp: 70000 },
+    ],
+  },
+  {
+    id: "A-116",
+    orderCode: "#A-116",
+    tableChannel: "Meja T-11 · Dine In",
+    tableShort: "Meja T-11",
+    timeWib: "12:05 WIB",
+    paymentLabel: "Open Bill",
+    paymentShort: "Open Bill",
+    staffName: "Kasir #01",
+    guestName: "Tamu VIP",
+    isMyTable: false,
+    totalRp: 890000,
+    subtotalRp: 770563,
+    itemCount: 9,
+    discountPercent: 0,
+    discountRp: 0,
+    serviceAndTaxRp: 119437,
+    status: "open-bill",
+    items: [
+      { label: "3× Chicken Biryani", amountRp: 405000 },
+      { label: "2× Paneer Tikka", amountRp: 240000 },
+      { label: "4× Minuman Segar", amountRp: 125563 },
+    ],
+  },
+  {
+    id: "A-115",
+    orderCode: "#A-115",
+    tableChannel: "Meja T-03 · Dine In",
+    tableShort: "Meja T-03",
+    timeWib: "11:58 WIB",
+    paymentLabel: "Open Bill",
+    paymentShort: "Open Bill",
+    staffName: "Ana R.",
+    guestName: "Bpk. Dimas",
+    isMyTable: true,
+    totalRp: 231000,
+    subtotalRp: 200000,
+    itemCount: 3,
+    discountPercent: 0,
+    discountRp: 0,
+    serviceAndTaxRp: 31000,
+    status: "open-bill",
+    items: [
+      { label: "1× Butter Chicken", amountRp: 130000 },
+      { label: "2× Garlic Naan", amountRp: 70000 },
+    ],
+  },
+  {
+    id: "A-114",
+    orderCode: "#A-114",
+    tableChannel: "Meja T-08 · Dine In",
+    tableShort: "Meja T-08",
+    timeWib: "11:45 WIB",
+    paymentLabel: "Open Bill",
+    paymentShort: "Open Bill",
+    staffName: "Kasir #01",
+    guestName: "Grup Kantor",
+    isMyTable: false,
+    totalRp: 615000,
+    subtotalRp: 532468,
+    itemCount: 7,
+    discountPercent: 0,
+    discountRp: 0,
+    serviceAndTaxRp: 82532,
+    status: "open-bill",
+    items: [
+      { label: "2× Chicken Kadai", amountRp: 290000 },
+      { label: "3× Garlic Naan", amountRp: 105000 },
+      { label: "2× Basmati Rice + Minuman", amountRp: 137468 },
+    ],
+  },
 ];
+
+function formatRp(amount: number): string {
+  return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
+}
 
 export default function PosTransaksiPage() {
   const router = useRouter();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeChip, setActiveChip] = useState("today");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [statusFilter, setStatusFilter] = useState<"all" | "lunas" | "dibatalkan">("all");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<OperationalTab>("history");
+  const [activeFilter, setActiveFilter] = useState<HistoryFilter>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedId, setSelectedId] = useState<string>("JM-8492");
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
 
-  // Keyboard shortcut: ⌘B / Ctrl+B
+  // Keyboard shortcut: ⌘B / Ctrl+B to toggle POS sidebar
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") {
@@ -182,377 +356,544 @@ export default function PosTransaksiPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Filtered rows
-  const filteredTransactions = useMemo(() => {
-    let result = MOCK_TRANSACTIONS;
+  const sourceList = activeTab === "history" ? HISTORY_ORDERS : OPEN_BILL_ORDERS;
 
-    if (statusFilter !== "all") {
-      result = result.filter((t) => t.status === statusFilter);
+  const filteredList = useMemo(() => {
+    let result = sourceList;
+    if (activeFilter === "my-tables") {
+      result = result.filter((o) => o.isMyTable);
+    } else if (activeFilter === "lunas") {
+      result = result.filter((o) => o.status === "lunas");
+    } else if (activeFilter === "void") {
+      result = result.filter((o) => o.status === "void");
     }
 
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       result = result.filter(
-        (t) =>
-          t.orderId.toLowerCase().includes(q) ||
-          t.table.toLowerCase().includes(q) ||
-          t.guestWaiter.toLowerCase().includes(q) ||
-          t.itemsSummary.toLowerCase().includes(q) ||
-          t.paymentMethod.toLowerCase().includes(q),
+        (o) =>
+          o.orderCode.toLowerCase().includes(q) ||
+          o.tableChannel.toLowerCase().includes(q) ||
+          o.guestName.toLowerCase().includes(q) ||
+          o.staffName.toLowerCase().includes(q),
       );
     }
-
     return result;
-  }, [searchQuery, statusFilter]);
+  }, [sourceList, activeFilter, searchQuery]);
 
-  function handleExportData() {
-    toast.success("Mengekspor Data Transaksi...", {
-      description: "File riwayat transaksi berhasil disiapkan untuk diunduh (CSV).",
-    });
-  }
+  const selectedOrder =
+    filteredList.find((o) => o.id === selectedId) || filteredList[0] || sourceList[0];
 
-  function handleFilterStatusToggle() {
-    if (statusFilter === "all") {
-      setStatusFilter("lunas");
-      toast.info("Filter aktif: Hanya menampilkan transaksi Lunas");
-    } else if (statusFilter === "lunas") {
-      setStatusFilter("dibatalkan");
-      toast.info("Filter aktif: Hanya menampilkan transaksi Dibatalkan");
-    } else {
-      setStatusFilter("all");
-      toast.info("Filter direset: Menampilkan semua status");
-    }
-  }
+  const handleSwitchTab = (tab: OperationalTab) => {
+    setActiveTab(tab);
+    setActiveFilter("all");
+    const first = tab === "history" ? HISTORY_ORDERS[0] : OPEN_BILL_ORDERS[0];
+    if (first) setSelectedId(first.id);
+  };
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-[#FAFAFA] font-sans antialiased select-none dark:bg-zinc-950">
-      {/* 1. Left Collapsible POS Sidebar Navigation */}
+    <div className="flex h-dvh w-full overflow-hidden bg-white font-sans antialiased select-none">
+      {/* Collapsible POS Navigation Sidebar */}
       <PosSidebarNavigation
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
         activeItem="orders"
       />
 
-      {/* 2. Main Work Area */}
-      <div className="flex flex-1 flex-col overflow-hidden">
-        {/* Window Title Bar (52px) */}
-        <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-[#E4E4E7] bg-white px-5 dark:border-zinc-800 dark:bg-zinc-900">
-          {/* Leading: Sidebar toggle button + Divider + Breadcrumb */}
+      {/* Main Window Shell */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-white">
+        {/* 1. Window Title Bar (52px) */}
+        <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-[#E4E4E7]/80 bg-white px-5">
+          {/* Leading */}
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setIsSidebarOpen((prev) => !prev)}
-              title={isSidebarOpen ? "Tutup Sidebar Navigasi (⌘B)" : "Buka Sidebar Navigasi (⌘B)"}
-              className="flex h-[26.35px] w-[28px] cursor-pointer items-center justify-center rounded-lg bg-[#18181B] text-white shadow-xs transition hover:opacity-90 active:scale-95 dark:bg-zinc-800"
+              title="Toggle Sidebar Navigasi (⌘B)"
+              className="flex h-[26.4px] w-[28px] cursor-pointer items-center justify-center rounded-[8px] bg-[#18181B] transition hover:opacity-90 active:scale-95"
             >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M4 6h16" />
-                <path d="M7 6v12" />
-                <path d="M17 6v12" />
-                <path d="M4 10h16" />
-              </svg>
+              <Image
+                src="/images/auth/JamejaLogo.png"
+                alt="JaMeja"
+                width={20}
+                height={20}
+                className="size-5 object-contain"
+              />
             </button>
-
-            <div className="h-3.5 w-px bg-[#E4E4E7] dark:bg-zinc-800" />
-
-            <span className="text-[13px] font-normal text-[#71717A] dark:text-zinc-400">
-              POS / Riwayat Transaksi
-            </span>
+            <span className="h-[14px] w-[1px] bg-[#E4E4E7]" />
+            <span className="text-[13px] font-normal text-[#71717A]">POS / Riwayat Transaksi</span>
           </div>
 
-          {/* Trailing: Circular Profile Avatar (26px) */}
-          <div className="relative size-[26px] shrink-0 overflow-hidden rounded-full border border-[#E4E4E7] shadow-2xs dark:border-zinc-700">
+          {/* Right Avatar */}
+          <div className="flex size-[26px] items-center justify-center overflow-hidden rounded-full bg-[#18181B] text-[10px] font-semibold text-white ring-1 ring-black/10">
             <Image
-              src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"
-              alt="Staff Avatar"
-              fill
-              unoptimized
-              className="object-cover"
+              src="/images/server-avatar.png"
+              alt="Kasir"
+              width={26}
+              height={26}
+              className="size-full object-cover"
             />
           </div>
         </header>
 
-        {/* Main Content: Transaction History View (Fullscreen Scrollable) */}
-        <main className="flex flex-1 flex-col gap-4 overflow-y-auto p-4 xl:p-5">
-          {/* 1. Toolbar Row (h: 40px) */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* Toolbar Left: Search + Filter Chips */}
-            <div className="flex flex-wrap items-center gap-3">
-              {/* Search Input Field (300px) */}
-              <div className="relative flex w-[300px] items-center">
-                <Search className="pointer-events-none absolute left-3 size-4 text-[#71717A] dark:text-zinc-400" />
+        {/* 2. Main Content Split Area (padding 24px, gap 24px, bg #F8F8FA) */}
+        <main className="flex min-h-0 flex-1 flex-col gap-6 overflow-hidden bg-[#F8F8FA] p-6 lg:flex-row">
+          {/* LEFT COLUMN: Orders & History Feed (flex-1) */}
+          <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+            {/* Header Row (40px) */}
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+              {/* Header Left */}
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => router.push("/pos")}
+                  aria-label="Kembali ke POS"
+                  className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-white text-[#09090B] transition hover:bg-zinc-50 active:scale-95"
+                  style={{
+                    border: "1px solid transparent",
+                    backgroundImage:
+                      "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
+                    backgroundOrigin: "border-box",
+                    backgroundClip: "padding-box, border-box",
+                  }}
+                >
+                  <ChevronLeft className="size-4.5 text-[#09090B]" />
+                </button>
+
+                <h1 className="text-[20px] font-semibold tracking-tight text-[#09090B]">
+                  Daftar Order &amp; Riwayat
+                </h1>
+
+                {/* Operational Mode Tabs */}
+                <div className="flex h-[37px] items-center gap-1 rounded-[10px] bg-[#F4F4F5] p-1">
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchTab("open-bills")}
+                    className={`flex h-[29px] cursor-pointer items-center rounded-[8px] px-3 text-[12px] transition ${
+                      activeTab === "open-bills"
+                        ? "bg-[#EFF6FF] font-semibold text-[#2563EB]"
+                        : "font-medium text-[#64748B] hover:text-[#09090B]"
+                    }`}
+                    style={
+                      activeTab === "open-bills"
+                        ? {
+                            border: "1px solid transparent",
+                            backgroundImage:
+                              "linear-gradient(#EFF6FF, #EFF6FF), linear-gradient(to bottom, #2563EB 0%, rgba(37, 99, 235, 0.1) 100%)",
+                            backgroundOrigin: "border-box",
+                            backgroundClip: "padding-box, border-box",
+                          }
+                        : undefined
+                    }
+                  >
+                    Open Bills (5)
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchTab("history")}
+                    className={`flex h-[29px] cursor-pointer items-center rounded-[8px] px-3 text-[12px] transition ${
+                      activeTab === "history"
+                        ? "bg-[#EFF6FF] font-semibold text-[#2563EB]"
+                        : "font-medium text-[#64748B] hover:text-[#09090B]"
+                    }`}
+                    style={
+                      activeTab === "history"
+                        ? {
+                            border: "1px solid transparent",
+                            backgroundImage:
+                              "linear-gradient(#EFF6FF, #EFF6FF), linear-gradient(to bottom, #2563EB 0%, rgba(37, 99, 235, 0.1) 100%)",
+                            backgroundOrigin: "border-box",
+                            backgroundClip: "padding-box, border-box",
+                          }
+                        : undefined
+                    }
+                  >
+                    Riwayat Selesai (42)
+                  </button>
+                </div>
+              </div>
+
+              {/* Search Input (280x40) */}
+              <div
+                className="flex h-10 w-full items-center gap-2 rounded-[10px] bg-white px-3 sm:w-[280px]"
+                style={{
+                  border: "1px solid transparent",
+                  backgroundImage:
+                    "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
+                  backgroundOrigin: "border-box",
+                  backgroundClip: "padding-box, border-box",
+                }}
+              >
+                <Search className="size-4 shrink-0 text-[#71717A]" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari order ID (#JM-...), meja..."
-                  className="h-10 w-full rounded-xl border border-[#E4E4E7] bg-white pr-3 pl-9 text-xs text-[#18181B] shadow-2xs outline-hidden placeholder:text-[#A1A1AA] focus:border-[#71717A] focus:ring-1 focus:ring-[#71717A] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                  placeholder="Cari #Order atau meja..."
+                  className="w-full bg-transparent text-[13px] text-[#09090B] outline-none placeholder:text-[#71717A]"
                 />
               </div>
+            </div>
 
-              {/* Filter Chips */}
-              <div className="flex items-center gap-1.5">
-                {PERIOD_CHIPS.map((chip) => {
-                  const isActive = activeChip === chip.id;
+            {/* Filter Bar (49px) */}
+            <div
+              className="flex min-h-[49px] shrink-0 flex-wrap items-center justify-between gap-2 rounded-[12px] bg-white px-4 py-2.5"
+              style={{
+                border: "1px solid transparent",
+                backgroundImage:
+                  "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
+                backgroundOrigin: "border-box",
+                backgroundClip: "padding-box, border-box",
+              }}
+            >
+              {/* Filter Pills */}
+              <div className="flex flex-wrap items-center gap-2">
+                {(
+                  [
+                    {
+                      id: "all",
+                      label: activeTab === "history" ? "Semua · 42" : "Semua · 5",
+                    },
+                    { id: "my-tables", label: "Meja Saya (Waiter)" },
+                    ...(activeTab === "history"
+                      ? [
+                          { id: "lunas" as const, label: "Lunas · 40" },
+                          { id: "void" as const, label: "Void · 2" },
+                        ]
+                      : []),
+                  ] as Array<{ id: HistoryFilter; label: string }>
+                ).map((pill) => {
+                  const isActive = activeFilter === pill.id;
                   return (
                     <button
-                      key={chip.id}
+                      key={pill.id}
                       type="button"
-                      onClick={() => setActiveChip(chip.id)}
-                      className={`h-[34px] cursor-pointer rounded-lg px-3.5 text-xs font-medium transition ${
+                      onClick={() => setActiveFilter(pill.id)}
+                      className={`inline-flex h-[27px] cursor-pointer items-center rounded-full px-3 text-[12px] transition ${
                         isActive
-                          ? "bg-[#18181B] text-white shadow-2xs dark:bg-zinc-100 dark:text-zinc-900"
-                          : "bg-white text-[#52525B] hover:bg-zinc-100 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                          ? "bg-[#EFF6FF] font-semibold text-[#2563EB]"
+                          : "bg-[#F4F4F5] font-medium text-[#71717A] hover:bg-zinc-200/70 hover:text-[#18181B]"
                       }`}
                     >
-                      {chip.label}
+                      {pill.label}
                     </button>
                   );
                 })}
               </div>
+
+              {/* Shift Total */}
+              <span className="shrink-0 text-[13px] font-medium text-[#18181B] tabular-nums">
+                Total Shift: Rp 14.820.000
+              </span>
             </div>
 
-            {/* Toolbar Right: Filter Status & Export Data */}
-            <div className="flex items-center gap-2">
-              {/* Filter Status Button */}
+            {/* Transaction Feed Card (flex-1 scrollable) */}
+            <div
+              className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto rounded-[16px] bg-white p-3"
+              style={{
+                border: "1px solid transparent",
+                backgroundImage:
+                  "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
+                backgroundOrigin: "border-box",
+                backgroundClip: "padding-box, border-box",
+              }}
+            >
+              {filteredList.length === 0 ? (
+                <div className="flex flex-1 flex-col items-center justify-center py-16 text-center">
+                  <p className="text-[14px] font-semibold text-[#09090B]">
+                    Tidak ada order yang cocok
+                  </p>
+                  <p className="mt-1 text-[12px] text-[#71717A]">
+                    Coba ubah kata kunci pencarian atau pilih filter lainnya.
+                  </p>
+                </div>
+              ) : (
+                filteredList.map((tx) => {
+                  const isSelected = selectedOrder?.id === tx.id;
+                  return (
+                    <button
+                      key={tx.id}
+                      type="button"
+                      onClick={() => setSelectedId(tx.id)}
+                      className={`flex h-[68px] w-full shrink-0 cursor-pointer items-center justify-between gap-3 rounded-[12px] px-4 py-3 text-left transition ${
+                        isSelected ? "bg-[#EFF6FF]" : "bg-white hover:bg-[#F8F8FA]"
+                      }`}
+                      style={
+                        isSelected
+                          ? {
+                              border: "1px solid transparent",
+                              backgroundImage:
+                                "linear-gradient(#EFF6FF, #EFF6FF), linear-gradient(to bottom, #2563EB 0%, rgba(37, 99, 235, 0.1) 100%)",
+                              backgroundOrigin: "border-box",
+                              backgroundClip: "padding-box, border-box",
+                            }
+                          : { border: "1px solid transparent" }
+                      }
+                    >
+                      {/* Tx Left */}
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`text-[14px] font-semibold tabular-nums ${
+                              isSelected ? "text-[#2563EB]" : "text-[#09090B]"
+                            }`}
+                          >
+                            {tx.orderCode}
+                          </span>
+                          <span className="truncate text-[13px] font-medium text-[#18181B]">
+                            {tx.tableChannel}
+                          </span>
+                        </div>
+                        <span className="truncate text-[12px] font-normal text-[#71717A]">
+                          {tx.timeWib} · {tx.paymentLabel} · {tx.staffName}
+                        </span>
+                      </div>
+
+                      {/* Tx Right */}
+                      <div className="flex shrink-0 items-center gap-3">
+                        <span className="text-[14px] font-semibold text-[#09090B] tabular-nums">
+                          {formatRp(tx.totalRp)}
+                        </span>
+
+                        {tx.status === "lunas" ? (
+                          <span className="inline-flex h-[23px] min-w-[55px] items-center justify-center rounded-full bg-[#ECFDF5] px-2.5 text-[12px] font-semibold text-[#065F46]">
+                            Lunas
+                          </span>
+                        ) : tx.status === "void" ? (
+                          <span className="inline-flex h-[23px] min-w-[46px] items-center justify-center rounded-full bg-[#FFE4E6] px-2.5 text-[12px] font-semibold text-[#9F1239]">
+                            Void
+                          </span>
+                        ) : (
+                          <span className="inline-flex h-[23px] items-center justify-center rounded-full bg-[#EFF6FF] px-2.5 text-[12px] font-semibold text-[#2563EB]">
+                            Open Bill
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </section>
+
+          {/* RIGHT COLUMN: Live E-Receipt Inspector (380px) */}
+          {selectedOrder && (
+            <aside className="flex w-full shrink-0 flex-col gap-4 overflow-y-auto lg:w-[380px]">
+              {/* E-Receipt Card (380x371) */}
+              <div
+                className="flex shrink-0 flex-col gap-3 rounded-[16px] bg-white p-6"
+                style={{
+                  border: "1px solid transparent",
+                  backgroundImage:
+                    "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
+                  backgroundOrigin: "border-box",
+                  backgroundClip: "padding-box, border-box",
+                }}
+              >
+                {/* Receipt Eyebrow */}
+                <div className="flex items-center justify-between">
+                  <span className="text-[12px] font-semibold tracking-wide text-[#71717A] uppercase">
+                    E-RECEIPT RESMI
+                  </span>
+                  {selectedOrder.status === "lunas" ? (
+                    <span className="inline-flex h-[23px] items-center rounded-full bg-[#ECFDF5] px-2.5 text-[12px] font-semibold text-[#065F46]">
+                      Lunas
+                    </span>
+                  ) : selectedOrder.status === "void" ? (
+                    <span className="inline-flex h-[23px] items-center rounded-full bg-[#FFE4E6] px-2.5 text-[12px] font-semibold text-[#9F1239]">
+                      Void
+                    </span>
+                  ) : (
+                    <span className="inline-flex h-[23px] items-center rounded-full bg-[#EFF6FF] px-2.5 text-[12px] font-semibold text-[#2563EB]">
+                      Open Bill
+                    </span>
+                  )}
+                </div>
+
+                {/* Order Number & Meta */}
+                <div className="flex flex-col gap-1">
+                  <h2 className="text-[18px] font-semibold tracking-tight text-[#09090B]">
+                    Order {selectedOrder.orderCode}
+                  </h2>
+                  <p className="text-[12px] font-normal text-[#71717A]">
+                    {selectedOrder.tableShort} · {selectedOrder.guestName} · {selectedOrder.timeWib}
+                  </p>
+                </div>
+
+                <div className="h-[1px] w-full bg-[#E4E4E7]" />
+
+                {/* Item Lines */}
+                <div className="flex flex-col gap-2.5 text-[12px]">
+                  {selectedOrder.items.map((item) => (
+                    <div key={item.label} className="flex items-center justify-between gap-2">
+                      <span className="truncate text-[#64748B]">{item.label}</span>
+                      <span className="shrink-0 font-medium text-[#09090B] tabular-nums">
+                        {formatRp(item.amountRp)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="h-[1px] w-full bg-[#E4E4E7]" />
+
+                {/* Financial Summary */}
+                <div className="flex flex-col gap-2.5 text-[12px]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#64748B]">
+                      Subtotal ({selectedOrder.itemCount} item)
+                    </span>
+                    <span className="font-medium text-[#09090B] tabular-nums">
+                      {formatRp(selectedOrder.subtotalRp)}
+                    </span>
+                  </div>
+
+                  {selectedOrder.discountRp > 0 && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#64748B]">
+                        Diskon Member ({selectedOrder.discountPercent}%)
+                      </span>
+                      <span className="font-medium text-[#2563EB] tabular-nums">
+                        -{formatRp(selectedOrder.discountRp)}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#64748B]">Service 5% + PB1 10%</span>
+                    <span className="font-medium text-[#09090B] tabular-nums">
+                      {formatRp(selectedOrder.serviceAndTaxRp)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="h-[1px] w-full bg-[#E4E4E7]" />
+
+                {/* Total Lunas Row */}
+                <div className="flex items-center justify-between">
+                  <span className="text-[13px] font-semibold text-[#09090B]">
+                    {selectedOrder.status === "open-bill"
+                      ? "Total Tagihan"
+                      : selectedOrder.status === "void"
+                        ? "Total Void"
+                        : `Total Lunas (${selectedOrder.paymentShort})`}
+                  </span>
+                  <span className="text-[20px] font-semibold text-[#09090B] tabular-nums">
+                    {formatRp(selectedOrder.totalRp)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Primary CTA: Cetak Ulang Struk (380x48) */}
               <button
                 type="button"
-                onClick={handleFilterStatusToggle}
-                className="flex h-[39px] cursor-pointer items-center gap-2 rounded-xl border border-[#E4E4E7] bg-white px-4 text-[13px] font-semibold text-[#18181B] shadow-2xs transition hover:bg-zinc-50 active:scale-95 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                onClick={() => {
+                  if (selectedOrder.status === "open-bill") {
+                    setIsPaymentModalOpen(true);
+                  } else {
+                    toast.success(
+                      `Struk ${selectedOrder.orderCode} berhasil dikirim ulang ke Printer Kasir 80mm.`,
+                    );
+                  }
+                }}
+                className="flex h-12 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[12px] text-[15px] font-semibold text-white shadow-sm transition hover:opacity-95 active:scale-[0.99]"
+                style={{
+                  background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
+                }}
               >
-                <Filter className="size-3.5 text-[#71717A] dark:text-zinc-400" />
+                <Printer className="size-4 text-white" />
                 <span>
-                  {statusFilter === "all"
-                    ? "Filter Status"
-                    : statusFilter === "lunas"
-                      ? "Status: Lunas"
-                      : "Status: Batal"}
+                  {selectedOrder.status === "open-bill"
+                    ? "Bayar Tagihan Sekarang"
+                    : "Cetak Ulang Struk"}
                 </span>
               </button>
 
-              {/* Export Data Button */}
-              <button
-                type="button"
-                onClick={handleExportData}
-                className="flex h-[39px] cursor-pointer items-center gap-2 rounded-xl border border-[#E4E4E7] bg-white px-4 text-[13px] font-semibold text-[#18181B] shadow-2xs transition hover:bg-zinc-50 active:scale-95 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-              >
-                <Download className="size-3.5 text-[#71717A] dark:text-zinc-400" />
-                <span>Export Data</span>
-              </button>
-            </div>
-          </div>
-
-          {/* 2. Stats Summary Row (4 Metric Cards) */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {/* Card 1: Total Omset Hari Ini */}
-            <div className="flex flex-col justify-between rounded-xl border border-[#E4E4E7] bg-white p-[14px_16px] shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[12px] font-medium text-[#71717A] dark:text-zinc-400">
-                Total Omset Hari Ini
-              </span>
-              <div className="my-1 text-[22px] font-semibold text-[#18181B] dark:text-zinc-100">
-                $1,842.50
-              </div>
-              <span className="text-[11px] font-medium text-[#10B981]">+12.4% vs kemarin</span>
-            </div>
-
-            {/* Card 2: Total Transaksi */}
-            <div className="flex flex-col justify-between rounded-xl border border-[#E4E4E7] bg-white p-[14px_16px] shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[12px] font-medium text-[#71717A] dark:text-zinc-400">
-                Total Transaksi
-              </span>
-              <div className="my-1 text-[22px] font-semibold text-[#18181B] dark:text-zinc-100">
-                48 Pesanan
-              </div>
-              <span className="text-[11px] font-medium text-[#71717A] dark:text-zinc-400">
-                Rata-rata $38.38 / meja
-              </span>
-            </div>
-
-            {/* Card 3: Pembayaran Digital */}
-            <div className="flex flex-col justify-between rounded-xl border border-[#E4E4E7] bg-white p-[14px_16px] shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[12px] font-medium text-[#71717A] dark:text-zinc-400">
-                Pembayaran Digital
-              </span>
-              <div className="my-1 text-[22px] font-semibold text-[#18181B] dark:text-zinc-100">
-                78.4%
-              </div>
-              <span className="text-[11px] font-medium text-[#6366F1]">38 QRIS &amp; E-Wallet</span>
-            </div>
-
-            {/* Card 4: Meja Sedang Aktif */}
-            <div className="flex flex-col justify-between rounded-xl border border-[#E4E4E7] bg-white p-[14px_16px] shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[12px] font-medium text-[#71717A] dark:text-zinc-400">
-                Meja Sedang Aktif
-              </span>
-              <div className="my-1 text-[22px] font-semibold text-[#18181B] dark:text-zinc-100">
-                3 Meja
-              </div>
-              <span className="text-[11px] font-medium text-[#F59E0B]">Meja 04, 07, 12 aktif</span>
-            </div>
-          </div>
-
-          {/* 3. Transaction Table Card */}
-          <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-[#E4E4E7] bg-white shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
-            {/* Scrollable Table Viewport */}
-            <div className="flex-1 overflow-x-auto overflow-y-auto">
-              <table className="w-full min-w-[1100px] border-collapse text-left text-xs">
-                {/* Table Header */}
-                <thead>
-                  <tr className="h-10 border-b border-[#E4E4E7] bg-[#FAFAFA] text-[11px] font-semibold tracking-wider text-[#71717A] uppercase dark:border-zinc-800 dark:bg-zinc-800/60 dark:text-zinc-400">
-                    <th className="px-5 py-2 font-semibold">ORDER ID</th>
-                    <th className="px-3 py-2 font-semibold">MEJA / TIPE</th>
-                    <th className="px-3 py-2 font-semibold">WAKTU</th>
-                    <th className="px-3 py-2 font-semibold">TAMU / WAITER</th>
-                    <th className="px-3 py-2 font-semibold">RINGKASAN ITEM</th>
-                    <th className="px-3 py-2 font-semibold">METODE BAYAR</th>
-                    <th className="px-3 py-2 font-semibold">TOTAL</th>
-                    <th className="px-3 py-2 font-semibold">STATUS</th>
-                    <th className="py-2 pr-5 pl-3 text-right font-semibold">AKSI</th>
-                  </tr>
-                </thead>
-
-                {/* Table Body */}
-                <tbody className="divide-y divide-[#F4F4F5] dark:divide-zinc-800/80">
-                  {filteredTransactions.map((item) => (
-                    <tr
-                      key={item.id}
-                      onClick={() => router.push(`/pos/order/${item.id}`)}
-                      className="h-[52px] cursor-pointer transition hover:bg-[#FAFAFA] dark:hover:bg-zinc-800/40"
-                    >
-                      {/* ORDER ID */}
-                      <td className="px-5 py-3 text-[13px] font-semibold text-[#18181B] dark:text-zinc-100">
-                        {item.orderId}
-                      </td>
-
-                      {/* MEJA / TIPE */}
-                      <td className="px-3 py-3 text-[13px] font-normal text-[#18181B] dark:text-zinc-200">
-                        {item.table}
-                      </td>
-
-                      {/* WAKTU */}
-                      <td className="px-3 py-3 text-[12px] font-normal text-[#71717A] dark:text-zinc-400">
-                        {item.time}
-                      </td>
-
-                      {/* TAMU / WAITER */}
-                      <td className="px-3 py-3 text-[12px] font-normal text-[#18181B] dark:text-zinc-200">
-                        {item.guestWaiter}
-                      </td>
-
-                      {/* RINGKASAN ITEM */}
-                      <td className="max-w-[340px] truncate px-3 py-3 text-[12px] font-normal text-[#71717A] dark:text-zinc-400">
-                        {item.itemsSummary}
-                      </td>
-
-                      {/* METODE BAYAR */}
-                      <td className="px-3 py-3 text-[12px] font-normal text-[#18181B] dark:text-zinc-300">
-                        {item.paymentMethod}
-                      </td>
-
-                      {/* TOTAL */}
-                      <td className="px-3 py-3 text-[13px] font-semibold text-[#18181B] dark:text-zinc-100">
-                        ${item.total.toFixed(2)}
-                      </td>
-
-                      {/* STATUS BADGE */}
-                      <td className="px-3 py-3">
-                        {item.status === "lunas" ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F4F5] px-2.5 py-1 text-[11px] font-semibold text-[#52525B] dark:bg-zinc-800 dark:text-zinc-300">
-                            <Receipt className="size-3 text-[#52525B] dark:text-zinc-400" />
-                            <span>Lunas</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFE4E6] px-2.5 py-1 text-[11px] font-semibold text-[#E11D48] dark:bg-rose-950/40 dark:text-rose-400">
-                            <AlertCircle className="size-3 text-[#E11D48] dark:text-rose-400" />
-                            <span>Dibatalkan</span>
-                          </span>
-                        )}
-                      </td>
-
-                      {/* AKSI BUTTON */}
-                      <td className="py-3 pr-5 pl-3 text-right">
-                        <Link
-                          href={`/pos/order/${item.id}`}
-                          onClick={(e) => e.stopPropagation()}
-                          className="inline-flex h-[32px] items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-3.5 text-[12px] font-semibold text-[#18181B] shadow-2xs transition hover:bg-zinc-50 active:scale-95 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
-                        >
-                          Detail
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Table Footer Pagination */}
-            <div className="flex h-[48px] shrink-0 items-center justify-between border-t border-[#E4E4E7] bg-white px-5 dark:border-zinc-800 dark:bg-zinc-900">
-              {/* Counter Text */}
-              <span className="text-[12px] font-normal text-[#71717A] dark:text-zinc-400">
-                Menampilkan 1-12 dari 48 transaksi hari ini
-              </span>
-
-              {/* Pagination Controls */}
-              <div className="flex items-center gap-2">
+              {/* Secondary Actions (2 buttons, 44px height) */}
+              <div className="grid shrink-0 grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    if (currentPage > 1) setCurrentPage((p) => p - 1);
+                  onClick={() => setIsDrawerOpen(true)}
+                  className="flex h-[44px] cursor-pointer items-center justify-center rounded-[10px] bg-white text-[13px] font-semibold text-[#09090B] transition hover:bg-zinc-50 active:scale-[0.98]"
+                  style={{
+                    border: "1px solid transparent",
+                    backgroundImage:
+                      "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
+                    backgroundOrigin: "border-box",
+                    backgroundClip: "padding-box, border-box",
                   }}
-                  disabled={currentPage === 1}
-                  className="flex h-[32px] items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-3 text-[12px] font-semibold text-[#18181B] shadow-2xs transition hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
                 >
-                  ← Prev
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setCurrentPage(1)}
-                  className={`flex size-[32px] items-center justify-center rounded-lg text-[12px] font-semibold transition ${
-                    currentPage === 1
-                      ? "bg-[#18181B] text-white shadow-2xs dark:bg-zinc-100 dark:text-zinc-900"
-                      : "border border-[#E4E4E7] bg-white text-[#18181B] hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-                  }`}
-                >
-                  1
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setCurrentPage(2)}
-                  className={`flex size-[32px] items-center justify-center rounded-lg text-[12px] font-semibold transition ${
-                    currentPage === 2
-                      ? "bg-[#18181B] text-white shadow-2xs dark:bg-zinc-100 dark:text-zinc-900"
-                      : "border border-[#E4E4E7] bg-white text-[#18181B] hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-                  }`}
-                >
-                  2
+                  Detail Drawer
                 </button>
 
                 <button
                   type="button"
                   onClick={() => {
-                    if (currentPage < 2) setCurrentPage((p) => p + 1);
+                    toast.warning(
+                      `Pengajuan Void untuk ${selectedOrder.orderCode} memerlukan otorisasi PIN Manager.`,
+                    );
                   }}
-                  disabled={currentPage === 2}
-                  className="flex h-[32px] items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-3 text-[12px] font-semibold text-[#18181B] shadow-2xs transition hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                  className="flex h-[44px] cursor-pointer items-center justify-center rounded-[10px] bg-white text-[13px] font-semibold text-[#9F1239] transition hover:bg-rose-50/70 active:scale-[0.98]"
+                  style={{
+                    border: "1px solid transparent",
+                    backgroundImage:
+                      "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
+                    backgroundOrigin: "border-box",
+                    backgroundClip: "padding-box, border-box",
+                  }}
                 >
-                  Next →
+                  Ajukan Void
                 </button>
               </div>
-            </div>
-          </div>
+            </aside>
+          )}
         </main>
       </div>
+
+      {/* Drawer · Quick-View Order */}
+      {selectedOrder && isDrawerOpen && (
+        <PosQuickViewOrderDrawer
+          isOpen
+          onClose={() => setIsDrawerOpen(false)}
+          orderCode={selectedOrder.orderCode}
+          tableLabel={selectedOrder.tableChannel}
+          tableShort={selectedOrder.tableShort}
+          cashierTimeLabel={`${selectedOrder.staffName} · ${selectedOrder.timeWib.replace(" WIB", "")}`}
+          totalRp={selectedOrder.totalRp}
+          onEditInOrderBuilder={() => {
+            router.push("/pos/order/baru");
+          }}
+          onPayNow={() => {
+            setIsDrawerOpen(false);
+            setIsPaymentModalOpen(true);
+          }}
+          onPrintBill={() =>
+            toast.success(`Bill ${selectedOrder.orderCode} dikirim ke printer kasir.`)
+          }
+          onVoidOrder={() =>
+            toast.warning(`Otorisasi PIN Manager diperlukan untuk Void ${selectedOrder.orderCode}.`)
+          }
+        />
+      )}
+
+      {/* Modal · Pembayaran */}
+      {selectedOrder && isPaymentModalOpen && (
+        <PosPaymentModal
+          isOpen
+          onClose={() => setIsPaymentModalOpen(false)}
+          orderCode={selectedOrder.orderCode}
+          tableLabel={selectedOrder.tableChannel}
+          guestInfo={`${selectedOrder.guestName} · 4 Tamu`}
+          itemCount={selectedOrder.itemCount}
+          subtotalRp={selectedOrder.subtotalRp}
+          discountPercent={selectedOrder.discountPercent}
+          onConfirmPaid={({ method, totalPaidRp }) => {
+            toast.success(
+              `Pembayaran ${selectedOrder.orderCode} (${method.toUpperCase()}) ${formatRp(totalPaidRp)} lunas!`,
+            );
+          }}
+        />
+      )}
     </div>
   );
 }
