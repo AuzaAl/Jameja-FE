@@ -22,6 +22,7 @@ export type PosSidebarActiveItem =
   | "tables"
   | "orders"
   | "kitchen"
+  | "bar"
   | "shift"
   | "dashboard"
   | "inventory"
@@ -104,12 +105,12 @@ export function PosSidebarNavigation({
     if (pathname?.startsWith("/pos/order")) return "pos";
     if (pathname?.startsWith("/pos/transaksi")) return "orders";
     if (pathname?.startsWith("/pos/shift")) return "shift";
-    if (pathname?.startsWith("/kitchen")) return "kitchen";
+    if (pathname?.startsWith("/kitchen") || pathname?.startsWith("/bar")) return "kitchen";
     return "tables";
   })();
 
   const brandSubtitle =
-    subtitle ?? NAV_ITEMS.find((item) => item.id === resolvedActive)?.subtitle ?? "Denah Meja";
+    subtitle ?? (pathname?.startsWith("/bar") ? "Bar Station" : NAV_ITEMS.find((item) => item.id === resolvedActive)?.subtitle ?? "Denah Meja");
 
   const filteredItems = navSearch.trim()
     ? NAV_ITEMS.filter((item) => item.label.toLowerCase().includes(navSearch.trim().toLowerCase()))
