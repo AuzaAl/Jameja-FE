@@ -329,7 +329,9 @@ export function PosDiscountPinModal({
                   <span
                     key={idx}
                     className={`size-3 rounded-full transition-all ${
-                      filled ? "bg-[#2563EB]" : "border border-[#2563EB]/60 bg-white"
+                      filled
+                        ? "bg-[#2563EB]"
+                        : "border-specular-status bg-white [--specular-color:#2563EB]"
                     }`}
                   />
                 );

@@ -27,16 +27,7 @@ export function MetodePembayaranSection({
   onOpenAddModal,
 }: MetodePembayaranSectionProps) {
   return (
-    <div
-      className="flex w-full shrink-0 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs"
-      style={{
-        border: "1px solid transparent",
-        backgroundImage:
-          "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-        backgroundOrigin: "border-box",
-        backgroundClip: "padding-box, border-box",
-      }}
-    >
+    <div className="border-specular-neutral flex w-full shrink-0 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs">
       {/* Section Header */}
       <div className="flex min-h-[71px] flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
         <div className="flex flex-col">
@@ -53,14 +44,7 @@ export function MetodePembayaranSection({
         <button
           type="button"
           onClick={onOpenAddModal}
-          className="flex h-[33px] shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-[8px] bg-white px-3 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98 sm:self-auto"
-          style={{
-            border: "1px solid transparent",
-            backgroundImage:
-              "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-            backgroundOrigin: "border-box",
-            backgroundClip: "padding-box, border-box",
-          }}
+          className="border-specular-neutral flex h-[33px] shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-[8px] bg-white px-3 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98 sm:self-auto"
         >
           <Plus className="h-3.5 w-3.5 text-[#18181B]" />
           <span>Tambah Metode</span>
@@ -77,16 +61,7 @@ export function MetodePembayaranSection({
               {/* Method Left */}
               <div className="flex min-w-0 items-center gap-3">
                 {/* Icon Box */}
-                <div
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F4F4F5]"
-                  style={{
-                    border: "1px solid transparent",
-                    backgroundImage:
-                      "linear-gradient(#F4F4F5, #F4F4F5), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-                    backgroundOrigin: "border-box",
-                    backgroundClip: "padding-box, border-box",
-                  }}
-                >
+                <div className="border-specular-neutral flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F4F4F5]">
                   {renderPaymentIcon(method.icon)}
                 </div>
 

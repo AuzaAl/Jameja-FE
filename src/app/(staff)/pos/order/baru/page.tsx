@@ -1,40 +1,34 @@
-"use client";
-
 import { Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import type { Metadata } from "next";
 import {
   OrderBuilderView,
   type PosActiveModal,
 } from "@/features/pos/components/order-builder-view";
 import type { FulfilmentType } from "@/features/pos/components/pos-ui-kit";
 
-function OrderBaruContent() {
-  const searchParams = useSearchParams();
-  const tableId = searchParams.get("meja");
-  const rawMode = searchParams.get("mode");
-  const rawModal = searchParams.get("modal");
+export const metadata: Metadata = {
+  title: "POS Order Builder | JaMeja",
+  description: "Buat pesanan baru Dine In, Pickup, atau Delivery di kasir JaMeja POS.",
+};
+
+interface PosOrderBaruPageProps {
+  searchParams: Promise<{ meja?: string; mode?: string; modal?: string }>;
+}
+
+export default async function PosOrderBaruPage({ searchParams }: PosOrderBaruPageProps) {
+  const { meja, mode, modal } = await searchParams;
 
   let initialMode: FulfilmentType = "Dine In";
-  if (rawMode === "takeaway" || rawMode === "pickup") {
+  if (mode === "takeaway" || mode === "pickup") {
     initialMode = "Pickup";
-  } else if (rawMode === "delivery") {
+  } else if (mode === "delivery") {
     initialMode = "Delivery";
   }
 
   const validModals = new Set(["hold", "split", "discount", "bayar", "quick-view"]);
   const initialModal: PosActiveModal =
-    rawModal && validModals.has(rawModal) ? (rawModal as PosActiveModal) : null;
+    modal && validModals.has(modal) ? (modal as PosActiveModal) : null;
 
-  return (
-    <OrderBuilderView
-      initialTableId={tableId}
-      initialMode={initialMode}
-      initialModal={initialModal}
-    />
-  );
-}
-
-export default function PosOrderBaruPage() {
   return (
     <Suspense
       fallback={
@@ -43,7 +37,11 @@ export default function PosOrderBaruPage() {
         </div>
       }
     >
-      <OrderBaruContent />
+      <OrderBuilderView
+        initialTableId={meja ?? null}
+        initialMode={initialMode}
+        initialModal={initialModal}
+      />
     </Suspense>
   );
 }

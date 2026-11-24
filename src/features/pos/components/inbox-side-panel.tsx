@@ -51,35 +51,39 @@ export function InboxSidePanel({
     switch (type) {
       case "buka":
         return {
-          cardBorder: "border-[#93C5FD]",
-          tablePill: "bg-[#DBEAFE] border-[#3B82F6] text-[#1D4ED8]",
+          cardBorder: "border-specular-status [--specular-color:#93C5FD]",
+          tablePill:
+            "bg-[#DBEAFE] border-specular-status [--specular-color:#3B82F6] text-[#1D4ED8]",
           titleColor: "text-[#2563EB]",
         };
       case "panggilan":
       case "call":
         return {
-          cardBorder: "border-[#FECDD3]",
-          tablePill: "bg-[#FFE4E6] border-[#F43F5E] text-[#BE123C]",
+          cardBorder: "border-urgent-solid",
+          tablePill: "bg-[#FFE4E6] border-urgent-solid text-[#BE123C]",
           titleColor: "text-[#DC2626]",
         };
       case "pesanan":
       case "ready":
         return {
-          cardBorder: "border-[#E4E4E7]",
-          tablePill: "bg-[#FEF3C7] border-[#F59E0B] text-[#92400E]",
+          cardBorder: "border-specular-neutral",
+          tablePill:
+            "bg-[#FEF3C7] border-specular-status [--specular-color:#F59E0B] text-[#92400E]",
           titleColor: "text-[#D97706]",
         };
       case "billing":
       case "bill":
         return {
-          cardBorder: "border-[#DDD6FE]",
-          tablePill: "bg-[#EDE9FE] border-[#8B5CF6] text-[#6D28D9]",
+          cardBorder: "border-specular-status [--specular-color:#8B5CF6]",
+          tablePill:
+            "bg-[#EDE9FE] border-specular-status [--specular-color:#8B5CF6] text-[#6D28D9]",
           titleColor: "text-[#7C3AED]",
         };
       default:
         return {
-          cardBorder: "border-[#E4E4E7]",
-          tablePill: "bg-[#F1F5F9] border-[#94A3B8] text-[#0F172A]",
+          cardBorder: "border-specular-neutral",
+          tablePill:
+            "bg-[#F1F5F9] border-specular-status [--specular-color:#94A3B8] text-[#0F172A]",
           titleColor: "text-[#0F172A]",
         };
     }
@@ -98,7 +102,7 @@ export function InboxSidePanel({
         <button
           type="button"
           onClick={onClose}
-          className="flex size-8 items-center justify-center rounded-full border border-[#E4E4E7] text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+          className="border-specular-neutral flex size-8 items-center justify-center rounded-full text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
         >
           <X className="size-4" />
         </button>
@@ -116,8 +120,8 @@ export function InboxSidePanel({
               className={cn(
                 "rounded-full px-3.5 py-1.5 text-xs font-medium transition-all",
                 isActive
-                  ? "bg-[#09090B] font-semibold text-white shadow-xs"
-                  : "border border-[#E4E4E7] bg-white text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#09090B]",
+                  ? "border-specular-primary bg-[#09090B] font-semibold text-white shadow-xs"
+                  : "border-specular-neutral bg-white text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#09090B]",
               )}
             >
               {tab.label}
@@ -142,7 +146,7 @@ export function InboxSidePanel({
               <div
                 key={notif.id}
                 className={cn(
-                  "flex flex-col gap-2 rounded-[16px] border bg-white p-3.5 shadow-2xs transition-all",
+                  "flex flex-col gap-2 rounded-[16px] bg-white p-3.5 shadow-2xs transition-all",
                   styles.cardBorder,
                 )}
               >
@@ -152,7 +156,7 @@ export function InboxSidePanel({
                     {/* Table Pill */}
                     <span
                       className={cn(
-                        "rounded-[6px] border px-2 py-0.5 text-[11px] leading-none font-semibold",
+                        "rounded-[6px] px-2 py-0.5 text-[11px] leading-none font-semibold",
                         styles.tablePill,
                       )}
                     >
@@ -167,7 +171,7 @@ export function InboxSidePanel({
                       >
                         {notif.title}
                       </span>
-                      {isCall && <span className="h-2 w-4 rounded-full border border-[#FCA5A5]" />}
+                      {isCall && <span className="border-urgent-solid h-2 w-4 rounded-full" />}
                     </div>
                   </div>
 
@@ -192,7 +196,7 @@ export function InboxSidePanel({
                     style={{
                       background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
                     }}
-                    className="flex h-7.5 cursor-pointer items-center gap-1.5 rounded-[8px] px-3.5 text-xs font-medium text-white shadow-xs transition-opacity hover:opacity-95"
+                    className="border-specular-primary flex h-7.5 cursor-pointer items-center gap-1.5 rounded-[8px] px-3.5 text-xs font-medium text-white shadow-xs transition-opacity hover:opacity-95"
                   >
                     <span>
                       {notif.primaryActionLabel || (isCall ? "Selesaikan ↵" : "Buka Meja ↵")}
@@ -205,7 +209,7 @@ export function InboxSidePanel({
                     <button
                       type="button"
                       onClick={() => onSelectTableFromInbox(notif.tableNumber)}
-                      className="flex h-7.5 items-center rounded-[8px] border border-[#E4E4E7] bg-white px-3 text-xs font-medium text-[#475569] transition-colors hover:bg-[#F8FAFC] hover:text-[#09090B]"
+                      className="border-specular-neutral flex h-7.5 items-center rounded-[8px] bg-white px-3 text-xs font-medium text-[#475569] transition-colors hover:bg-[#F8FAFC] hover:text-[#09090B]"
                     >
                       {notif.secondaryActionLabel}
                     </button>

@@ -58,7 +58,7 @@ export function SalesTrendCard({
   }, [revenuePoints]);
 
   return (
-    <div className="flex flex-col gap-6 rounded-[16px] border border-[#EEF0F3] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none lg:p-5">
+    <div className="border-specular-neutral flex flex-col gap-6 rounded-[16px] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none lg:p-5">
       {/* Header */}
       <div>
         <h2 className="text-[15px] font-semibold text-[#111827]">
@@ -70,7 +70,7 @@ export function SalesTrendCard({
       </div>
 
       {/* SECTION 1: Line Chart (Tren Omset Harian) */}
-      <div className="flex flex-col gap-3 rounded-[12px] border border-[#F0F1F3] bg-[#FAFAFA] p-4">
+      <div className="border-specular-neutral flex flex-col gap-3 rounded-[12px] bg-[#FAFAFA] p-4">
         {/* Metric Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-baseline gap-3">
@@ -153,7 +153,7 @@ export function SalesTrendCard({
       </div>
 
       {/* SECTION 2: Bar Chart (Volume Transaksi Harian) */}
-      <div className="flex flex-col gap-4 rounded-[12px] border border-[#F0F1F3] bg-[#FAFAFA] p-4">
+      <div className="border-specular-neutral flex flex-col gap-4 rounded-[12px] bg-[#FAFAFA] p-4">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex flex-wrap items-baseline gap-2">
@@ -211,7 +211,7 @@ export function SalesTrendCard({
       </div>
 
       {/* SECTION 3: Distribusi Penjualan Kategori Menu */}
-      <div className="flex flex-col gap-3 rounded-[12px] border border-[#F0F1F3] bg-[#FAFAFA] p-4">
+      <div className="border-specular-neutral flex flex-col gap-3 rounded-[12px] bg-[#FAFAFA] p-4">
         <h3 className="text-[14px] font-semibold text-[#09090B]">
           Distribusi Penjualan Kategori Menu
         </h3>

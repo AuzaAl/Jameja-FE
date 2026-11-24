@@ -34,11 +34,11 @@ export function ReportsToolbar({
   const [isDateOpen, setIsDateOpen] = useState(false);
 
   return (
-    <div className="flex min-h-[60px] shrink-0 flex-col items-stretch justify-between gap-3 rounded-[14px] border border-[#EEF0F3] bg-white p-3 px-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none md:flex-row md:items-center">
+    <div className="border-specular-neutral flex min-h-[60px] shrink-0 flex-col items-stretch justify-between gap-3 rounded-[14px] bg-white p-3 px-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none md:flex-row md:items-center">
       {/* Left: Period Tabs + Date Range Picker */}
       <div className="flex flex-wrap items-center gap-2.5">
         {/* Period Tabs */}
-        <div className="flex items-center rounded-[8px] border border-zinc-200/50 bg-[#F1F5F9] p-1">
+        <div className="border-specular-neutral flex items-center rounded-[8px] bg-[#F1F5F9] p-1">
           {PERIOD_OPTIONS.map((period) => {
             const isActive = selectedPeriod === period;
             return (
@@ -48,7 +48,7 @@ export function ReportsToolbar({
                 onClick={() => onPeriodChange(period)}
                 className={`h-[28px] rounded-[6px] px-3 text-[12px] transition-all ${
                   isActive
-                    ? "border border-zinc-200/60 bg-white font-semibold text-[#09090B] shadow-2xs"
+                    ? "border-specular-neutral bg-white font-semibold text-[#09090B] shadow-2xs"
                     : "font-normal text-[#475569] hover:text-zinc-900"
                 }`}
               >
@@ -63,7 +63,7 @@ export function ReportsToolbar({
           <button
             type="button"
             onClick={() => setIsDateOpen((prev) => !prev)}
-            className="flex h-[36px] items-center gap-2 rounded-[8px] border border-[#E4E4E7] bg-white px-3 text-[12px] font-medium text-[#09090B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
+            className="border-specular-neutral flex h-[36px] items-center gap-2 rounded-[8px] bg-white px-3 text-[12px] font-medium text-[#09090B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
           >
             <Calendar className="h-3.5 w-3.5 text-zinc-500" />
             <span>{dateRange}</span>
@@ -71,7 +71,7 @@ export function ReportsToolbar({
           </button>
 
           {isDateOpen && (
-            <div className="absolute left-0 z-30 mt-1 w-52 animate-in rounded-[10px] border border-[#EEF0F3] bg-white py-1.5 shadow-lg duration-100 zoom-in-95 fade-in">
+            <div className="border-specular-neutral absolute left-0 z-30 mt-1 w-52 animate-in rounded-[10px] bg-white py-1.5 shadow-lg duration-100 zoom-in-95 fade-in">
               <button
                 type="button"
                 onClick={() => {
@@ -111,14 +111,14 @@ export function ReportsToolbar({
           <button
             type="button"
             onClick={() => setIsOutletOpen((prev) => !prev)}
-            className="flex h-[36px] items-center gap-2 rounded-[8px] border border-[#E4E4E7] bg-white px-3.5 text-[12px] font-medium text-[#09090B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
+            className="border-specular-neutral flex h-[36px] items-center gap-2 rounded-[8px] bg-white px-3.5 text-[12px] font-medium text-[#09090B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
           >
             <span>{selectedOutlet}</span>
             <ChevronDown className="h-3.5 w-3.5 text-zinc-500" />
           </button>
 
           {isOutletOpen && (
-            <div className="absolute right-0 z-30 mt-1 w-52 animate-in rounded-[10px] border border-[#EEF0F3] bg-white py-1.5 shadow-lg duration-100 zoom-in-95 fade-in">
+            <div className="border-specular-neutral absolute right-0 z-30 mt-1 w-52 animate-in rounded-[10px] bg-white py-1.5 shadow-lg duration-100 zoom-in-95 fade-in">
               {OUTLET_OPTIONS.map((outlet) => (
                 <button
                   key={outlet}
@@ -144,7 +144,7 @@ export function ReportsToolbar({
         <button
           type="button"
           onClick={onExport}
-          className="flex h-[36px] items-center gap-2 rounded-[8px] bg-gradient-to-r from-[#18181B] to-[#09090B] px-4 text-[12px] font-semibold text-white shadow-sm transition-all hover:bg-black active:scale-95"
+          className="border-specular-primary flex h-[36px] items-center gap-2 rounded-[8px] bg-gradient-to-r from-[#18181B] to-[#09090B] px-4 text-[12px] font-semibold text-white shadow-sm transition-all hover:bg-black active:scale-95"
         >
           <Download className="h-3.5 w-3.5 text-white" />
           <span>Export Laporan</span>

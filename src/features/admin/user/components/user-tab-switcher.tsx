@@ -22,27 +22,16 @@ export function UserTabSwitcher({
   return (
     <div className="flex shrink-0 flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
       {/* Tab Switcher Pills */}
-      <div className="flex h-[42px] items-center gap-1 rounded-[10px] border border-zinc-200/50 bg-[#F4F4F5] p-1">
+      <div className="border-specular-neutral flex h-[42px] items-center gap-1 rounded-[10px] bg-[#F4F4F5] p-1">
         {/* Tab 1: Daftar Staff */}
         <button
           type="button"
           onClick={() => onTabChange("daftar")}
           className={`flex h-[34px] cursor-pointer items-center justify-center rounded-[8px] px-3.5 text-[13px] transition-all ${
             activeTab === "daftar"
-              ? "bg-white font-semibold text-[#09090B] shadow-2xs"
+              ? "border-specular-neutral bg-white font-semibold text-[#09090B] shadow-2xs"
               : "font-medium text-[#52525B] hover:text-[#09090B]"
           }`}
-          style={
-            activeTab === "daftar"
-              ? {
-                  border: "1px solid transparent",
-                  backgroundImage:
-                    "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, rgba(228, 228, 231, 0.9) 0%, rgba(228, 228, 231, 0.2) 100%)",
-                  backgroundOrigin: "border-box",
-                  backgroundClip: "padding-box, border-box",
-                }
-              : undefined
-          }
         >
           Daftar Staff ({staffCount})
         </button>
@@ -53,20 +42,9 @@ export function UserTabSwitcher({
           onClick={() => onTabChange("peran")}
           className={`flex h-[34px] cursor-pointer items-center justify-center rounded-[8px] px-3.5 text-[13px] transition-all ${
             activeTab === "peran"
-              ? "bg-white font-semibold text-[#09090B] shadow-2xs"
+              ? "border-specular-neutral bg-white font-semibold text-[#09090B] shadow-2xs"
               : "font-medium text-[#52525B] hover:text-[#09090B]"
           }`}
-          style={
-            activeTab === "peran"
-              ? {
-                  border: "1px solid transparent",
-                  backgroundImage:
-                    "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, rgba(228, 228, 231, 0.9) 0%, rgba(228, 228, 231, 0.2) 100%)",
-                  backgroundOrigin: "border-box",
-                  backgroundClip: "padding-box, border-box",
-                }
-              : undefined
-          }
         >
           Peran & Hak Akses
         </button>
@@ -79,7 +57,7 @@ export function UserTabSwitcher({
           <button
             type="button"
             onClick={onAddStaff}
-            className="flex h-[36px] cursor-pointer items-center gap-1.5 rounded-[10px] px-4 text-[13px] font-medium text-white shadow-xs transition-opacity hover:opacity-95"
+            className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-1.5 rounded-[10px] px-4 text-[13px] font-medium text-white shadow-xs transition-opacity hover:opacity-95"
             style={{
               background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
             }}
@@ -93,21 +71,14 @@ export function UserTabSwitcher({
             <button
               type="button"
               onClick={onResetDefault}
-              className="flex h-[36px] cursor-pointer items-center rounded-[10px] bg-white px-4 text-[13px] font-medium text-[#18181B] shadow-2xs transition-colors hover:bg-zinc-50"
-              style={{
-                border: "1px solid transparent",
-                backgroundImage:
-                  "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-                backgroundOrigin: "border-box",
-                backgroundClip: "padding-box, border-box",
-              }}
+              className="border-specular-neutral flex h-[36px] cursor-pointer items-center rounded-[10px] bg-white px-4 text-[13px] font-medium text-[#18181B] shadow-2xs transition-colors hover:bg-zinc-50"
             >
               Reset Default
             </button>
             <button
               type="button"
               onClick={onSaveChanges}
-              className="flex h-[36px] cursor-pointer items-center gap-1.5 rounded-[10px] px-4 text-[13px] font-medium text-white shadow-xs transition-opacity hover:opacity-95"
+              className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-1.5 rounded-[10px] px-4 text-[13px] font-medium text-white shadow-xs transition-opacity hover:opacity-95"
               style={{
                 background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
               }}

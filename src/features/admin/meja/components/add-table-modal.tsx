@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { X, Plus, Armchair } from "lucide-react";
+import { SelectField } from "@/components/shared/form-field";
 import type { AdminTableItem } from "../types";
 
 interface AddTableModalProps {
@@ -44,14 +45,14 @@ export function AddTableModal({
   return (
     <div className="fixed inset-0 z-50 flex animate-in items-center justify-center bg-black/40 p-4 backdrop-blur-xs duration-150 select-none fade-in">
       <div
-        className="flex w-full max-w-[440px] animate-in flex-col gap-4 rounded-[16px] border border-[#EEF0F3] bg-white p-5 shadow-xl duration-150 zoom-in-95"
+        className="border-specular-neutral flex w-full max-w-[440px] animate-in flex-col gap-4 rounded-[16px] bg-white p-5 shadow-xl duration-150 zoom-in-95"
         role="dialog"
         aria-modal="true"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#F4F4F5] pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-[34px] w-[34px] items-center justify-center rounded-[8px] border border-zinc-200/60 bg-[#F4F4F5] text-[#09090B]">
+            <div className="border-specular-neutral flex h-[34px] w-[34px] items-center justify-center rounded-[8px] bg-[#F4F4F5] text-[#09090B]">
               <Armchair className="h-4 w-4" />
             </div>
             <div>
@@ -87,7 +88,7 @@ export function AddTableModal({
                   setName(`Meja ${e.target.value}`);
                 }}
                 required
-                className="h-[36px] w-full rounded-[8px] border border-[#E4E4E7] bg-[#F8F8FA] px-3 text-[13px] font-medium text-[#09090B] outline-none focus:border-zinc-400 focus:bg-white"
+                className="border-specular-neutral h-[36px] w-full rounded-[8px] bg-[#F8F8FA] px-3 text-[13px] font-medium text-[#09090B] outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50"
                 placeholder="T-15"
               />
             </div>
@@ -100,33 +101,31 @@ export function AddTableModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                className="h-[36px] w-full rounded-[8px] border border-[#E4E4E7] bg-[#F8F8FA] px-3 text-[13px] font-medium text-[#09090B] outline-none focus:border-zinc-400 focus:bg-white"
+                className="border-specular-neutral h-[36px] w-full rounded-[8px] bg-[#F8F8FA] px-3 text-[13px] font-medium text-[#09090B] outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50"
                 placeholder="Meja T-15"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-[12px] font-medium text-[#09090B]">
-                Lantai / Area
-              </label>
-              <select
-                value={areaGroup}
-                onChange={(e) => {
-                  const val = e.target.value as "Lantai 1" | "Lantai 2" | "Terrace";
-                  setAreaGroup(val);
-                  if (val === "Terrace") setSubArea("Outdoor");
-                  else if (val === "Lantai 2") setSubArea("Indoor");
-                  else setSubArea("Main Hall");
-                }}
-                className="h-[36px] w-full rounded-[8px] border border-[#E4E4E7] bg-[#F8F8FA] px-2.5 text-[13px] font-medium text-[#09090B] outline-none focus:border-zinc-400 focus:bg-white"
-              >
-                <option value="Lantai 1">Lantai 1</option>
-                <option value="Lantai 2">Lantai 2</option>
-                <option value="Terrace">Terrace</option>
-              </select>
-            </div>
+            <SelectField
+              label="Lantai / Area"
+              value={areaGroup}
+              onValueChange={(value) => {
+                const val = value as "Lantai 1" | "Lantai 2" | "Terrace";
+                setAreaGroup(val);
+                if (val === "Terrace") setSubArea("Outdoor");
+                else if (val === "Lantai 2") setSubArea("Indoor");
+                else setSubArea("Main Hall");
+              }}
+              options={[
+                { value: "Lantai 1", label: "Lantai 1" },
+                { value: "Lantai 2", label: "Lantai 2" },
+                { value: "Terrace", label: "Terrace" },
+              ]}
+              className="gap-1 [&_label]:text-[12px] [&_label]:text-[#09090B]"
+              triggerClassName="h-[36px] rounded-[8px] bg-[#F8F8FA] px-2.5 text-[13px] font-medium text-[#09090B]"
+            />
             <div>
               <label className="mb-1 block text-[12px] font-medium text-[#09090B]">
                 Zona Sub-Area
@@ -136,7 +135,7 @@ export function AddTableModal({
                 value={subArea}
                 onChange={(e) => setSubArea(e.target.value)}
                 required
-                className="h-[36px] w-full rounded-[8px] border border-[#E4E4E7] bg-[#F8F8FA] px-3 text-[13px] font-medium text-[#09090B] outline-none focus:border-zinc-400 focus:bg-white"
+                className="border-specular-neutral h-[36px] w-full rounded-[8px] bg-[#F8F8FA] px-3 text-[13px] font-medium text-[#09090B] outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50"
                 placeholder="Main Hall / Outdoor"
               />
             </div>
@@ -154,8 +153,8 @@ export function AddTableModal({
                   onClick={() => setCapacity(seats)}
                   className={`h-[34px] rounded-[8px] text-[12px] font-medium transition-all ${
                     capacity === seats
-                      ? "border border-blue-200 bg-[#EFF6FF] font-semibold text-[#2563EB]"
-                      : "border border-transparent bg-[#F4F4F5] text-[#52525B] hover:bg-zinc-200"
+                      ? "border-specular-status bg-[#EFF6FF] font-semibold text-[#2563EB] [--specular-color:#2563EB]"
+                      : "bg-[#F4F4F5] text-[#52525B] hover:bg-zinc-200"
                   }`}
                 >
                   {seats} Kursi
@@ -174,8 +173,8 @@ export function AddTableModal({
                 onClick={() => setStatus("QR Aktif")}
                 className={`flex h-[34px] items-center justify-center gap-1.5 rounded-[8px] text-[12px] font-medium transition-all ${
                   status === "QR Aktif"
-                    ? "border border-emerald-200 bg-[#ECFDF5] font-semibold text-[#065F46]"
-                    : "border border-transparent bg-[#F4F4F5] text-[#52525B] hover:bg-zinc-200"
+                    ? "border-specular-status bg-[#ECFDF5] font-semibold text-[#065F46] [--specular-color:#10B981]"
+                    : "bg-[#F4F4F5] text-[#52525B] hover:bg-zinc-200"
                 }`}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-[#065F46]" />
@@ -186,8 +185,8 @@ export function AddTableModal({
                 onClick={() => setStatus("Nonaktif")}
                 className={`flex h-[34px] items-center justify-center gap-1.5 rounded-[8px] text-[12px] font-medium transition-all ${
                   status === "Nonaktif"
-                    ? "border border-zinc-300 bg-[#F4F4F5] font-semibold text-[#09090B]"
-                    : "border border-transparent bg-[#F4F4F5] text-[#52525B] hover:bg-zinc-200"
+                    ? "border-specular-neutral bg-[#F4F4F5] font-semibold text-[#09090B]"
+                    : "bg-[#F4F4F5] text-[#52525B] hover:bg-zinc-200"
                 }`}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-[#71717A]" />
@@ -201,13 +200,13 @@ export function AddTableModal({
             <button
               type="button"
               onClick={onClose}
-              className="h-[36px] rounded-[8px] border border-[#E4E4E7] bg-white px-4 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-95"
+              className="border-specular-neutral h-[36px] rounded-[8px] bg-white px-4 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-95"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="flex h-[36px] items-center gap-1.5 rounded-[8px] bg-gradient-to-r from-[#18181B] to-[#09090B] px-4 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-black active:scale-95"
+              className="border-specular-primary flex h-[36px] items-center gap-1.5 rounded-[8px] bg-gradient-to-r from-[#18181B] to-[#09090B] px-4 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-black active:scale-95"
             >
               <Plus className="h-4 w-4" />
               <span>Simpan Meja</span>

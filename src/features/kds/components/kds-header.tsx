@@ -42,7 +42,7 @@ export function KdsHeader({ currentTab }: KdsHeaderProps) {
           type="button"
           onClick={toggleSidebar}
           title={isSidebarOpen ? "Tutup Sidebar Navigasi (⌘B)" : "Buka Sidebar Navigasi (⌘B)"}
-          className="flex size-[32px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-white transition hover:opacity-90 active:scale-95"
+          className="border-specular-primary flex size-[32px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-white transition hover:opacity-90 active:scale-95"
           style={{
             background: "linear-gradient(180deg, #27272A 0%, #09090B 100%)",
             boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.18)",

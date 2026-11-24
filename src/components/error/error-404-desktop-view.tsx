@@ -47,7 +47,7 @@ export function Error404DesktopView() {
           {/* Primary CTA · Kembali ke Dashboard */}
           <Link
             href="/admin"
-            className="flex h-[41px] w-full cursor-pointer items-center justify-center rounded-[12px] px-6 text-center text-[14px] font-semibold text-white shadow-xs transition-opacity hover:opacity-90 active:scale-98 sm:w-[200px]"
+            className="border-specular-primary flex h-[41px] w-full cursor-pointer items-center justify-center rounded-[12px] px-6 text-center text-[14px] font-semibold text-white shadow-xs transition-opacity hover:opacity-90 active:scale-98 sm:w-[200px]"
             style={{
               background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
             }}
@@ -59,14 +59,7 @@ export function Error404DesktopView() {
           <button
             type="button"
             onClick={handleGoBack}
-            className="flex h-[43px] w-full cursor-pointer items-center justify-center rounded-[12px] bg-white px-5 text-center text-[14px] font-medium text-[#09090B] transition-all hover:bg-zinc-50 active:scale-98 sm:w-[188px]"
-            style={{
-              border: "1px solid transparent",
-              backgroundImage:
-                "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-              backgroundOrigin: "border-box",
-              backgroundClip: "padding-box, border-box",
-            }}
+            className="border-specular-neutral flex h-[43px] w-full cursor-pointer items-center justify-center rounded-[12px] bg-white px-5 text-center text-[14px] font-medium text-[#09090B] transition-all hover:bg-zinc-50 active:scale-98 sm:w-[188px]"
           >
             Halaman Sebelumnya
           </button>

@@ -4,7 +4,7 @@ import { Info, ChevronDown } from "lucide-react";
 
 export function SpendingOverviewCard() {
   return (
-    <div className="flex min-w-0 flex-1 flex-col justify-between rounded-2xl border border-[#EEF0F3] bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.02)] select-none">
+    <div className="border-specular-neutral flex min-w-0 flex-1 flex-col justify-between rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.02)] select-none">
       {/* Card Header */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-1.5">
@@ -13,7 +13,7 @@ export function SpendingOverviewCard() {
         </div>
         <button
           type="button"
-          className="flex h-[30px] items-center gap-1.5 rounded-[8px] border border-[#E5E7EB] bg-white px-2.5 text-[12.5px] font-medium text-[#1F2937] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
+          className="border-specular-neutral flex h-[30px] items-center gap-1.5 rounded-[8px] bg-white px-2.5 text-[12.5px] font-medium text-[#1F2937] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
         >
           <span>This Month</span>
           <ChevronDown className="h-3.5 w-3.5 text-zinc-500" />

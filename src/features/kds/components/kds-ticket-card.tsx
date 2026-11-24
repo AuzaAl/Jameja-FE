@@ -41,7 +41,9 @@ export function KdsTicketCard({ order, onAction, actionText }: KdsTicketCardProp
 
   return (
     <div
-      className="flex h-[606px] w-[320px] shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-[#E4E4E7] p-2.5 transition duration-150 select-none dark:border-zinc-800"
+      className={`flex h-[606px] w-[320px] shrink-0 flex-col justify-between overflow-hidden rounded-2xl p-2.5 transition duration-150 select-none ${
+        order.isLate ? "border-urgent-solid" : "border-specular-neutral"
+      }`}
       style={{
         background: "linear-gradient(180deg, #FFFFFF 0%, #EAEAEF 100%)",
         boxShadow: "0 4px 12px rgba(0, 0, 0, 0.03), inset 0 0 50px rgba(255, 255, 255, 0.7)",
@@ -90,7 +92,7 @@ export function KdsTicketCard({ order, onAction, actionText }: KdsTicketCardProp
         <button
           type="button"
           onClick={onAction}
-          className="flex h-[62px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/10 text-[14px] font-semibold text-white transition hover:opacity-95 active:scale-[0.99]"
+          className="border-specular-primary flex h-[62px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl text-[14px] font-semibold text-white transition hover:opacity-95 active:scale-[0.99]"
           style={{
             background: "linear-gradient(135deg, #525252 1%, #0A0A0A 58%, #0A0A0A 100%)",
             boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.18)",

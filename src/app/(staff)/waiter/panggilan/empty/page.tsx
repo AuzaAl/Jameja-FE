@@ -1,21 +1,16 @@
-"use client";
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { WaiterPanggilanView } from "@/features/waiter/components/waiter-panggilan-view";
 
-import { WaiterMobileShell } from "@/features/waiter/components/waiter-mobile-shell";
-import { WaiterEmptyState } from "@/features/waiter/components/waiter-empty-state";
+export const metadata: Metadata = {
+  title: "Panggilan Tamu · JaMeja",
+  description: "Tidak ada panggilan tamu aktif",
+};
 
 export default function WaiterPanggilanEmptyPage() {
   return (
-    <WaiterMobileShell
-      headerTitle="Panggilan Tamu"
-      headerMeta="0 Aktif"
-      activeTab="panggil"
-      readyCount={3}
-      callCount={0}
-    >
-      <WaiterEmptyState
-        title="Tidak Ada Panggilan Tamu"
-        description="Semua permintaan meja sudah ditangani."
-      />
-    </WaiterMobileShell>
+    <Suspense>
+      <WaiterPanggilanView empty />
+    </Suspense>
   );
 }

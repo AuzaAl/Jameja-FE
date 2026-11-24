@@ -169,8 +169,8 @@ export function CustomModifierDrawer({
                 onClick={() => toggleTopping(top.id)}
                 className={`flex h-[37px] w-full items-center justify-between rounded-full px-4 text-[13px] font-semibold transition-all active:scale-95 ${
                   isSelected
-                    ? "border border-amber-500/40 border-t-white/40 bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]"
-                    : "border border-[#E4E4E7] bg-white text-[#09090B] hover:bg-zinc-50"
+                    ? "border-specular-status bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] [--specular-color:#F59E0B]"
+                    : "border-specular-neutral bg-white text-[#09090B] hover:bg-zinc-50"
                 }`}
               >
                 <span>{top.name}</span>
@@ -193,8 +193,8 @@ export function CustomModifierDrawer({
                   onClick={() => toggleDrink(drink.id)}
                   className={`h-[36px] shrink-0 rounded-full px-4 text-[12.5px] font-semibold transition-all active:scale-95 ${
                     isSelected
-                      ? "border border-amber-500/40 border-t-white/40 bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]"
-                      : "border border-[#E4E4E7] bg-white text-[#09090B] hover:bg-zinc-50"
+                      ? "border-specular-status bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] [--specular-color:#F59E0B]"
+                      : "border-specular-neutral bg-white text-[#09090B] hover:bg-zinc-50"
                   }`}
                 >
                   {drink.label}
@@ -205,7 +205,7 @@ export function CustomModifierDrawer({
         </div>
 
         {/* Sheet Action Dock */}
-        <div className="mt-6 flex h-[58px] w-full items-center justify-between rounded-[16px] border border-[#E4E4E7] bg-white px-4 shadow-[0_8px_24px_rgba(0,0,0,0.06)]">
+        <div className="border-specular-neutral mt-6 flex h-[58px] w-full items-center justify-between rounded-[16px] bg-white px-4 shadow-[0_8px_24px_rgba(0,0,0,0.06)]">
           {/* Left: Total Item Price Stack */}
           <div className="flex flex-col">
             <span className="text-[11px] font-medium text-[#71717A]">Total Item</span>
@@ -218,7 +218,7 @@ export function CustomModifierDrawer({
           <button
             type="button"
             onClick={handleSaveCustomization}
-            className="flex h-[44px] items-center justify-center rounded-[12px] border border-amber-500/40 border-t-white/30 bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] px-6 text-[14px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(245,158,11,0.25)] transition-all hover:brightness-105 active:scale-95"
+            className="border-specular-status flex h-[44px] items-center justify-center rounded-[12px] bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] px-6 text-[14px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(245,158,11,0.25)] transition-all [--specular-color:#F59E0B] hover:brightness-105 active:scale-95"
           >
             Simpan Kustomisasi
           </button>

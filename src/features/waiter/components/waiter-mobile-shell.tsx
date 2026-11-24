@@ -74,7 +74,7 @@ export function WaiterMobileShell({
 
   return (
     <div className="flex min-h-dvh w-full justify-center bg-[#F1F5F9] font-sans antialiased select-none sm:py-4">
-      <div className="relative flex min-h-dvh w-full max-w-[390px] flex-col overflow-hidden bg-[#F8F8FA] sm:min-h-[844px] sm:rounded-[24px] sm:border sm:border-[#E4E4E7] sm:shadow-xl">
+      <div className="border-specular-neutral relative flex min-h-dvh w-full max-w-[390px] flex-col overflow-hidden bg-[#F8F8FA] sm:min-h-[844px] sm:rounded-[24px] sm:shadow-xl">
         {/* Top Header */}
         {customHeader
           ? customHeader

@@ -1,17 +1,19 @@
-"use client";
-
 import { Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import type { Metadata } from "next";
 import { OrderBuilderView } from "@/features/pos/components/order-builder-view";
 
-function DineInOrderContent() {
-  const searchParams = useSearchParams();
-  const tableId = searchParams.get("meja");
+export const metadata: Metadata = {
+  title: "POS Dine-In Order | JaMeja",
+  description: "Buat pesanan Dine In baru di kasir JaMeja POS.",
+};
 
-  return <OrderBuilderView initialTableId={tableId} initialMode="Dine In" />;
+interface PosOrderDineInPageProps {
+  searchParams: Promise<{ meja?: string }>;
 }
 
-export default function PosOrderDineInPage() {
+export default async function PosOrderDineInPage({ searchParams }: PosOrderDineInPageProps) {
+  const { meja } = await searchParams;
+
   return (
     <Suspense
       fallback={
@@ -20,7 +22,7 @@ export default function PosOrderDineInPage() {
         </div>
       }
     >
-      <DineInOrderContent />
+      <OrderBuilderView initialTableId={meja ?? null} initialMode="Dine In" />
     </Suspense>
   );
 }

@@ -28,11 +28,11 @@ export function AmberButton({
 
   const variantStyles = {
     primary:
-      "bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] text-white border border-t-white/40 border-amber-500/30 hover:brightness-105 active:brightness-95 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_8px_rgba(245,158,11,0.25)]",
+      "bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] text-white border-specular-status [--specular-color:#F59E0B] hover:brightness-105 active:brightness-95 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_8px_rgba(245,158,11,0.25)]",
     secondary:
-      "bg-[#09090B] text-white hover:bg-[#18181B] active:bg-black shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]",
+      "bg-[#09090B] text-white border-specular-primary hover:bg-[#18181B] active:bg-black shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]",
     outline:
-      "border border-[#D4D4D8] bg-white text-[#09090B] hover:bg-[#F4F4F5] active:bg-[#E4E4E7]",
+      "border-specular-neutral bg-white text-[#09090B] hover:bg-[#F4F4F5] active:bg-[#E4E4E7]",
     danger:
       "bg-[#EF4444] text-white hover:bg-[#DC2626] active:bg-[#B91C1C] shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]",
   }[variant];

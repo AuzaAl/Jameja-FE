@@ -1,37 +1,19 @@
-"use client";
+import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { useState } from "react";
-import { useParams, useRouter } from "next/navigation";
-import type { Route } from "next";
+import { BillDrawerView } from "@/features/customer/components/bill-drawer-view";
 
-import BillPage from "../page";
-import { PaymentDrawer } from "@/features/customer/components/payment-drawer";
+export const metadata: Metadata = {
+  title: "Pilih Metode Pembayaran",
+  description: "Pilih metode pembayaran untuk tagihan meja.",
+};
 
-export default function BillDrawerPage() {
-  const router = useRouter();
-  const params = useParams();
-  const tableParam = (params?.meja as string) || "T-4";
-
-  const [selectedChannelId, setSelectedChannelId] = useState("channel-qris");
-
-  const handleClose = () => {
-    // Navigate back to Frame 6 Bill (destination: 17179879510)
-    router.push(`/qr/${tableParam}/bill` as Route);
-  };
+export default async function BillDrawerPage({ params }: PageProps<"/qr/[meja]/bill/drawer">) {
+  const { meja } = await params;
 
   return (
-    <>
-      {/* Background underlay Bill Screen */}
-      <BillPage />
-
-      {/* 6b / 6c Drawer Active Overlay */}
-      <PaymentDrawer
-        tableParam={tableParam}
-        isOpen={true}
-        onClose={handleClose}
-        selectedChannelId={selectedChannelId}
-        onSelectChannel={setSelectedChannelId}
-      />
-    </>
+    <Suspense fallback={<div className="min-h-dvh bg-[#FAFAFA]" />}>
+      <BillDrawerView tableId={meja || "T-4"} />
+    </Suspense>
   );
 }

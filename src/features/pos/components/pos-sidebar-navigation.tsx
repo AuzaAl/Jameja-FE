@@ -177,7 +177,7 @@ export function PosSidebarNavigation({
 
         {/* Search Input (212x36, px-14px wrapper) */}
         <div className="px-[14px]">
-          <div className="flex h-[36px] w-full items-center justify-between rounded-[10px] border border-[#ECEDF0] bg-[#F4F4F5] px-[10px] transition focus-within:border-[#CBD5E1] focus-within:bg-white dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="border-specular-neutral flex h-[36px] w-full items-center justify-between rounded-[10px] bg-[#F4F4F5] px-[10px] transition focus-within:bg-white dark:bg-zinc-900">
             <div className="flex min-w-0 flex-1 items-center gap-[8px]">
               <Search className="size-[14px] shrink-0 text-[#8C929E]" />
               <input
@@ -228,7 +228,7 @@ export function PosSidebarNavigation({
                   className={cn(
                     "flex h-[34px] items-center gap-[10px] rounded-[8px] px-[10px] text-[13px] font-medium transition-all",
                     isActive
-                      ? "text-white shadow-[0_2px_6px_rgba(10,10,10,0.18)]"
+                      ? "border-specular-primary text-white shadow-[0_2px_6px_rgba(10,10,10,0.18)]"
                       : "text-[#18181B] hover:bg-black/[0.04] dark:text-zinc-200 dark:hover:bg-zinc-800/80",
                   )}
                 >

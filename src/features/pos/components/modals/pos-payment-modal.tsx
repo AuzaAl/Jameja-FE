@@ -2,6 +2,13 @@
 
 import { useState } from "react";
 import { X, Check, Wallet, Delete, QrCode, CreditCard, Ticket } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export type PosPaymentTab = "tunai" | "qris" | "edc" | "lainnya";
 
@@ -410,15 +417,22 @@ export function PosPaymentModal({
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="flex flex-col gap-1">
                     <label className="text-[12px] font-medium text-[#64748B]">Mesin EDC</label>
-                    <select
-                      value={edcBank}
-                      onChange={(e) => setEdcBank(e.target.value)}
-                      className="h-10 rounded-[10px] border border-[#E4E4E7] bg-white px-3 text-[13px] font-medium text-[#09090B] outline-none"
-                    >
-                      <option>EDC BCA · Debit / Kredit</option>
-                      <option>EDC Mandiri · Debit / Kredit</option>
-                      <option>EDC BRI · Debit / Kredit</option>
-                    </select>
+                    <Select value={edcBank} onValueChange={setEdcBank}>
+                      <SelectTrigger className="h-10 w-full rounded-[10px] bg-white px-3 text-[13px] font-medium text-[#09090B]">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="EDC BCA · Debit / Kredit">
+                          EDC BCA · Debit / Kredit
+                        </SelectItem>
+                        <SelectItem value="EDC Mandiri · Debit / Kredit">
+                          EDC Mandiri · Debit / Kredit
+                        </SelectItem>
+                        <SelectItem value="EDC BRI · Debit / Kredit">
+                          EDC BRI · Debit / Kredit
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div className="flex flex-col gap-1">
                     <label className="text-[12px] font-medium text-[#64748B]">
@@ -428,7 +442,7 @@ export function PosPaymentModal({
                       type="text"
                       value={edcRef}
                       onChange={(e) => setEdcRef(e.target.value)}
-                      className="h-10 rounded-[10px] border border-[#E4E4E7] bg-white px-3 font-mono text-[13px] font-medium text-[#09090B] outline-none"
+                      className="border-specular-neutral h-10 rounded-[10px] bg-white px-3 font-mono text-[13px] font-medium text-[#09090B] outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/25"
                     />
                   </div>
                 </div>
@@ -456,7 +470,7 @@ export function PosPaymentModal({
                     type="text"
                     value={voucherCode}
                     onChange={(e) => setVoucherCode(e.target.value)}
-                    className="h-10 rounded-[10px] border border-[#E4E4E7] bg-white px-3 font-mono text-[13px] font-medium text-[#09090B] outline-none"
+                    className="border-specular-neutral h-10 rounded-[10px] bg-white px-3 font-mono text-[13px] font-medium text-[#09090B] outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/25"
                   />
                 </div>
               </div>

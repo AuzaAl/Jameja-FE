@@ -71,16 +71,7 @@ function KelolaStaffForm({ staff, onClose, onSave, onDeactivate }: KelolaStaffFo
   };
 
   return (
-    <div
-      className="flex w-full max-w-[440px] animate-in flex-col overflow-hidden rounded-[16px] bg-white shadow-[0_20px_40px_rgba(9,9,11,0.18)] duration-150 zoom-in-95"
-      style={{
-        border: "1px solid transparent",
-        backgroundImage:
-          "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-        backgroundOrigin: "border-box",
-        backgroundClip: "padding-box, border-box",
-      }}
-    >
+    <div className="border-specular-neutral flex w-full max-w-[440px] animate-in flex-col overflow-hidden rounded-[16px] bg-white shadow-[0_20px_40px_rgba(9,9,11,0.18)] duration-150 zoom-in-95">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[#E4E4E7] px-5 pt-4 pb-3.5">
         <div className="flex flex-col">
@@ -103,16 +94,7 @@ function KelolaStaffForm({ staff, onClose, onSave, onDeactivate }: KelolaStaffFo
         {/* Field: Nama Lengkap */}
         <div className="flex flex-col gap-1.5">
           <label className="text-[12px] font-medium text-[#18181B]">Nama Lengkap</label>
-          <div
-            className="flex h-[38px] items-center rounded-[10px] bg-[#F8F8FA] px-3 transition-all"
-            style={{
-              border: "1px solid transparent",
-              backgroundImage:
-                "linear-gradient(#F8F8FA, #F8F8FA), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-              backgroundOrigin: "border-box",
-              backgroundClip: "padding-box, border-box",
-            }}
-          >
+          <div className="border-specular-neutral flex h-[38px] items-center rounded-[10px] bg-[#F8F8FA] px-3 transition-all">
             <input
               type="text"
               value={name}
@@ -127,16 +109,7 @@ function KelolaStaffForm({ staff, onClose, onSave, onDeactivate }: KelolaStaffFo
         {/* Field: Email Login */}
         <div className="flex flex-col gap-1.5">
           <label className="text-[12px] font-medium text-[#18181B]">Email Login</label>
-          <div
-            className="flex h-[38px] items-center rounded-[10px] bg-[#F8F8FA] px-3 transition-all"
-            style={{
-              border: "1px solid transparent",
-              backgroundImage:
-                "linear-gradient(#F8F8FA, #F8F8FA), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-              backgroundOrigin: "border-box",
-              backgroundClip: "padding-box, border-box",
-            }}
-          >
+          <div className="border-specular-neutral flex h-[38px] items-center rounded-[10px] bg-[#F8F8FA] px-3 transition-all">
             <input
               type="email"
               value={email}
@@ -180,8 +153,8 @@ function KelolaStaffForm({ staff, onClose, onSave, onDeactivate }: KelolaStaffFo
                   }}
                   className={`flex h-[27px] cursor-pointer items-center justify-center rounded-full px-3 text-[12px] font-medium transition-colors ${
                     isSelected
-                      ? "border border-[#BFDBFE] bg-[#EFF6FF] text-[#2563EB]"
-                      : "border border-transparent bg-[#F4F4F5] text-[#52525B] hover:text-[#09090B]"
+                      ? "border-specular-status bg-[#EFF6FF] text-[#2563EB] [--specular-color:#2563EB]"
+                      : "bg-[#F4F4F5] text-[#52525B] hover:text-[#09090B]"
                   }`}
                 >
                   {r}
@@ -194,16 +167,7 @@ function KelolaStaffForm({ staff, onClose, onSave, onDeactivate }: KelolaStaffFo
         {/* Field: PIN POS (6-Digit) */}
         <div className="flex flex-col gap-1.5">
           <label className="text-[12px] font-medium text-[#18181B]">PIN POS (6-Digit)</label>
-          <div
-            className="flex h-[43px] items-center justify-between rounded-[10px] bg-[#F8F8FA] px-3 transition-all"
-            style={{
-              border: "1px solid transparent",
-              backgroundImage:
-                "linear-gradient(#F8F8FA, #F8F8FA), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-              backgroundOrigin: "border-box",
-              backgroundClip: "padding-box, border-box",
-            }}
-          >
+          <div className="border-specular-neutral flex h-[43px] items-center justify-between rounded-[10px] bg-[#F8F8FA] px-3 transition-all">
             <span className="font-mono text-[13px] font-medium tracking-widest text-[#09090B]">
               •••• {pinSuffix}
             </span>
@@ -218,16 +182,7 @@ function KelolaStaffForm({ staff, onClose, onSave, onDeactivate }: KelolaStaffFo
         </div>
 
         {/* Field: Status Toggle Row */}
-        <div
-          className="flex items-center justify-between rounded-[12px] bg-[#F8F8FA] p-3"
-          style={{
-            border: "1px solid transparent",
-            backgroundImage:
-              "linear-gradient(#F8F8FA, #F8F8FA), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-            backgroundOrigin: "border-box",
-            backgroundClip: "padding-box, border-box",
-          }}
-        >
+        <div className="border-specular-neutral flex items-center justify-between rounded-[12px] bg-[#F8F8FA] p-3">
           <div className="flex flex-col">
             <span className="text-[13px] font-semibold text-[#09090B]">Status Akun Aktif</span>
             <span className="text-[11.5px] font-normal text-[#71717A]">
@@ -269,20 +224,13 @@ function KelolaStaffForm({ staff, onClose, onSave, onDeactivate }: KelolaStaffFo
             <button
               type="button"
               onClick={onClose}
-              className="flex h-[34px] cursor-pointer items-center justify-center rounded-[10px] bg-white px-4 text-[12px] font-medium text-[#18181B] shadow-2xs transition-colors hover:bg-zinc-50"
-              style={{
-                border: "1px solid transparent",
-                backgroundImage:
-                  "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-                backgroundOrigin: "border-box",
-                backgroundClip: "padding-box, border-box",
-              }}
+              className="border-specular-neutral flex h-[34px] cursor-pointer items-center justify-center rounded-[10px] bg-white px-4 text-[12px] font-medium text-[#18181B] shadow-2xs transition-colors hover:bg-zinc-50"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="flex h-[34px] cursor-pointer items-center justify-center rounded-[10px] px-4 text-[12px] font-medium text-white shadow-xs transition-opacity hover:opacity-95"
+              className="border-specular-primary flex h-[34px] cursor-pointer items-center justify-center rounded-[10px] px-4 text-[12px] font-medium text-white shadow-xs transition-opacity hover:opacity-95"
               style={{
                 background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
               }}

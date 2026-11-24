@@ -123,10 +123,10 @@ export function AdminPembayaranView() {
 
         {/* Dashboard Well / Content Scroll Area */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3.5 pb-3.5">
-          <main className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-[16px] border border-zinc-200/40 bg-[#F5F6F8] p-4 lg:p-5">
+          <main className="border-specular-neutral relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-[16px] bg-[#F5F6F8] p-4 lg:p-5">
             {/* Toast Notification */}
             {toastMessage && (
-              <div className="sticky top-0 z-50 animate-in self-end rounded-[10px] border border-zinc-700 bg-[#18181B] px-4 py-2 text-[12.5px] font-medium text-white shadow-lg fade-in slide-in-from-top-2">
+              <div className="border-specular-neutral sticky top-0 z-50 animate-in self-end rounded-[10px] bg-[#18181B] px-4 py-2 text-[12.5px] font-medium text-white shadow-lg fade-in slide-in-from-top-2">
                 {toastMessage}
               </div>
             )}
@@ -142,14 +142,7 @@ export function AdminPembayaranView() {
                 <button
                   type="button"
                   onClick={handleResetToDefault}
-                  className="flex h-[38px] cursor-pointer items-center rounded-[8px] bg-white px-4 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98"
-                  style={{
-                    border: "1px solid transparent",
-                    backgroundImage:
-                      "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-                    backgroundOrigin: "border-box",
-                    backgroundClip: "padding-box, border-box",
-                  }}
+                  className="border-specular-neutral flex h-[38px] cursor-pointer items-center rounded-[8px] bg-white px-4 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98"
                 >
                   Reset Default
                 </button>
@@ -158,7 +151,7 @@ export function AdminPembayaranView() {
                 <button
                   type="button"
                   onClick={handleSaveChanges}
-                  className="flex h-[36px] cursor-pointer items-center gap-2 rounded-[8px] px-4 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 active:scale-98"
+                  className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-2 rounded-[8px] px-4 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 active:scale-98"
                   style={{
                     background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
                   }}

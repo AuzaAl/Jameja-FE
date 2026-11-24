@@ -207,13 +207,13 @@ export function AdminSidebar({
 
         {/* Search */}
         <div className="px-[14px]">
-          <div className="flex h-[36px] w-full items-center justify-between rounded-[10px] border border-[#ECEDF0] bg-[#F4F4F5] px-2.5 text-[#71717A]">
+          <div className="border-specular-neutral flex h-[36px] w-full items-center justify-between rounded-[10px] bg-[#F4F4F5] px-2.5 text-[#71717A]">
             <div className="flex items-center gap-2">
               <Search className="h-[15px] w-[15px] text-[#71717A]" />
               <span className="text-[12px] text-[#71717A]">{effectiveSearchPlaceholder}</span>
             </div>
             <div className="flex items-center">
-              <span className="rounded border border-zinc-200/60 bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#71717A] shadow-2xs">
+              <span className="border-specular-neutral rounded bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#71717A] shadow-2xs">
                 ⌘ K
               </span>
             </div>
@@ -233,7 +233,7 @@ export function AdminSidebar({
                 return (
                   <div
                     key={item.name}
-                    className="flex h-[34px] w-full cursor-default items-center gap-2.5 rounded-[9px] px-2.5 text-white transition-transform"
+                    className="border-specular-primary flex h-[34px] w-full cursor-default items-center gap-2.5 rounded-[9px] px-2.5 text-white transition-transform"
                     style={{
                       background: "linear-gradient(135deg, #525252 1%, #0A0A0A 58%, #0A0A0A 100%)",
                     }}

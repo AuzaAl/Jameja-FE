@@ -165,7 +165,7 @@ export function TableDetailPanel({
         </div>
 
         {/* Guest Row */}
-        <div className="mt-3 flex h-[32px] items-center justify-between rounded-[9px] border border-[#E4E4E7] bg-white px-[10px] dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="border-specular-neutral mt-3 flex h-[32px] items-center justify-between rounded-[9px] bg-white px-[10px] dark:bg-zinc-900">
           <div className="flex items-center gap-[6px]">
             <Contact className="size-[12px] text-[#1E293B] dark:text-zinc-300" />
             <span className="text-[12px] font-semibold text-[#0F172A] dark:text-zinc-100">
@@ -217,7 +217,7 @@ export function TableDetailPanel({
           variant="outline"
           size="micro"
           onClick={() => onOpenAddItem(table.id)}
-          className="h-7 gap-1.5 rounded-[8px] border-[#E4E4E7] bg-white px-2.5 text-xs font-semibold text-[#09090B] shadow-2xs hover:bg-[#F4F4F5] dark:border-zinc-700 dark:bg-card dark:text-zinc-100"
+          className="border-specular-neutral h-7 gap-1.5 rounded-[8px] bg-white px-2.5 text-xs font-semibold text-[#09090B] shadow-2xs hover:bg-[#F4F4F5] dark:bg-card dark:text-zinc-100"
         >
           <Plus className="size-3.5 text-foreground" />
           <span>Add item</span>
@@ -256,9 +256,9 @@ export function TableDetailPanel({
             return (
               <div
                 key={item.id}
-                className="flex items-start gap-3 rounded-xl border border-transparent p-1 transition-colors hover:border-[#E4E4E7]/60"
+                className="flex items-start gap-3 rounded-xl p-1 transition-colors hover:bg-[#FAFAFA]/80 dark:hover:bg-zinc-900/40"
               >
-                <div className="relative size-[68px] shrink-0 overflow-hidden rounded-[12px] border border-black/6 bg-muted">
+                <div className="border-specular-neutral relative size-[68px] shrink-0 overflow-hidden rounded-[12px] bg-muted">
                   {item.thumbnail ? (
                     <Image
                       src={item.thumbnail}
@@ -313,7 +313,7 @@ export function TableDetailPanel({
                     + Add note
                   </button>
 
-                  <div className="mt-auto inline-flex h-6 items-center rounded-full border border-[#E4E4E7] bg-[#F4F4F6] p-0.5 select-none dark:border-zinc-700 dark:bg-zinc-800">
+                  <div className="border-specular-neutral mt-auto inline-flex h-6 items-center rounded-full bg-[#F4F4F6] p-0.5 select-none dark:bg-zinc-800">
                     <button
                       type="button"
                       onClick={() => onUpdateQty(table.id, item.id, -1)}
@@ -353,7 +353,7 @@ export function TableDetailPanel({
               <button
                 type="button"
                 onClick={onOpenTransferModal}
-                className="flex h-[34px] cursor-pointer items-center justify-center gap-[5px] rounded-[8px] border border-[#E2E8F0] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                className="border-specular-neutral flex h-[34px] cursor-pointer items-center justify-center gap-[5px] rounded-[8px] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:bg-zinc-900 dark:text-zinc-200"
               >
                 <MoveUpRight className="size-[12px] text-[#1E293B]" />
                 <span>Transfer</span>
@@ -361,7 +361,7 @@ export function TableDetailPanel({
             ) : (
               <Link
                 href={"/pos/meja/pindah-meja" as Route}
-                className="flex h-[34px] items-center justify-center gap-[5px] rounded-[8px] border border-[#E2E8F0] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                className="border-specular-neutral flex h-[34px] items-center justify-center gap-[5px] rounded-[8px] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:bg-zinc-900 dark:text-zinc-200"
               >
                 <MoveUpRight className="size-[12px] text-[#1E293B]" />
                 <span>Transfer</span>
@@ -372,7 +372,7 @@ export function TableDetailPanel({
               <button
                 type="button"
                 onClick={onOpenMergeModal}
-                className="flex h-[34px] cursor-pointer items-center justify-center gap-[5px] rounded-[8px] border border-[#E2E8F0] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                className="border-specular-neutral flex h-[34px] cursor-pointer items-center justify-center gap-[5px] rounded-[8px] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:bg-zinc-900 dark:text-zinc-200"
               >
                 <Users className="size-[12px] text-[#1E293B]" />
                 <span>Merge</span>
@@ -380,7 +380,7 @@ export function TableDetailPanel({
             ) : (
               <Link
                 href={"/pos/meja/gabung-meja" as Route}
-                className="flex h-[34px] items-center justify-center gap-[5px] rounded-[8px] border border-[#E2E8F0] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                className="border-specular-neutral flex h-[34px] items-center justify-center gap-[5px] rounded-[8px] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:bg-zinc-900 dark:text-zinc-200"
               >
                 <Users className="size-[12px] text-[#1E293B]" />
                 <span>Merge</span>
@@ -390,7 +390,7 @@ export function TableDetailPanel({
             <button
               type="button"
               onClick={() => onPrintBill(table.id)}
-              className="flex h-[34px] cursor-pointer items-center justify-center gap-[5px] rounded-[8px] border border-[#E2E8F0] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+              className="border-specular-neutral flex h-[34px] cursor-pointer items-center justify-center gap-[5px] rounded-[8px] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:bg-zinc-900 dark:text-zinc-200"
             >
               <Printer className="size-[12px] text-[#1E293B]" />
               <span>Reprint</span>
@@ -441,7 +441,7 @@ export function TableDetailPanel({
             <button
               type="button"
               onClick={() => (onOpenHoldModal ? onOpenHoldModal() : onOpenActivityModal(table))}
-              className="flex h-[32px] cursor-pointer items-center justify-center gap-[5px] rounded-[8px] border border-[#E2E8F0] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+              className="border-specular-neutral flex h-[32px] cursor-pointer items-center justify-center gap-[5px] rounded-[8px] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:bg-zinc-900 dark:text-zinc-200"
             >
               <Pause className="size-[11px] text-[#1E293B]" />
               <span>Hold</span>
@@ -452,7 +452,7 @@ export function TableDetailPanel({
               onClick={() =>
                 onOpenSplitModal ? onOpenSplitModal() : toast.info("Pisah tagihan meja aktif.")
               }
-              className="flex h-[32px] cursor-pointer items-center justify-center gap-[5px] rounded-[8px] border border-[#E2E8F0] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+              className="border-specular-neutral flex h-[32px] cursor-pointer items-center justify-center gap-[5px] rounded-[8px] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:bg-zinc-900 dark:text-zinc-200"
             >
               <Split className="size-[11px] text-[#1E293B]" />
               <span>Split</span>
@@ -463,7 +463,7 @@ export function TableDetailPanel({
               onClick={() =>
                 onOpenDiscountModal ? onOpenDiscountModal() : toast.info("Tambah diskon manual.")
               }
-              className="flex h-[32px] cursor-pointer items-center justify-center gap-[5px] rounded-[8px] border border-[#E2E8F0] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+              className="border-specular-neutral flex h-[32px] cursor-pointer items-center justify-center gap-[5px] rounded-[8px] bg-[#F1F5F9] text-[11.5px] font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 dark:bg-zinc-900 dark:text-zinc-200"
             >
               <Percent className="size-[11px] text-[#1E293B]" />
               <span>Discount</span>
@@ -478,7 +478,7 @@ export function TableDetailPanel({
               style={{
                 background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
               }}
-              className="mt-3 flex h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-[12px] text-[14.5px] font-semibold tracking-[-0.01em] text-white shadow-[0_4px_12px_-1px_rgba(13,40,24,0.22)] transition hover:opacity-95 active:scale-[0.99]"
+              className="border-specular-primary mt-3 flex h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-[12px] text-[14.5px] font-semibold tracking-[-0.01em] text-white shadow-[0_4px_12px_-1px_rgba(13,40,24,0.22)] transition hover:opacity-95 active:scale-[0.99]"
             >
               <CreditCard className="size-[16px] text-white" />
               <span>Charge {formatMoney(totalDue)}</span>
@@ -489,7 +489,7 @@ export function TableDetailPanel({
               style={{
                 background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
               }}
-              className="mt-3 flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] text-[14.5px] font-semibold tracking-[-0.01em] text-white shadow-[0_4px_12px_-1px_rgba(13,40,24,0.22)] transition hover:opacity-95 active:scale-[0.99]"
+              className="border-specular-primary mt-3 flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] text-[14.5px] font-semibold tracking-[-0.01em] text-white shadow-[0_4px_12px_-1px_rgba(13,40,24,0.22)] transition hover:opacity-95 active:scale-[0.99]"
             >
               <CreditCard className="size-[16px] text-white" />
               <span>Charge {formatMoney(totalDue)}</span>

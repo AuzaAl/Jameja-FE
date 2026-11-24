@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { ArrowLeft, RotateCcw, Save, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { SearchIcon } from "@/components/icons/animated";
+import { SearchInput } from "@/components/shared/search-input";
 import { PERMISSION_CATEGORIES } from "../data";
 import type { PermissionCategoryId } from "../types";
 
@@ -127,18 +126,13 @@ export function RoleMatrixHeader({
         </div>
 
         {/* Search Input */}
-        <div className="relative w-full sm:w-72">
-          <div className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center">
-            <SearchIcon size={14} className="text-muted-foreground" />
-          </div>
-          <Input
-            type="search"
-            placeholder="Cari izin akses atau kode..."
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="h-8 pl-8 text-xs"
-          />
-        </div>
+        <SearchInput
+          placeholder="Cari izin akses atau kode..."
+          value={searchQuery}
+          onValueChange={onSearchChange}
+          className="w-full sm:w-72"
+          inputClassName="h-8 text-xs"
+        />
       </div>
     </div>
   );

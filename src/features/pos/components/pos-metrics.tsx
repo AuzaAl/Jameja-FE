@@ -47,7 +47,7 @@ export function PosMetrics({ tables }: PosMetricsProps) {
   return (
     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
       {metrics.map((m) => (
-        <Card key={m.label} className="border-border/60 shadow-xs">
+        <Card key={m.label} className="shadow-xs">
           <CardContent className="p-3">
             <p className="text-[11px] font-medium text-muted-foreground">{m.label}</p>
             <div className="mt-1 flex items-baseline justify-between">

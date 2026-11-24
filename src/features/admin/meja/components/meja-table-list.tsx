@@ -22,24 +22,6 @@ export function MejaTableList({
   const startIndex = (currentPage - 1) * 10 + 1;
   const endIndex = Math.min(currentPage * 10, totalItems);
 
-  const badgeBorderStyle = {
-    backgroundColor: "#F4F4F5",
-    border: "1px solid transparent",
-    backgroundImage:
-      "linear-gradient(#F4F4F5, #F4F4F5), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-    backgroundOrigin: "border-box",
-    backgroundClip: "padding-box, border-box",
-  };
-
-  const btnQrBorderStyle = {
-    backgroundColor: "#FFFFFF",
-    border: "1px solid transparent",
-    backgroundImage:
-      "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-    backgroundOrigin: "border-box",
-    backgroundClip: "padding-box, border-box",
-  };
-
   return (
     <div className="flex min-h-0 flex-1 flex-col select-none">
       {/* Table Header (Figcraft: size 984x37, bg #FAFAFA, pad 12px 20px) */}
@@ -72,10 +54,7 @@ export function MejaTableList({
               >
                 {/* Col Meja (Figcraft: width 220px, badge 34x34, text 14px SemiBold) */}
                 <div className="flex w-[220px] min-w-0 items-center gap-2.5">
-                  <div
-                    className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[8px] text-[11px] font-semibold text-[#09090B]"
-                    style={badgeBorderStyle}
-                  >
+                  <div className="border-specular-neutral flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[8px] bg-[#F4F4F5] text-[11px] font-semibold text-[#09090B]">
                     {table.code}
                   </div>
                   <span className="truncate text-[14px] font-semibold text-[#09090B]">
@@ -118,8 +97,7 @@ export function MejaTableList({
                   <button
                     type="button"
                     onClick={() => onSelectTableQr(table)}
-                    className="h-[29px] rounded-[8px] px-3 text-[12px] font-medium text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
-                    style={btnQrBorderStyle}
+                    className="border-specular-neutral h-[29px] rounded-[8px] bg-white px-3 text-[12px] font-medium text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
                   >
                     QR &amp; Detail
                   </button>
@@ -150,7 +128,7 @@ export function MejaTableList({
                   onClick={() => onPageChange(page)}
                   className={`flex h-[23px] min-w-[26px] items-center justify-center rounded-[6px] px-2.5 text-[12px] transition-all ${
                     isPageActive
-                      ? "border border-blue-200/60 bg-[#EFF6FF] font-semibold text-[#2563EB] shadow-2xs"
+                      ? "border-specular-status bg-[#EFF6FF] font-semibold text-[#2563EB] shadow-2xs [--specular-color:#2563EB]"
                       : "bg-[#F4F4F5] font-medium text-[#52525B] hover:bg-zinc-200"
                   }`}
                 >

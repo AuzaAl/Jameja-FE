@@ -19,24 +19,6 @@ export function MejaTabSwitcher({
   onAddArea,
   onSaveLayout,
 }: MejaTabSwitcherProps) {
-  const activeTabStyle = {
-    backgroundColor: "#FFFFFF",
-    border: "1px solid transparent",
-    backgroundImage:
-      "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, rgba(228, 228, 231, 0.9) 0%, rgba(228, 228, 231, 0.2) 100%)",
-    backgroundOrigin: "border-box",
-    backgroundClip: "padding-box, border-box",
-  };
-
-  const outlineBtnStyle = {
-    backgroundColor: "#FFFFFF",
-    border: "1px solid transparent",
-    backgroundImage:
-      "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-    backgroundOrigin: "border-box",
-    backgroundClip: "padding-box, border-box",
-  };
-
   const darkBtnStyle = {
     background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
   };
@@ -44,16 +26,15 @@ export function MejaTabSwitcher({
   return (
     <div className="flex shrink-0 flex-col items-stretch justify-between gap-3 select-none sm:flex-row sm:items-center">
       {/* Tab Switcher (Figcraft: size 324x42, bg #F4F4F5, rounded 10px, p-1) */}
-      <div className="flex items-center rounded-[10px] border border-zinc-200/50 bg-[#F4F4F5] p-1">
+      <div className="border-specular-neutral flex items-center rounded-[10px] bg-[#F4F4F5] p-1">
         <button
           type="button"
           onClick={() => onTabChange("daftar")}
           className={`flex h-[34px] items-center justify-center rounded-[8px] px-3.5 text-[13px] transition-all ${
             activeTab === "daftar"
-              ? "font-semibold text-[#09090B] shadow-2xs"
+              ? "border-specular-neutral bg-white font-semibold text-[#09090B] shadow-2xs"
               : "font-medium text-[#52525B] hover:text-zinc-900"
           }`}
-          style={activeTab === "daftar" ? activeTabStyle : undefined}
         >
           Daftar Meja &amp; QR (14)
         </button>
@@ -62,10 +43,9 @@ export function MejaTabSwitcher({
           onClick={() => onTabChange("denah")}
           className={`flex h-[34px] items-center justify-center rounded-[8px] px-3.5 text-[13px] transition-all ${
             activeTab === "denah"
-              ? "font-semibold text-[#09090B] shadow-2xs"
+              ? "border-specular-neutral bg-white font-semibold text-[#09090B] shadow-2xs"
               : "font-medium text-[#52525B] hover:text-zinc-900"
           }`}
-          style={activeTab === "denah" ? activeTabStyle : undefined}
         >
           Denah &amp; Tata Letak
         </button>
@@ -79,8 +59,7 @@ export function MejaTabSwitcher({
             <button
               type="button"
               onClick={onPrintAllQr}
-              className="flex h-[38px] items-center gap-2 rounded-[10px] px-4 text-[13px] font-medium text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
-              style={outlineBtnStyle}
+              className="border-specular-neutral flex h-[38px] items-center gap-2 rounded-[10px] bg-white px-4 text-[13px] font-medium text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
             >
               <Printer className="h-3.5 w-3.5 text-[#18181B]" />
               <span>Cetak Semua QR</span>
@@ -90,7 +69,7 @@ export function MejaTabSwitcher({
             <button
               type="button"
               onClick={onAddTable}
-              className="flex h-[38px] items-center gap-2 rounded-[10px] border-t border-white/20 px-4 text-[13px] font-semibold text-white shadow-[0_2px_4px_rgba(0,0,0,0.25)] transition-all hover:brightness-110 active:scale-95"
+              className="border-specular-primary flex h-[38px] items-center gap-2 rounded-[10px] px-4 text-[13px] font-semibold text-white shadow-[0_2px_4px_rgba(0,0,0,0.25)] transition-all hover:brightness-110 active:scale-95"
               style={darkBtnStyle}
             >
               <Plus className="h-4 w-4 text-white" />
@@ -103,8 +82,7 @@ export function MejaTabSwitcher({
             <button
               type="button"
               onClick={onAddArea}
-              className="flex h-[38px] items-center gap-2 rounded-[10px] px-4 text-[13px] font-medium text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
-              style={outlineBtnStyle}
+              className="border-specular-neutral flex h-[38px] items-center gap-2 rounded-[10px] bg-white px-4 text-[13px] font-medium text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
             >
               <Plus className="h-3.5 w-3.5 text-[#18181B]" />
               <span>Tambah Area</span>
@@ -114,7 +92,7 @@ export function MejaTabSwitcher({
             <button
               type="button"
               onClick={onSaveLayout}
-              className="flex h-[36px] items-center gap-2 rounded-[10px] border-t border-white/20 px-4 text-[13px] font-semibold text-white shadow-[0_2px_4px_rgba(0,0,0,0.25)] transition-all hover:brightness-110 active:scale-95"
+              className="border-specular-primary flex h-[36px] items-center gap-2 rounded-[10px] px-4 text-[13px] font-semibold text-white shadow-[0_2px_4px_rgba(0,0,0,0.25)] transition-all hover:brightness-110 active:scale-95"
               style={darkBtnStyle}
             >
               <Check className="h-4 w-4 text-white" />

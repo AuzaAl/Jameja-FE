@@ -47,7 +47,7 @@ export function FloorToolbar({
               className={cn(
                 "inline-flex h-[28px] cursor-pointer items-center justify-center rounded-[7px] px-[14px] text-[12.5px] transition-all",
                 isActive
-                  ? "min-w-[116px] border border-[#E4E4E7] bg-white font-semibold text-[#09090B] shadow-[0_1px_3px_rgba(18,36,17,0.12)] dark:border-zinc-700 dark:bg-card dark:text-zinc-100"
+                  ? "border-specular-neutral min-w-[116px] bg-white font-semibold text-[#09090B] shadow-[0_1px_3px_rgba(18,36,17,0.12)] dark:bg-card dark:text-zinc-100"
                   : "font-medium text-[#71717A] hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-zinc-200",
               )}
             >
@@ -80,12 +80,12 @@ export function FloorToolbar({
               onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
               placeholder="Find a table"
               className={cn(
-                "h-[34px] w-[200px] rounded-[10px] border bg-white pr-7 pl-[32px] text-[12.5px] text-[#09090B] transition-all placeholder:text-[#64748B] focus:outline-none dark:bg-card dark:text-zinc-100",
+                "h-[34px] w-[200px] rounded-[10px] bg-white pr-7 pl-[32px] text-[12.5px] text-[#09090B] transition-all placeholder:text-[#64748B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/25 dark:bg-card dark:text-zinc-100",
                 searchQuery.trim().length > 0
-                  ? "border-[#2563EB] font-medium ring-2 ring-[#2563EB]/20"
+                  ? "border-specular-status font-medium ring-2 ring-[#2563EB]/20 [--specular-color:#2563EB]"
                   : isSearchFocused
-                    ? "border-[#2563EB] ring-2 ring-[#2563EB]/20"
-                    : "border-[#E2E8F0] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 dark:border-zinc-700",
+                    ? "border-specular-status ring-2 ring-[#2563EB]/20 [--specular-color:#2563EB]"
+                    : "border-specular-neutral",
               )}
             />
 
@@ -103,7 +103,7 @@ export function FloorToolbar({
 
           {/* Search suggestions dropdown */}
           {isSearchFocused && searchQuery.trim() && (
-            <div className="absolute top-10 right-0 z-50 w-64 rounded-[12px] border border-[#E4E4E7] bg-white p-1.5 shadow-xl dark:border-zinc-800 dark:bg-card">
+            <div className="border-specular-neutral absolute top-10 right-0 z-50 w-64 rounded-[12px] bg-white p-1.5 shadow-xl dark:bg-card">
               <div className="px-2 py-1 text-[10px] font-semibold text-[#71717A] uppercase">
                 Hasil Pencarian ({filteredTables.length})
               </div>
@@ -142,7 +142,7 @@ export function FloorToolbar({
           style={{
             background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
           }}
-          className="flex h-[34px] cursor-pointer items-center gap-[5px] rounded-[12px] px-[12px] text-[12.5px] font-medium text-white shadow-[0_2px_6px_rgba(10,10,10,0.16)] transition hover:opacity-95 active:scale-[0.98]"
+          className="border-specular-primary flex h-[34px] cursor-pointer items-center gap-[5px] rounded-[12px] px-[12px] text-[12.5px] font-medium text-white shadow-[0_2px_6px_rgba(10,10,10,0.16)] transition hover:opacity-95 active:scale-[0.98]"
         >
           <Plus className="size-[13px] stroke-[2.2]" />
           <span>Add table</span>
@@ -152,7 +152,7 @@ export function FloorToolbar({
         <button
           type="button"
           onClick={onOpenInbox}
-          className="flex h-[34px] cursor-pointer items-center gap-[8px] rounded-[8px] border border-[#E4E4E7] bg-white px-[14px] text-[12.5px] font-medium text-[#09090B] transition-colors hover:bg-[#F8FAFC] dark:border-zinc-800 dark:bg-card dark:text-zinc-200"
+          className="border-specular-neutral flex h-[34px] cursor-pointer items-center gap-[8px] rounded-[8px] bg-white px-[14px] text-[12.5px] font-medium text-[#09090B] transition-colors hover:bg-[#F8FAFC] dark:bg-card dark:text-zinc-200"
         >
           <span className="relative flex items-center justify-center">
             <Inbox className="size-[15px] text-[#09090B] dark:text-zinc-200" />

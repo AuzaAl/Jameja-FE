@@ -15,16 +15,7 @@ export function PrinterRoutingSection({
   onTestPrinter,
 }: PrinterRoutingSectionProps) {
   return (
-    <div
-      className="flex w-full shrink-0 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs"
-      style={{
-        border: "1px solid transparent",
-        backgroundImage:
-          "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-        backgroundOrigin: "border-box",
-        backgroundClip: "padding-box, border-box",
-      }}
-    >
+    <div className="border-specular-neutral flex w-full shrink-0 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs">
       {/* Section Header */}
       <div className="flex min-h-[71px] flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
         <div className="flex flex-col">
@@ -40,14 +31,7 @@ export function PrinterRoutingSection({
         <button
           type="button"
           onClick={onTestAll}
-          className="flex h-[33px] shrink-0 cursor-pointer items-center gap-2 self-start rounded-[8px] bg-white px-3.5 text-[12.5px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98 sm:self-auto"
-          style={{
-            border: "1px solid transparent",
-            backgroundImage:
-              "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-            backgroundOrigin: "border-box",
-            backgroundClip: "padding-box, border-box",
-          }}
+          className="border-specular-neutral flex h-[33px] shrink-0 cursor-pointer items-center gap-2 self-start rounded-[8px] bg-white px-3.5 text-[12.5px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98 sm:self-auto"
         >
           <Printer className="h-3.5 w-3.5 text-[#18181B]" />
           <span>Uji Cetak Semua</span>
@@ -69,7 +53,7 @@ export function PrinterRoutingSection({
 
               {/* Right Column: Status + Test Button */}
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5 rounded-[6px] bg-[#ECFDF5] px-2.5 py-1 text-[#065F46]">
+                <div className="border-specular-status flex items-center gap-1.5 rounded-[6px] bg-[#ECFDF5] px-2.5 py-1 text-[#065F46] [--specular-color:#059669]">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" />
                   <span className="text-[11.5px] leading-none font-medium">{p.status}</span>
                 </div>
@@ -77,14 +61,7 @@ export function PrinterRoutingSection({
                 <button
                   type="button"
                   onClick={() => onTestPrinter(p)}
-                  className="flex h-[29px] cursor-pointer items-center rounded-[6px] bg-white px-3 text-[12px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98"
-                  style={{
-                    border: "1px solid transparent",
-                    backgroundImage:
-                      "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-                    backgroundOrigin: "border-box",
-                    backgroundClip: "padding-box, border-box",
-                  }}
+                  className="border-specular-neutral flex h-[29px] cursor-pointer items-center rounded-[6px] bg-white px-3 text-[12px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98"
                 >
                   Tes
                 </button>

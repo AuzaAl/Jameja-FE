@@ -6,47 +6,50 @@ export const ROLE_INFOS: RoleInfo[] = [
     name: "Owner",
     description: "Pemilik usaha dengan otoritas absolut di seluruh outlet & finansial",
     badgeTone:
-      "bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300",
+      "bg-purple-100 text-purple-800 border-specular-status [--specular-color:#A855F7] dark:bg-purple-950/60 dark:text-purple-300",
     isImmutable: true,
   },
   {
     role: "admin",
     name: "Admin",
     description: "Pengelola operasional sistem, user, inventori, dan pengaturan umum",
-    badgeTone: "bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300",
+    badgeTone:
+      "bg-blue-100 text-blue-800 border-specular-status [--specular-color:#3B82F6] dark:bg-blue-950/60 dark:text-blue-300",
   },
   {
     role: "supervisor",
     name: "Supervisor",
     description: "Pengawas lantai, otorisasi void/refund, shift kasir, dan penanganan eskalasi",
     badgeTone:
-      "bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300",
+      "bg-indigo-100 text-indigo-800 border-specular-status [--specular-color:#6366F1] dark:bg-indigo-950/60 dark:text-indigo-300",
   },
   {
     role: "kasir",
     name: "Kasir",
     description: "Penanggung jawab transaksi pembayaran, cetak struk, dan buka/tutup kas",
     badgeTone:
-      "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300",
+      "bg-emerald-100 text-emerald-800 border-specular-status [--specular-color:#10B981] dark:bg-emerald-950/60 dark:text-emerald-300",
   },
   {
     role: "waiter",
     name: "Waiter",
     description: "Pelayanan meja pelanggan, input pesanan, panggil pelayan, dan antar menu",
     badgeTone:
-      "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300",
+      "bg-amber-100 text-amber-800 border-specular-status [--specular-color:#F59E0B] dark:bg-amber-950/60 dark:text-amber-300",
   },
   {
     role: "kitchen",
     name: "Kitchen",
     description: "Juru masak dapur pengelola antrean makanan (KDS) dan stok menu dapur",
-    badgeTone: "bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300",
+    badgeTone:
+      "bg-rose-100 text-rose-800 border-specular-status [--specular-color:#F43F5E] dark:bg-rose-950/60 dark:text-rose-300",
   },
   {
     role: "bar",
     name: "Bar",
     description: "Barista/Bartender pengelola antrean minuman (Bar KDS) dan stok bahan bar",
-    badgeTone: "bg-cyan-100 text-cyan-800 border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300",
+    badgeTone:
+      "bg-cyan-100 text-cyan-800 border-specular-status [--specular-color:#06B6D4] dark:bg-cyan-950/60 dark:text-cyan-300",
   },
 ];
 

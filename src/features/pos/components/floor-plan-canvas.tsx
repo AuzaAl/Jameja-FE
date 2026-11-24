@@ -28,10 +28,10 @@ export function FloorPlanCanvas({
         : "Rooftop · VIP lounge";
 
   return (
-    <div className="relative mx-[23px] mt-1 mb-[20px] flex flex-1 flex-col overflow-hidden rounded-[16px] border border-[#E2E8F0] bg-[#FAFAFA] p-5 dark:border-zinc-800 dark:bg-zinc-900/40">
+    <div className="border-specular-neutral relative mx-[23px] mt-1 mb-[20px] flex flex-1 flex-col overflow-hidden rounded-[16px] bg-[#FAFAFA] p-5 dark:bg-zinc-900/40">
       {/* Top-left Section Tag (139x22px, r=8px, white pill) */}
       <div className="absolute top-[16px] left-[16px] z-10">
-        <span className="inline-flex h-[22px] items-center rounded-[8px] border border-[#E2E8F0] bg-white px-[9px] text-[11px] font-medium text-[#64748B] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
+        <span className="border-specular-neutral inline-flex h-[22px] items-center rounded-[8px] bg-white px-[9px] text-[11px] font-medium text-[#64748B] dark:bg-zinc-900 dark:text-zinc-400">
           {sectionLabel}
         </span>
       </div>

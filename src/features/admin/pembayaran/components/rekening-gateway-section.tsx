@@ -17,16 +17,7 @@ export function RekeningGatewaySection({
   onOpenKelolaKey,
 }: RekeningGatewaySectionProps) {
   return (
-    <div
-      className="flex w-full shrink-0 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs"
-      style={{
-        border: "1px solid transparent",
-        backgroundImage:
-          "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-        backgroundOrigin: "border-box",
-        backgroundClip: "padding-box, border-box",
-      }}
-    >
+    <div className="border-specular-neutral flex w-full shrink-0 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs">
       {/* Section Header */}
       <div className="flex min-h-[71px] flex-col px-5 py-4">
         <h2 className="text-[16px] font-semibold tracking-tight text-[#09090B]">
@@ -46,16 +37,7 @@ export function RekeningGatewaySection({
           {/* Left Info */}
           <div className="flex min-w-0 items-center gap-3">
             {/* Icon Box */}
-            <div
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F4F4F5]"
-              style={{
-                border: "1px solid transparent",
-                backgroundImage:
-                  "linear-gradient(#F4F4F5, #F4F4F5), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-                backgroundOrigin: "border-box",
-                backgroundClip: "padding-box, border-box",
-              }}
-            >
+            <div className="border-specular-neutral flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F4F4F5]">
               <Wallet className="h-4 w-4 text-[#18181B]" />
             </div>
 
@@ -72,7 +54,7 @@ export function RekeningGatewaySection({
           {/* Right Actions: Badge + Button */}
           <div className="flex shrink-0 items-center gap-3 self-end sm:self-auto">
             {/* Badge · Terverifikasi */}
-            <div className="flex h-[23px] items-center gap-1.5 rounded-full bg-[#ECFDF5] px-2.5">
+            <div className="border-specular-status flex h-[23px] items-center gap-1.5 rounded-full bg-[#ECFDF5] px-2.5 [--specular-color:#059669]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" />
               <span className="text-[12px] font-medium text-[#065F46]">{settlement.status}</span>
             </div>
@@ -81,14 +63,7 @@ export function RekeningGatewaySection({
             <button
               type="button"
               onClick={onOpenUbahRekening}
-              className="flex h-[33px] shrink-0 cursor-pointer items-center rounded-[8px] bg-white px-3.5 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98"
-              style={{
-                border: "1px solid transparent",
-                backgroundImage:
-                  "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-                backgroundOrigin: "border-box",
-                backgroundClip: "padding-box, border-box",
-              }}
+              className="border-specular-neutral flex h-[33px] shrink-0 cursor-pointer items-center rounded-[8px] bg-white px-3.5 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98"
             >
               Ubah Rekening
             </button>
@@ -102,16 +77,7 @@ export function RekeningGatewaySection({
           {/* Left Info */}
           <div className="flex min-w-0 items-center gap-3">
             {/* Icon Box */}
-            <div
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F4F4F5]"
-              style={{
-                border: "1px solid transparent",
-                backgroundImage:
-                  "linear-gradient(#F4F4F5, #F4F4F5), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-                backgroundOrigin: "border-box",
-                backgroundClip: "padding-box, border-box",
-              }}
-            >
+            <div className="border-specular-neutral flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F4F4F5]">
               <Shield className="h-4 w-4 text-[#18181B]" />
             </div>
 
@@ -128,7 +94,7 @@ export function RekeningGatewaySection({
           {/* Right Actions: Badge + Button */}
           <div className="flex shrink-0 items-center gap-3 self-end sm:self-auto">
             {/* Badge · Terhubung */}
-            <div className="flex h-[23px] items-center gap-1.5 rounded-full bg-[#EFF6FF] px-2.5">
+            <div className="border-specular-status flex h-[23px] items-center gap-1.5 rounded-full bg-[#EFF6FF] px-2.5 [--specular-color:#2563EB]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
               <span className="text-[12px] font-medium text-[#1D4ED8]">{gateway.status}</span>
             </div>
@@ -137,14 +103,7 @@ export function RekeningGatewaySection({
             <button
               type="button"
               onClick={onOpenKelolaKey}
-              className="flex h-[33px] shrink-0 cursor-pointer items-center rounded-[8px] bg-white px-3.5 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98"
-              style={{
-                border: "1px solid transparent",
-                backgroundImage:
-                  "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-                backgroundOrigin: "border-box",
-                backgroundClip: "padding-box, border-box",
-              }}
+              className="border-specular-neutral flex h-[33px] shrink-0 cursor-pointer items-center rounded-[8px] bg-white px-3.5 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98"
             >
               Kelola Key
             </button>

@@ -25,21 +25,21 @@ export function AdminTopbar({
           <button
             type="button"
             title="Bantuan / Help"
-            className="flex h-[32px] w-[32px] items-center justify-center rounded-full border border-[#E4E4E7] bg-white text-zinc-600 shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
+            className="border-specular-neutral flex h-[32px] w-[32px] items-center justify-center rounded-full bg-white text-zinc-600 shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
           >
             <HelpCircle className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
             title="Pesan / Messages"
-            className="flex h-[32px] w-[32px] items-center justify-center rounded-full border border-[#E4E4E7] bg-white text-zinc-600 shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
+            className="border-specular-neutral flex h-[32px] w-[32px] items-center justify-center rounded-full bg-white text-zinc-600 shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
           >
             <Mail className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
             title="Notifikasi / Notifications"
-            className="relative flex h-[32px] w-[32px] items-center justify-center rounded-full border border-[#E4E4E7] bg-white text-zinc-600 shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
+            className="border-specular-neutral relative flex h-[32px] w-[32px] items-center justify-center rounded-full bg-white text-zinc-600 shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
           >
             <Bell className="h-3.5 w-3.5" />
             <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#EF4444] ring-2 ring-white" />

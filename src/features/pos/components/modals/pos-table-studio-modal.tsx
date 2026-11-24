@@ -21,8 +21,9 @@ import { TableVisualNode } from "../table-visual-node";
 import type { FloorTable } from "../../types";
 import { INITIAL_TABLES } from "../../mock-data";
 import { cn } from "@/lib/utils";
+import { TABLE_ORDER_META, formatStudioRp as formatRp, type StudioMode } from "./table-studio-data";
 
-export type StudioMode = "edit" | "merge" | "add";
+export type { StudioMode };
 
 export interface PosTableStudioModalProps {
   isOpen: boolean;
@@ -36,23 +37,6 @@ export interface PosTableStudioModalProps {
     mode: StudioMode;
   }) => void;
   onOpenSplitBill?: () => void;
-}
-
-const TABLE_ORDER_META: Record<
-  string,
-  { orderCode: string; menuCount: number; billRp: number; badgeKind: "terisi" | "reservasi" }
-> = {
-  "t-04": { orderCode: "#ORD-1082", menuCount: 3, billRp: 185000, badgeKind: "terisi" },
-  "t-05": { orderCode: "#ORD-1085", menuCount: 2, billRp: 120000, badgeKind: "reservasi" },
-  "t-02": { orderCode: "#ORD-1079", menuCount: 4, billRp: 240000, badgeKind: "terisi" },
-  "t-07": { orderCode: "#ORD-1076", menuCount: 3, billRp: 195000, badgeKind: "terisi" },
-  "t-08": { orderCode: "#ORD-1088", menuCount: 2, billRp: 145000, badgeKind: "terisi" },
-  "t-09": { orderCode: "#ORD-1091", menuCount: 2, billRp: 110000, badgeKind: "terisi" },
-  "t-12": { orderCode: "#ORD-1094", menuCount: 2, billRp: 150000, badgeKind: "reservasi" },
-};
-
-function formatRp(amount: number): string {
-  return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
 }
 
 export function PosTableStudioModal({
@@ -141,7 +125,7 @@ export function PosTableStudioModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex h-[min(760px,92dvh)] w-full max-w-[1180px] flex-col overflow-hidden rounded-[16px] border border-[#E4E4E7] bg-white shadow-2xl">
+      <div className="border-specular-neutral flex h-[min(760px,92dvh)] w-full max-w-[1180px] flex-col overflow-hidden rounded-[16px] bg-white shadow-2xl">
         {/* 1. Modal Header (64px) */}
         <header className="flex h-[64px] shrink-0 items-center justify-between border-b border-[#F4F4F5] bg-white px-5">
           <div className="flex flex-col">
@@ -154,14 +138,14 @@ export function PosTableStudioModal({
           </div>
 
           {/* Center Mode Switcher Tabs (350x37) */}
-          <div className="flex h-[37px] items-center gap-1 rounded-[8px] border border-[#E4E4E7] bg-[#F4F4F5] p-1">
+          <div className="border-specular-neutral flex h-[37px] items-center gap-1 rounded-[8px] bg-[#F4F4F5] p-1">
             <button
               type="button"
               onClick={() => setStudioMode("edit")}
               className={cn(
                 "flex h-[29px] cursor-pointer items-center gap-1.5 rounded-[6px] px-3 text-[12px] transition-all",
                 studioMode === "edit"
-                  ? "border border-[#E4E4E7] bg-white font-semibold text-[#09090B] shadow-2xs"
+                  ? "border-specular-neutral bg-white font-semibold text-[#09090B] shadow-2xs"
                   : "font-medium text-[#52525B] hover:text-[#09090B]",
               )}
             >
@@ -175,7 +159,7 @@ export function PosTableStudioModal({
               className={cn(
                 "flex h-[29px] cursor-pointer items-center gap-1.5 rounded-[6px] px-3 text-[12px] transition-all",
                 studioMode === "merge"
-                  ? "border border-[#E4E4E7] bg-white font-semibold text-[#09090B] shadow-2xs"
+                  ? "border-specular-neutral bg-white font-semibold text-[#09090B] shadow-2xs"
                   : "font-medium text-[#52525B] hover:text-[#09090B]",
               )}
             >
@@ -189,7 +173,7 @@ export function PosTableStudioModal({
               className={cn(
                 "flex h-[29px] cursor-pointer items-center gap-1.5 rounded-[6px] px-3 text-[12px] transition-all",
                 studioMode === "add"
-                  ? "border border-[#E4E4E7] bg-white font-semibold text-[#09090B] shadow-2xs"
+                  ? "border-specular-neutral bg-white font-semibold text-[#09090B] shadow-2xs"
                   : "font-medium text-[#52525B] hover:text-[#09090B]",
               )}
             >
@@ -205,7 +189,7 @@ export function PosTableStudioModal({
             style={{
               background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
             }}
-            className="flex h-[36px] cursor-pointer items-center justify-center rounded-[8px] px-4 text-[13px] font-semibold text-white shadow-xs transition hover:opacity-95 active:scale-[0.99]"
+            className="border-specular-primary flex h-[36px] cursor-pointer items-center justify-center rounded-[8px] px-4 text-[13px] font-semibold text-white shadow-xs transition hover:opacity-95 active:scale-[0.99]"
           >
             Tutup Denah [ESC]
           </button>
@@ -217,7 +201,7 @@ export function PosTableStudioModal({
           <div className="relative flex min-w-0 flex-1 flex-col justify-between overflow-hidden bg-[#F8F8FA] p-5">
             {/* Top-left Location Pill */}
             <div className="relative z-10 flex items-center justify-between">
-              <span className="inline-flex h-[26px] items-center rounded-full border border-[#E4E4E7] bg-white px-3 text-[11px] font-semibold text-[#09090B] shadow-2xs">
+              <span className="border-specular-neutral inline-flex h-[26px] items-center rounded-full bg-white px-3 text-[11px] font-semibold text-[#09090B] shadow-2xs">
                 Lantai 1 · Area Utama
               </span>
             </div>
@@ -384,7 +368,7 @@ export function PosTableStudioModal({
 
             {/* Bottom-Right Zoom Widget (172x34) */}
             <div className="relative z-10 flex justify-end">
-              <div className="inline-flex h-[34px] items-center gap-3 rounded-[8px] border border-[#E4E4E7] bg-white px-3.5 text-[11.5px] shadow-2xs">
+              <div className="border-specular-neutral inline-flex h-[34px] items-center gap-3 rounded-[8px] bg-white px-3.5 text-[11.5px] shadow-2xs">
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.max(80, z - 10))}
@@ -434,7 +418,7 @@ export function PosTableStudioModal({
                       value={newTableNumber}
                       onChange={(e) => setNewTableNumber(e.target.value)}
                       placeholder="Contoh: T-15"
-                      className="h-[38px] rounded-[8px] border border-[#E4E4E7] bg-white px-3 text-[12.5px] font-medium text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                      className="border-specular-neutral h-[38px] rounded-[8px] bg-white px-3 text-[12.5px] font-medium text-[#09090B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/25"
                     />
                   </div>
 
@@ -449,10 +433,10 @@ export function PosTableStudioModal({
                           type="button"
                           onClick={() => setNewTableSeats(cap)}
                           className={cn(
-                            "h-[36px] cursor-pointer rounded-[8px] border text-[12px] font-semibold transition",
+                            "h-[36px] cursor-pointer rounded-[8px] text-[12px] font-semibold transition",
                             newTableSeats === cap
-                              ? "border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8]"
-                              : "border-[#E4E4E7] bg-white text-[#52525B] hover:bg-[#FAFAFA]",
+                              ? "border-specular-status bg-[#EFF6FF] text-[#1D4ED8] [--specular-color:#2563EB]"
+                              : "border-specular-neutral bg-white text-[#52525B] hover:bg-[#FAFAFA]",
                           )}
                         >
                           {cap} Kursi
@@ -490,7 +474,7 @@ export function PosTableStudioModal({
                       <h3 className="text-[14px] font-semibold text-[#09090B]">
                         Ringkasan Penggabungan
                       </h3>
-                      <span className="inline-flex h-[20px] items-center rounded-full border border-[#E4E4E7] bg-[#F4F4F6] px-2.5 text-[10.5px] font-semibold text-[#18181B]">
+                      <span className="border-specular-neutral inline-flex h-[20px] items-center rounded-full bg-[#F4F4F6] px-2.5 text-[10.5px] font-semibold text-[#18181B]">
                         {selectedTables.length} Meja Aktif
                       </span>
                     </div>
@@ -523,18 +507,18 @@ export function PosTableStudioModal({
                                 + Disatukan dengan
                               </span>
                             )}
-                            <div className="flex flex-col gap-2 rounded-[8px] border border-[#E4E4E7] bg-[#FAFAFA] p-3">
+                            <div className="border-specular-neutral flex flex-col gap-2 rounded-[8px] bg-[#FAFAFA] p-3">
                               <div className="flex items-center justify-between">
                                 <span className="text-[12.5px] font-semibold text-[#09090B]">
                                   Meja {tbl.number} ({tbl.capacity} Kursi)
                                 </span>
                                 {meta.badgeKind === "reservasi" ? (
-                                  <span className="inline-flex h-[22px] items-center gap-1 rounded-[6px] border border-[#BFDBFE] bg-[#EFF6FF] px-2 text-[10.5px] font-semibold text-[#1D4ED8]">
+                                  <span className="border-specular-status inline-flex h-[22px] items-center gap-1 rounded-[6px] bg-[#EFF6FF] px-2 text-[10.5px] font-semibold text-[#1D4ED8] [--specular-color:#3B82F6]">
                                     <Calendar className="size-3" />
                                     Reservasi
                                   </span>
                                 ) : (
-                                  <span className="inline-flex h-[22px] items-center gap-1 rounded-[6px] border border-[#FDE68A] bg-[#FEF3C7] px-2 text-[10.5px] font-semibold text-[#92400E]">
+                                  <span className="border-specular-status inline-flex h-[22px] items-center gap-1 rounded-[6px] bg-[#FEF3C7] px-2 text-[10.5px] font-semibold text-[#92400E] [--specular-color:#F59E0B]">
                                     <Users className="size-3" />
                                     Terisi
                                   </span>
@@ -556,7 +540,7 @@ export function PosTableStudioModal({
                   </div>
 
                   {/* Consolidated Totals Box */}
-                  <div className="flex flex-col gap-2 rounded-[8px] border border-[#E4E4E7] bg-[#F8F8FA] p-3">
+                  <div className="border-specular-neutral flex flex-col gap-2 rounded-[8px] bg-[#F8F8FA] p-3">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="text-[#71717A]">Total Kapasitas Gabungan</span>
                       <span className="font-semibold text-[#09090B] tabular-nums">
@@ -584,7 +568,7 @@ export function PosTableStudioModal({
                         "flex size-[16px] shrink-0 items-center justify-center rounded-[4px] transition",
                         combineReceipt
                           ? "bg-[#09090B] text-white"
-                          : "border border-[#D4D4D8] bg-white",
+                          : "border-specular-neutral bg-white",
                       )}
                     >
                       {combineReceipt && <Check className="size-2.5 stroke-[2.8]" />}

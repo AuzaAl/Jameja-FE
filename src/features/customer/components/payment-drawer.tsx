@@ -132,14 +132,14 @@ export function PaymentDrawer({
                 onClick={() => handleSelect(ch)}
                 className={`flex h-[62px] w-full items-center justify-between rounded-[16px] px-3.5 text-left transition-all active:scale-[0.99] ${
                   isSelected
-                    ? "border-2 border-[#F59E0B] bg-gradient-to-r from-amber-50/40 to-white shadow-2xs"
-                    : "border border-[#E4E4E7] bg-white hover:bg-zinc-50"
+                    ? "border-specular-status bg-gradient-to-r from-amber-50/40 to-white shadow-2xs [--specular-color:#F59E0B]"
+                    : "border-specular-neutral bg-white hover:bg-zinc-50"
                 }`}
               >
                 {/* Left: Avatar Icon Badge + Text Meta */}
                 <div className="flex min-w-0 items-center gap-3 pr-2">
                   {/* Avatar Icon Badge */}
-                  <div className="flex size-[44px] shrink-0 items-center justify-center rounded-full border border-[#E4E4E7] bg-[#FAFAFA]">
+                  <div className="border-specular-neutral flex size-[44px] shrink-0 items-center justify-center rounded-full bg-[#FAFAFA]">
                     {ch.type === "qris" ? (
                       <span className="font-mono text-[11px] font-semibold tracking-tighter text-[#09090B]">
                         QRIS
@@ -189,7 +189,7 @@ export function PaymentDrawer({
           <button
             type="button"
             onClick={handleProceed}
-            className="flex h-[46px] w-full items-center justify-center gap-2 rounded-[14px] border border-amber-500/40 border-t-white/30 bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] text-[14.5px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(245,158,11,0.25)] transition-all hover:brightness-105 active:scale-98"
+            className="border-specular-status flex h-[46px] w-full items-center justify-center gap-2 rounded-[14px] bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] text-[14.5px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(245,158,11,0.25)] transition-all [--specular-color:#F59E0B] hover:brightness-105 active:scale-98"
           >
             <CreditCard className="size-4 text-white" />
             <span>Lanjutkan Pembayaran</span>

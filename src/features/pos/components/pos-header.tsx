@@ -74,7 +74,7 @@ export function PosHeader({
       {/* Role Switcher & Operational Alerts */}
       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
         {/* Role Toggle Pill for testing & role perspective */}
-        <div className="flex items-center rounded-lg border border-border bg-muted/60 p-1">
+        <div className="border-specular-neutral flex items-center rounded-lg bg-muted/60 p-1">
           <button
             type="button"
             onClick={() => onRoleSwitch("kasir")}

@@ -18,36 +18,42 @@ import {
  */
 
 const orderTone: Record<OrderStatus, string> = {
-  NEW: "border-transparent bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200",
-  PREPARING: "border-transparent bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
+  NEW: "border-0 border-specular-status [--specular-color:#3B82F6] bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200",
+  PREPARING:
+    "border-0 border-specular-status [--specular-color:#F59E0B] bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
   READY:
-    "border-transparent bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
+    "border-0 border-specular-status [--specular-color:#10B981] bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
   SERVED:
-    "border-transparent bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200",
-  CANCELLED: "border-transparent bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200",
+    "border-0 border-specular-status [--specular-color:#A3A3A3] bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200",
+  CANCELLED:
+    "border-0 border-specular-status [--specular-color:#F43F5E] bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200",
 };
 
 const paymentTone: Record<PaymentStatus, string> = {
   UNPAID:
-    "border-transparent bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200",
+    "border-0 border-specular-status [--specular-color:#A3A3A3] bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200",
   PAYMENT_PENDING:
-    "border-transparent bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
-  PAID: "border-transparent bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
-  PAYMENT_FAILED: "border-transparent bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200",
+    "border-0 border-specular-status [--specular-color:#F59E0B] bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
+  PAID: "border-0 border-specular-status [--specular-color:#10B981] bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
+  PAYMENT_FAILED:
+    "border-0 border-specular-status [--specular-color:#F43F5E] bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200",
 };
 
 const tableTone: Record<TableStatus, string> = {
   AVAILABLE:
-    "border-transparent bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200",
-  OCCUPIED: "border-transparent bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200",
+    "border-0 border-specular-status [--specular-color:#A3A3A3] bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200",
+  OCCUPIED:
+    "border-0 border-specular-status [--specular-color:#3B82F6] bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200",
   ORDERING:
-    "border-transparent bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200",
-  PREPARING: "border-transparent bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
+    "border-0 border-specular-status [--specular-color:#6366F1] bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200",
+  PREPARING:
+    "border-0 border-specular-status [--specular-color:#F59E0B] bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
   READY:
-    "border-transparent bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
+    "border-0 border-specular-status [--specular-color:#10B981] bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
   PAYMENT:
-    "border-transparent bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200",
-  CLEANING: "border-transparent bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-200",
+    "border-0 border-specular-status [--specular-color:#8B5CF6] bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200",
+  CLEANING:
+    "border-0 border-specular-status [--specular-color:#06B6D4] bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-200",
 };
 
 export function OrderStatusBadge({

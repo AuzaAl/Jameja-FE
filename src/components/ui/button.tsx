@@ -10,11 +10,11 @@ const buttonVariants = cva(
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/80",
         obsidian:
-          "border border-black/20 bg-gradient-to-br from-[#525252] to-[#0A0A0A] font-bold text-white shadow-md hover:from-[#404040] hover:to-black active:scale-[0.99]",
+          "border-specular-primary border-0 bg-gradient-to-br from-[#525252] to-[#0A0A0A] font-bold text-white shadow-md hover:from-[#404040] hover:to-black active:scale-[0.99]",
         "secondary-action":
-          "border border-[#E4E4E7] bg-white text-[#0F172A] shadow-2xs hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:text-zinc-100 dark:hover:bg-zinc-800",
+          "border-specular-neutral border-0 bg-white text-[#0F172A] shadow-2xs hover:bg-[#F4F4F5] dark:bg-card dark:text-zinc-100 dark:hover:bg-zinc-800",
         outline:
-          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border-specular-neutral border-0 bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:

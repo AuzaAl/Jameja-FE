@@ -50,9 +50,12 @@ export function getRoleHome(role?: string): string {
  * - Kitchen & Bar : Akses operasional KDS (/kitchen) serta pemantauan denah meja & pesanan (/pos)
  */
 function isRoleAllowed(role: string | undefined, pathname: string): boolean {
-  // Jika role belum diset di marker cookie (misal sesi dev atau langsung buka URL),
-  // perlakukan sebagai admin agar navigasi tidak terblokir
-  const effectiveRole = role || "admin";
+  // Di mode development, jika role belum diset di marker cookie, fallback ke admin agar navigasi dev lancar.
+  // Di non-dev (production/staging), role yang kosong tidak pernah dianggap admin.
+  const effectiveRole = role || (process.env.NODE_ENV === "development" ? "admin" : undefined);
+  if (!effectiveRole) {
+    return false;
+  }
 
   // Admin & Owner punya akses penuh
   if (effectiveRole === "admin" || effectiveRole === "owner") {

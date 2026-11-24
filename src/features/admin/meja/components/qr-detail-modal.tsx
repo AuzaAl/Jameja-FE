@@ -35,14 +35,14 @@ export function QrDetailModal({ table, isOpen, onClose, onToggleStatus }: QrDeta
   return (
     <div className="fixed inset-0 z-50 flex animate-in items-center justify-center bg-black/40 p-4 backdrop-blur-xs duration-150 select-none fade-in">
       <div
-        className="flex w-full max-w-[420px] animate-in flex-col gap-4 rounded-[16px] border border-[#EEF0F3] bg-white p-5 shadow-xl duration-150 zoom-in-95"
+        className="border-specular-neutral flex w-full max-w-[420px] animate-in flex-col gap-4 rounded-[16px] bg-white p-5 shadow-xl duration-150 zoom-in-95"
         role="dialog"
         aria-modal="true"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#F4F4F5] pb-1">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-[34px] w-[34px] items-center justify-center rounded-[8px] border border-zinc-200/60 bg-[#F4F4F5] text-[13px] font-semibold text-[#09090B]">
+            <div className="border-specular-neutral flex h-[34px] w-[34px] items-center justify-center rounded-[8px] bg-[#F4F4F5] text-[13px] font-semibold text-[#09090B]">
               {table.code}
             </div>
             <div>
@@ -64,9 +64,9 @@ export function QrDetailModal({ table, isOpen, onClose, onToggleStatus }: QrDeta
         </div>
 
         {/* QR Code Graphic Frame */}
-        <div className="flex flex-col items-center justify-center gap-3 rounded-[12px] border border-[#F0F1F3] bg-[#FAFAFA] p-6">
+        <div className="border-specular-neutral flex flex-col items-center justify-center gap-3 rounded-[12px] bg-[#FAFAFA] p-6">
           {/* Simulated QR Code SVG Card */}
-          <div className="relative flex h-[180px] w-[180px] flex-col items-center justify-center rounded-[12px] border border-zinc-200 bg-white p-3 shadow-sm">
+          <div className="border-specular-neutral relative flex h-[180px] w-[180px] flex-col items-center justify-center rounded-[12px] bg-white p-3 shadow-sm">
             {/* Corner Markers */}
             <div className="relative flex h-full w-full items-center justify-center">
               <QrCode className="h-full w-full stroke-[1.25] text-[#09090B]" />
@@ -117,7 +117,7 @@ export function QrDetailModal({ table, isOpen, onClose, onToggleStatus }: QrDeta
           <button
             type="button"
             onClick={handleDownload}
-            className="flex h-[36px] items-center justify-center gap-2 rounded-[8px] border border-[#E4E4E7] bg-white text-[12px] font-semibold text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
+            className="border-specular-neutral flex h-[36px] items-center justify-center gap-2 rounded-[8px] bg-white text-[12px] font-semibold text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Download PNG</span>
@@ -126,7 +126,7 @@ export function QrDetailModal({ table, isOpen, onClose, onToggleStatus }: QrDeta
           <button
             type="button"
             onClick={handlePrint}
-            className="flex h-[36px] items-center justify-center gap-2 rounded-[8px] bg-gradient-to-r from-[#18181B] to-[#09090B] text-[12px] font-semibold text-white shadow-sm transition-all hover:bg-black active:scale-95"
+            className="border-specular-primary flex h-[36px] items-center justify-center gap-2 rounded-[8px] bg-gradient-to-r from-[#18181B] to-[#09090B] text-[12px] font-semibold text-white shadow-sm transition-all hover:bg-black active:scale-95"
           >
             <Printer className="h-3.5 w-3.5" />
             <span>Cetak Kartu QR</span>

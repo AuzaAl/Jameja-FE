@@ -85,7 +85,7 @@ export function DishMenuCard({
   };
 
   return (
-    <div className="group relative flex h-[102px] w-full items-center justify-between rounded-[16px] border border-[#E4E4E7] bg-white p-3 shadow-2xs transition-all hover:border-zinc-300">
+    <div className="group border-specular-neutral relative flex h-[102px] w-full items-center justify-between rounded-[16px] bg-white p-3 shadow-2xs transition-all">
       {/* Clickable Area to Detail */}
       <Link
         href={`/qr/${tableId}/menu/${item.slug}` as Route}
@@ -144,7 +144,7 @@ export function DishMenuCard({
             <button
               type="button"
               onClick={handleMinus}
-              className="flex size-7 items-center justify-center rounded-full border border-[#E4E4E7] bg-white text-[#18181B] shadow-2xs transition-colors hover:bg-zinc-50 active:scale-90"
+              className="border-specular-neutral flex size-7 items-center justify-center rounded-full bg-white text-[#18181B] shadow-2xs transition-colors hover:bg-zinc-50 active:scale-90"
               aria-label="Kurangi Jumlah"
             >
               <Minus className="size-3 text-[#18181B]" />
@@ -155,7 +155,7 @@ export function DishMenuCard({
             <button
               type="button"
               onClick={handlePlus}
-              className="flex size-7 items-center justify-center rounded-full border border-[#E4E4E7] bg-white text-[#18181B] shadow-2xs transition-colors hover:bg-zinc-50 active:scale-90"
+              className="border-specular-neutral flex size-7 items-center justify-center rounded-full bg-white text-[#18181B] shadow-2xs transition-colors hover:bg-zinc-50 active:scale-90"
               aria-label="Tambah Jumlah"
             >
               <Plus className="size-3 text-[#18181B]" />
@@ -165,7 +165,7 @@ export function DishMenuCard({
           <button
             type="button"
             onClick={handlePlus}
-            className="flex size-9 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-900 shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
+            className="border-specular-neutral flex size-9 items-center justify-center rounded-full bg-white text-zinc-900 shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
             title={`Tambah ${item.name}`}
             aria-label={`Tambah ${item.name}`}
           >

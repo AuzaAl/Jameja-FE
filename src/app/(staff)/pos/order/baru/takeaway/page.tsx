@@ -1,7 +1,11 @@
-"use client";
-
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { OrderBuilderView } from "@/features/pos/components/order-builder-view";
+
+export const metadata: Metadata = {
+  title: "POS Takeaway Order | JaMeja",
+  description: "Buat pesanan Takeaway / Pickup baru di kasir JaMeja POS.",
+};
 
 export default function PosOrderTakeawayPage() {
   return (

@@ -83,7 +83,7 @@ export function HeaderDarkCard({
       {showSearch && (
         <div className="mt-3 flex items-center gap-2">
           {/* Search bar */}
-          <div className="relative flex h-[38px] flex-1 items-center rounded-[14px] border border-zinc-800/90 bg-[#18181B] px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+          <div className="border-specular-status relative flex h-[38px] flex-1 items-center rounded-[14px] bg-[#18181B] px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] [--specular-color:#3F3F46]">
             <Search className="size-4 shrink-0 text-zinc-400" />
             <input
               type="text"

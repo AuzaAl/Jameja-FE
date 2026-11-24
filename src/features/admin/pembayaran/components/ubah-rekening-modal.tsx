@@ -48,16 +48,7 @@ export function UbahRekeningModal({ isOpen, onClose, settlement, onSave }: UbahR
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div
-        className="relative flex w-full max-w-[460px] animate-in flex-col overflow-hidden rounded-[16px] bg-white shadow-[0_20px_40px_rgba(9,9,11,0.18)] duration-150 zoom-in-95"
-        style={{
-          border: "1px solid transparent",
-          backgroundImage:
-            "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-          backgroundOrigin: "border-box",
-          backgroundClip: "padding-box, border-box",
-        }}
-      >
+      <div className="border-specular-neutral relative flex w-full max-w-[460px] animate-in flex-col overflow-hidden rounded-[16px] bg-white shadow-[0_20px_40px_rgba(9,9,11,0.18)] duration-150 zoom-in-95">
         {/* Header (458x50) */}
         <div className="flex min-h-[50px] items-center justify-between px-5 py-4">
           <h3 className="text-[15px] font-semibold text-[#09090B]">
@@ -85,14 +76,7 @@ export function UbahRekeningModal({ isOpen, onClose, settlement, onSave }: UbahR
               <button
                 type="button"
                 onClick={() => setIsBankDropdownOpen((prev) => !prev)}
-                className="flex h-[38px] w-full cursor-pointer items-center justify-between rounded-[10px] bg-[#F7F7FA] px-3 text-left text-[13px] font-normal text-[#09090B] transition-all hover:bg-zinc-100"
-                style={{
-                  border: "1px solid transparent",
-                  backgroundImage:
-                    "linear-gradient(#F7F7FA, #F7F7FA), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-                  backgroundOrigin: "border-box",
-                  backgroundClip: "padding-box, border-box",
-                }}
+                className="border-specular-neutral flex h-[38px] w-full cursor-pointer items-center justify-between rounded-[10px] bg-[#F7F7FA] px-3 text-left text-[13px] font-normal text-[#09090B] transition-all hover:bg-zinc-100"
               >
                 <span>{bankName}</span>
                 <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#71717A]" />
@@ -100,7 +84,7 @@ export function UbahRekeningModal({ isOpen, onClose, settlement, onSave }: UbahR
 
               {/* Dropdown Options */}
               {isBankDropdownOpen && (
-                <div className="absolute top-full right-0 left-0 z-30 mt-1 flex flex-col gap-0.5 rounded-[10px] border border-zinc-200 bg-white p-1.5 shadow-lg">
+                <div className="border-specular-neutral absolute top-full right-0 left-0 z-30 mt-1 flex flex-col gap-0.5 rounded-[10px] bg-white p-1.5 shadow-lg">
                   {BANK_OPTIONS.map((opt) => (
                     <button
                       key={opt}
@@ -131,14 +115,7 @@ export function UbahRekeningModal({ isOpen, onClose, settlement, onSave }: UbahR
                 onChange={(e) => setAccountNumber(e.target.value)}
                 required
                 placeholder="123-00-0987654-3"
-                className="h-[38px] w-full rounded-[10px] bg-[#F7F7FA] px-3 text-[13px] font-normal text-[#09090B] transition-all outline-none placeholder:text-[#A1A1AA] focus:ring-1 focus:ring-[#2563EB]"
-                style={{
-                  border: "1px solid transparent",
-                  backgroundImage:
-                    "linear-gradient(#F7F7FA, #F7F7FA), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-                  backgroundOrigin: "border-box",
-                  backgroundClip: "padding-box, border-box",
-                }}
+                className="border-specular-neutral h-[38px] w-full rounded-[10px] bg-[#F7F7FA] px-3 text-[13px] font-normal text-[#09090B] transition-all outline-none placeholder:text-[#A1A1AA] focus-visible:ring-1 focus-visible:ring-[#2563EB]"
               />
             </div>
 
@@ -153,14 +130,7 @@ export function UbahRekeningModal({ isOpen, onClose, settlement, onSave }: UbahR
                 onChange={(e) => setAccountHolder(e.target.value)}
                 required
                 placeholder="PT JaMeja Kuliner Nusantara"
-                className="h-[38px] w-full rounded-[10px] bg-[#F7F7FA] px-3 text-[13px] font-normal text-[#09090B] transition-all outline-none placeholder:text-[#A1A1AA] focus:ring-1 focus:ring-[#2563EB]"
-                style={{
-                  border: "1px solid transparent",
-                  backgroundImage:
-                    "linear-gradient(#F7F7FA, #F7F7FA), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-                  backgroundOrigin: "border-box",
-                  backgroundClip: "padding-box, border-box",
-                }}
+                className="border-specular-neutral h-[38px] w-full rounded-[10px] bg-[#F7F7FA] px-3 text-[13px] font-normal text-[#09090B] transition-all outline-none placeholder:text-[#A1A1AA] focus-visible:ring-1 focus-visible:ring-[#2563EB]"
               />
             </div>
           </div>
@@ -174,14 +144,7 @@ export function UbahRekeningModal({ isOpen, onClose, settlement, onSave }: UbahR
             <button
               type="button"
               onClick={onClose}
-              className="flex h-[34px] cursor-pointer items-center rounded-[10px] bg-white px-3.5 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98"
-              style={{
-                border: "1px solid transparent",
-                backgroundImage:
-                  "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-                backgroundOrigin: "border-box",
-                backgroundClip: "padding-box, border-box",
-              }}
+              className="border-specular-neutral flex h-[34px] cursor-pointer items-center rounded-[10px] bg-white px-3.5 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98"
             >
               Batal
             </button>
@@ -189,7 +152,7 @@ export function UbahRekeningModal({ isOpen, onClose, settlement, onSave }: UbahR
             {/* Verifikasi & Simpan */}
             <button
               type="submit"
-              className="flex h-[34px] cursor-pointer items-center rounded-[10px] px-4 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 active:scale-98"
+              className="border-specular-primary flex h-[34px] cursor-pointer items-center rounded-[10px] px-4 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 active:scale-98"
               style={{
                 background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
               }}

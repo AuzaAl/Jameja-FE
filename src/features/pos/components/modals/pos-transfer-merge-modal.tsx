@@ -3,8 +3,19 @@
 import { useState, useEffect, type CSSProperties } from "react";
 import { ArrowLeftRight, Link2, X, Check, ArrowDown, Plus, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  MODAL_FLOOR_TABLES,
+  TRANSFER_REASONS,
+  formatTransferRp as formatRp,
+  normalizeTableCode,
+  CARD_BORDER_STYLE,
+  SURFACE_BORDER_STYLE,
+  BLUE_CARD_STYLE,
+  type TransferMergeMode,
+  type ModalFloorTable,
+} from "./transfer-merge-data";
 
-export type TransferMergeMode = "pindah" | "gabung";
+export type { TransferMergeMode };
 
 export interface PosTransferMergeModalProps {
   isOpen: boolean;
@@ -24,103 +35,6 @@ export interface PosTransferMergeModalProps {
     combineReceipt: boolean;
   }) => void;
 }
-
-interface ModalFloorTable {
-  code: string;
-  seats: number;
-  kind: "available" | "occupied" | "reserved";
-  guestLabel?: string;
-  guestCount?: number;
-  itemCount?: number;
-  billRp?: number;
-  row: number; // 0..2
-  col: number; // 0..5
-}
-
-const MODAL_FLOOR_TABLES: ModalFloorTable[] = [
-  { code: "T-01", seats: 4, kind: "available", row: 0, col: 0 },
-  {
-    code: "T-02",
-    seats: 4,
-    kind: "occupied",
-    guestLabel: "Tamu M-02",
-    guestCount: 3,
-    itemCount: 4,
-    billRp: 420000,
-    row: 0,
-    col: 1,
-  },
-  { code: "T-03", seats: 4, kind: "available", row: 0, col: 2 },
-  {
-    code: "T-04",
-    seats: 4,
-    kind: "occupied",
-    guestLabel: "Bpk. Hendra",
-    guestCount: 4,
-    itemCount: 5,
-    billRp: 673200,
-    row: 0,
-    col: 3,
-  },
-  { code: "T-05", seats: 4, kind: "reserved", row: 0, col: 4 },
-  { code: "T-06", seats: 2, kind: "available", row: 0, col: 5 },
-
-  { code: "T-07", seats: 2, kind: "available", row: 1, col: 0 },
-  { code: "T-08", seats: 4, kind: "available", row: 1, col: 1 },
-  {
-    code: "T-09",
-    seats: 2,
-    kind: "occupied",
-    guestLabel: "Ibu Rina",
-    guestCount: 2,
-    itemCount: 3,
-    billRp: 245000,
-    row: 1,
-    col: 2,
-  },
-  { code: "T-10", seats: 4, kind: "available", row: 1, col: 3 },
-  { code: "T-11", seats: 2, kind: "available", row: 1, col: 4 },
-  { code: "T-12", seats: 4, kind: "reserved", row: 1, col: 5 },
-
-  { code: "T-13", seats: 6, kind: "available", row: 2, col: 0 },
-  { code: "T-14", seats: 6, kind: "available", row: 2, col: 1 },
-];
-
-const TRANSFER_REASONS = [
-  "Pindah area dekat jendela / AC",
-  "Tamu tambah orang / butuh kapasitas lebih besar",
-  "Meja asal butuh pembersihan / perbaikan",
-  "Permintaan khusus tamu (area tenang)",
-];
-
-function formatRp(amount: number): string {
-  return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
-}
-
-function normalizeTableCode(code?: string): string {
-  if (!code) return "T-04";
-  const match = code.match(/^T-(\d)$/i);
-  if (match) return `T-0${match[1]}`;
-  return code.toUpperCase();
-}
-
-const CARD_BORDER_STYLE: CSSProperties = {
-  background:
-    "linear-gradient(#FFFFFF, #FFFFFF) padding-box, linear-gradient(to bottom, #E4E4E7 0%, rgba(228,228,231,0.10) 100%) border-box",
-  border: "1px solid transparent",
-};
-
-const SURFACE_BORDER_STYLE: CSSProperties = {
-  background:
-    "linear-gradient(#FAFAFA, #FAFAFA) padding-box, linear-gradient(to bottom, #E4E4E7 0%, rgba(228,228,231,0.10) 100%) border-box",
-  border: "1px solid transparent",
-};
-
-const BLUE_CARD_STYLE: CSSProperties = {
-  background:
-    "linear-gradient(#EFF6FF, #EFF6FF) padding-box, linear-gradient(to bottom, #2563EB 0%, rgba(37,99,235,0.35) 100%) border-box",
-  border: "1px solid transparent",
-};
 
 export function PosTransferMergeModal({
   isOpen,
@@ -790,7 +704,7 @@ export function PosTransferMergeModal({
                         "mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-[5px] transition",
                         moveBillAndKot
                           ? "bg-[#2563EB] text-white"
-                          : "border border-[#CBD5E1] bg-white",
+                          : "border-specular-neutral bg-white",
                       )}
                     >
                       {moveBillAndKot && <Check className="size-3 stroke-[2.6]" />}
@@ -948,7 +862,7 @@ export function PosTransferMergeModal({
                         "mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-[5px] transition",
                         combineReceipt
                           ? "bg-[#2563EB] text-white"
-                          : "border border-[#CBD5E1] bg-white",
+                          : "border-specular-neutral bg-white",
                       )}
                     >
                       {combineReceipt && <Check className="size-3 stroke-[2.6]" />}

@@ -89,7 +89,7 @@ export function StaffDirectoryTable({
                   {/* STATUS SHIFT Column */}
                   <td className="px-4 py-2.5">
                     {staff.status === "Online Shift" ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-2.5 py-1 text-[11.5px] font-medium text-[#065F46]">
+                      <span className="border-specular-status inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-2.5 py-1 text-[11.5px] font-medium text-[#065F46] [--specular-color:#10B981]">
                         <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
                         Online Shift
                       </span>
@@ -106,14 +106,7 @@ export function StaffDirectoryTable({
                     <button
                       type="button"
                       onClick={() => onEditStaff(staff)}
-                      className="inline-flex h-[30px] cursor-pointer items-center justify-center rounded-[8px] bg-white px-3.5 text-[12px] font-medium text-[#09090B] shadow-2xs transition-colors hover:bg-zinc-50"
-                      style={{
-                        border: "1px solid transparent",
-                        backgroundImage:
-                          "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-                        backgroundOrigin: "border-box",
-                        backgroundClip: "padding-box, border-box",
-                      }}
+                      className="border-specular-neutral inline-flex h-[30px] cursor-pointer items-center justify-center rounded-[8px] bg-white px-3.5 text-[12px] font-medium text-[#09090B] shadow-2xs transition-colors hover:bg-zinc-50"
                     >
                       Kelola
                     </button>
@@ -145,7 +138,7 @@ export function StaffDirectoryTable({
                 onClick={() => onPageChange(pageNum)}
                 className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-[12px] font-medium transition-colors ${
                   isActive
-                    ? "border border-[#BFDBFE] bg-[#EFF6FF] text-[#2563EB]"
+                    ? "border-specular-status bg-[#EFF6FF] text-[#2563EB] [--specular-color:#2563EB]"
                     : "text-[#52525B] hover:bg-zinc-100"
                 }`}
               >

@@ -140,16 +140,7 @@ export function MejaFloorPlanView({ tables, onSelectTableQr }: MejaFloorPlanView
   };
 
   return (
-    <div
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs select-none"
-      style={{
-        border: "1px solid transparent",
-        backgroundImage:
-          "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-        backgroundOrigin: "border-box",
-        backgroundClip: "padding-box, border-box",
-      }}
-    >
+    <div className="border-specular-neutral flex min-h-0 flex-1 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs select-none">
       {/* Area Bar (Figcraft Tab 2: size 984x59, pad 16px 20px) */}
       <div className="flex items-center justify-between border-b border-[#E4E4E7] bg-white px-5 py-3.5">
         {/* Area Pills */}
@@ -167,7 +158,7 @@ export function MejaFloorPlanView({ tables, onSelectTableQr }: MejaFloorPlanView
                 onClick={() => setActiveAreaTab(pill.key)}
                 className={`flex h-[27px] items-center justify-center rounded-full px-3 text-[12px] transition-all ${
                   isActive
-                    ? "border border-blue-200/60 bg-[#EFF6FF] font-semibold text-[#2563EB] shadow-2xs"
+                    ? "border-specular-status bg-[#EFF6FF] font-semibold text-[#2563EB] shadow-2xs [--specular-color:#2563EB]"
                     : "bg-[#F4F4F5] font-medium text-[#52525B] hover:bg-zinc-200/80"
                 }`}
               >
@@ -207,16 +198,7 @@ export function MejaFloorPlanView({ tables, onSelectTableQr }: MejaFloorPlanView
           <div className="absolute inset-y-0 left-[790px] w-[1px] bg-[#EEF2F6]" />
 
           {/* Zone Badge Pill (Top-Left: pos 16, 16, size 278x32) */}
-          <div
-            className="absolute top-4 left-4 z-10 flex h-[32px] items-center gap-2 rounded-[8px] bg-white px-3 shadow-2xs"
-            style={{
-              border: "1px solid transparent",
-              backgroundImage:
-                "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-              backgroundOrigin: "border-box",
-              backgroundClip: "padding-box, border-box",
-            }}
-          >
+          <div className="border-specular-neutral absolute top-4 left-4 z-10 flex h-[32px] items-center gap-2 rounded-[8px] bg-white px-3 shadow-2xs">
             <span className="h-2 w-2 shrink-0 rounded-full bg-[#2563EB]" />
             <span className="text-[12px] font-semibold text-[#09090B]">
               Lantai 1 · Area Utama (14 Meja · 58 Kursi)
@@ -226,15 +208,10 @@ export function MejaFloorPlanView({ tables, onSelectTableQr }: MejaFloorPlanView
           {/* Floating Admin Action Bar (Top: pos 368, 20, size 361x36) */}
           {selectedFloorTable && (
             <div
-              className="absolute z-30 flex h-[36px] animate-in items-center gap-1 rounded-[10px] bg-white px-1.5 shadow-[0_4px_12px_rgba(9,9,11,0.10)] transition-all duration-100 fade-in"
+              className="border-specular-neutral absolute z-30 flex h-[36px] animate-in items-center gap-1 rounded-[10px] bg-white px-1.5 shadow-[0_4px_12px_rgba(9,9,11,0.10)] transition-all duration-100 fade-in"
               style={{
                 left: `${Math.min(610, Math.max(200, selectedFloorTable.x - 128))}px`,
                 top: `${Math.max(16, selectedFloorTable.y - 60)}px`,
-                border: "1px solid transparent",
-                backgroundImage:
-                  "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-                backgroundOrigin: "border-box",
-                backgroundClip: "padding-box, border-box",
               }}
             >
               {/* Action · Kelola QR */}
@@ -411,14 +388,13 @@ export function MejaFloorPlanView({ tables, onSelectTableQr }: MejaFloorPlanView
 
                   {/* Table Body (96x80px rounded 14px with exact gradient stroke) */}
                   <div
-                    className="flex h-[80px] w-[96px] flex-col items-center justify-between rounded-[14px] p-2 shadow-2xs transition-all hover:brightness-98"
-                    style={{
-                      backgroundColor: theme.bodyBg,
-                      border: "1px solid transparent",
-                      backgroundImage: `linear-gradient(${theme.bodyBg}, ${theme.bodyBg}), linear-gradient(to bottom, ${theme.strokeTop} 0%, ${theme.strokeBottom} 100%)`,
-                      backgroundOrigin: "border-box",
-                      backgroundClip: "padding-box, border-box",
-                    }}
+                    className="border-specular-status flex h-[80px] w-[96px] flex-col items-center justify-between rounded-[14px] p-2 shadow-2xs transition-all hover:brightness-98"
+                    style={
+                      {
+                        backgroundColor: theme.bodyBg,
+                        "--specular-color": theme.strokeTop,
+                      } as React.CSSProperties
+                    }
                   >
                     {/* Table Code */}
                     <span
@@ -450,16 +426,7 @@ export function MejaFloorPlanView({ tables, onSelectTableQr }: MejaFloorPlanView
           })}
 
           {/* Canvas Status Legend (Bottom-Left: pos 16, 444, size 380x36) */}
-          <div
-            className="absolute bottom-4 left-4 z-20 flex h-[36px] items-center gap-4 rounded-[10px] bg-white px-4 shadow-2xs"
-            style={{
-              border: "1px solid transparent",
-              backgroundImage:
-                "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-              backgroundOrigin: "border-box",
-              backgroundClip: "padding-box, border-box",
-            }}
-          >
+          <div className="border-specular-neutral absolute bottom-4 left-4 z-20 flex h-[36px] items-center gap-4 rounded-[10px] bg-white px-4 shadow-2xs">
             <div className="flex items-center gap-1.5">
               <span className="h-2 w-2 shrink-0 rounded-full bg-[#64748B]" />
               <span className="text-[12px] font-medium text-[#09090B]">Tersedia (6)</span>
@@ -479,16 +446,7 @@ export function MejaFloorPlanView({ tables, onSelectTableQr }: MejaFloorPlanView
           </div>
 
           {/* Canvas Zoom Controls (Bottom-Right: pos 756, 444, size 180x36) */}
-          <div
-            className="absolute right-4 bottom-4 z-20 flex h-[36px] items-center gap-2 rounded-[10px] bg-white px-3 shadow-2xs"
-            style={{
-              border: "1px solid transparent",
-              backgroundImage:
-                "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-              backgroundOrigin: "border-box",
-              backgroundClip: "padding-box, border-box",
-            }}
-          >
+          <div className="border-specular-neutral absolute right-4 bottom-4 z-20 flex h-[36px] items-center gap-2 rounded-[10px] bg-white px-3 shadow-2xs">
             <button
               type="button"
               onClick={() => setZoom((z) => Math.max(60, z - 10))}

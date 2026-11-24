@@ -24,7 +24,7 @@ export function ProductsAndPaymentsCard({
   revenueChangeText = "+12.4%",
 }: ProductsAndPaymentsCardProps) {
   return (
-    <div className="flex flex-col gap-5 rounded-[16px] border border-[#EEF0F3] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none">
+    <div className="border-specular-neutral flex flex-col gap-5 rounded-[16px] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none">
       {/* SECTION 1: Top 5 Menu Terlaris (Leaderboard) */}
       <div className="flex flex-col gap-4">
         {/* Sec 1 Header */}
@@ -48,7 +48,7 @@ export function ProductsAndPaymentsCard({
             return (
               <div
                 key={item.name}
-                className="flex h-[64px] items-center justify-between gap-3 rounded-[10px] border border-[#F0F1F3]/60 bg-[#FAFAFA] px-4 py-2.5 transition-colors hover:border-zinc-300"
+                className="border-specular-neutral flex h-[64px] items-center justify-between gap-3 rounded-[10px] bg-[#FAFAFA] px-4 py-2.5 transition-colors hover:bg-zinc-100/70"
               >
                 {/* Row Left */}
                 <div className="flex min-w-0 items-center gap-2.5">
@@ -62,7 +62,7 @@ export function ProductsAndPaymentsCard({
                   </div>
 
                   {/* Menu Thumbnail */}
-                  <div className="relative h-[42px] w-[42px] shrink-0 overflow-hidden rounded-[8px] border border-[#EEF0F3] bg-zinc-100">
+                  <div className="border-specular-neutral relative h-[42px] w-[42px] shrink-0 overflow-hidden rounded-[8px] bg-zinc-100">
                     <Image
                       src={item.image}
                       alt={item.name}
@@ -111,7 +111,7 @@ export function ProductsAndPaymentsCard({
         </div>
 
         {/* Payment Channel Breakdown Card (Figcraft size: 952x201, bg: #FAFAFA, pad: 20px, gap: 16px) */}
-        <div className="flex flex-col gap-4 rounded-[12px] border border-[#F0F1F3] bg-[#FAFAFA] p-5">
+        <div className="border-specular-neutral flex flex-col gap-4 rounded-[12px] bg-[#FAFAFA] p-5">
           {/* Metric Row */}
           <div className="flex items-center gap-2.5">
             <span className="text-[24px] font-semibold tracking-tight text-[#09090B]">

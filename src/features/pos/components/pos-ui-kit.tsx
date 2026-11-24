@@ -35,22 +35,22 @@ export function TableMetadataChips({
 }: TableMetadataChipProps) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs select-none">
-      <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1 text-[#0F172A] shadow-2xs dark:border-zinc-800 dark:bg-card dark:text-zinc-200">
+      <span className="border-specular-neutral inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-[#0F172A] shadow-2xs dark:bg-card dark:text-zinc-200">
         <UtensilsCrossed className="size-3 text-[#71717A]" />
         <span className="font-semibold">Table {tableNumber}</span>
       </span>
 
-      <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1 text-[#0F172A] shadow-2xs dark:border-zinc-800 dark:bg-card dark:text-zinc-200">
+      <span className="border-specular-neutral inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-[#0F172A] shadow-2xs dark:bg-card dark:text-zinc-200">
         <Users className="size-3 text-[#71717A]" />
         <span>{guestCount} guests</span>
       </span>
 
-      <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1 text-[#0F172A] shadow-2xs dark:border-zinc-800 dark:bg-card dark:text-zinc-200">
+      <span className="border-specular-neutral inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-[#0F172A] shadow-2xs dark:bg-card dark:text-zinc-200">
         <User className="size-3 text-[#71717A]" />
         <span>{serverName}</span>
       </span>
 
-      <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1 text-[#0F172A] shadow-2xs dark:border-zinc-800 dark:bg-card dark:text-zinc-200">
+      <span className="border-specular-neutral inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-[#0F172A] shadow-2xs dark:bg-card dark:text-zinc-200">
         <Clock className="size-3 text-[#71717A]" />
         <span>Seated {seatedTime}</span>
       </span>
@@ -94,7 +94,7 @@ export function FulfilmentSegmentedControl({
             className={cn(
               "flex h-[30px] flex-1 items-center justify-center rounded-[8px] text-xs transition-all",
               isActive
-                ? "border border-[#E4E4E7] bg-white font-semibold text-[#09090B] shadow-xs dark:border-zinc-700 dark:bg-card dark:text-zinc-100"
+                ? "border-specular-neutral bg-white font-semibold text-[#09090B] shadow-xs dark:bg-card dark:text-zinc-100"
                 : "font-medium text-[#64748B] hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-zinc-200",
             )}
           >
@@ -121,7 +121,7 @@ export function EmilStepper({ qty, onIncrease, onDecrease, className }: EmilStep
   return (
     <div
       className={cn(
-        "inline-flex h-6 items-center rounded-full border border-[#E4E4E7] bg-[#F4F4F6] p-0.5 shadow-2xs select-none dark:border-zinc-700 dark:bg-zinc-800",
+        "border-specular-neutral inline-flex h-6 items-center rounded-full bg-[#F4F4F6] p-0.5 shadow-2xs select-none dark:bg-zinc-800",
         className,
       )}
     >
@@ -172,7 +172,7 @@ export function SecondaryPosActions({
       <button
         type="button"
         onClick={onHold}
-        className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#E4E4E7] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
+        className="border-specular-neutral flex h-9 items-center justify-center gap-1.5 rounded-[10px] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
       >
         <Pause className="size-3 text-[#71717A]" />
         <span>Hold</span>
@@ -181,7 +181,7 @@ export function SecondaryPosActions({
       <button
         type="button"
         onClick={onSplit}
-        className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#E4E4E7] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
+        className="border-specular-neutral flex h-9 items-center justify-center gap-1.5 rounded-[10px] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
       >
         <Split className="size-3 text-[#71717A]" />
         <span>Split</span>
@@ -190,7 +190,7 @@ export function SecondaryPosActions({
       <button
         type="button"
         onClick={onDiscount}
-        className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#E4E4E7] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
+        className="border-specular-neutral flex h-9 items-center justify-center gap-1.5 rounded-[10px] bg-white text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:bg-[#F4F4F5] dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
       >
         <Percent className="size-3 text-[#71717A]" />
         <span>Discount</span>
@@ -213,7 +213,7 @@ export function KotAlertStrip({
   return (
     <div
       className={cn(
-        "flex h-9 w-full items-center justify-between rounded-[10px] border border-[#E4E4E7] bg-[#F1F5F9] px-3 text-xs select-none dark:border-zinc-800 dark:bg-zinc-800/60",
+        "border-specular-neutral flex h-9 w-full items-center justify-between rounded-[10px] bg-[#F1F5F9] px-3 text-xs select-none dark:bg-zinc-800/60",
         className,
       )}
     >
@@ -238,7 +238,7 @@ export function ServiceProgressAlertStrip({
   return (
     <div
       className={cn(
-        "flex h-9 w-full items-center justify-between rounded-[10px] border border-blue-200 bg-[#EFF6FF] px-3 text-xs select-none dark:border-blue-900/40 dark:bg-blue-950/40",
+        "border-specular-status flex h-9 w-full items-center justify-between rounded-[10px] bg-[#EFF6FF] px-3 text-xs select-none [--specular-color:#2563EB] dark:bg-blue-950/40",
         className,
       )}
     >
@@ -281,7 +281,7 @@ export function DishGridCard({
   return (
     <div
       className={cn(
-        "group relative flex h-[240px] w-[229px] flex-col overflow-hidden rounded-[12px] border border-[#E4E4E7] bg-white shadow-2xs transition-all hover:shadow-md dark:border-zinc-800 dark:bg-card",
+        "border-specular-neutral group relative flex h-[240px] w-[229px] flex-col overflow-hidden rounded-[12px] bg-white shadow-2xs transition-all hover:shadow-md dark:bg-card",
         className,
       )}
     >
@@ -299,7 +299,7 @@ export function DishGridCard({
         {/* Popular Badge */}
         {isPopular && (
           <div className="absolute top-2.5 left-2.5 z-10">
-            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-[#FEF9C3] px-2 py-0.5 text-[10px] font-bold text-[#92400E] shadow-xs">
+            <span className="border-specular-status inline-flex items-center gap-1 rounded-full bg-[#FEF9C3] px-2 py-0.5 text-[10px] font-bold text-[#92400E] shadow-xs [--specular-color:#F59E0B]">
               <span className="size-1.5 rounded-full bg-amber-500" />
               Popular
             </span>

@@ -157,10 +157,10 @@ export function AdminUserView() {
         />
 
         {/* Dashboard Well (Figcraft: size 1026x919, bg #F5F6F8, rounded 16px, pad 16px 20px) */}
-        <main className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-hidden rounded-[16px] border border-zinc-200/40 bg-[#F8F8FA] p-4 lg:p-5">
+        <main className="border-specular-neutral relative flex min-h-0 flex-1 flex-col gap-4 overflow-hidden rounded-[16px] bg-[#F8F8FA] p-4 lg:p-5">
           {/* Toast Notification */}
           {notificationMsg && (
-            <div className="absolute top-4 right-6 z-50 animate-in rounded-[10px] border border-zinc-700 bg-[#18181B] px-4 py-2 text-[12.5px] font-medium text-white shadow-lg fade-in slide-in-from-top-2">
+            <div className="border-specular-neutral absolute top-4 right-6 z-50 animate-in rounded-[10px] bg-[#18181B] px-4 py-2 text-[12.5px] font-medium text-white shadow-lg fade-in slide-in-from-top-2">
               {notificationMsg}
             </div>
           )}
@@ -181,16 +181,7 @@ export function AdminUserView() {
           {/* Content Area */}
           {activeTab === "daftar" ? (
             /* Tab 1: Staff Directory Card (Figcraft: size 986x764, bg #FFFFFF, rounded 16px) */
-            <div
-              className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs"
-              style={{
-                border: "1px solid transparent",
-                backgroundImage:
-                  "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-                backgroundOrigin: "border-box",
-                backgroundClip: "padding-box, border-box",
-              }}
-            >
+            <div className="border-specular-neutral flex min-h-0 flex-1 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs">
               {/* Filter Toolbar (Search input + 7 role filter pills) */}
               <StaffFilterToolbar
                 searchQuery={searchQuery}

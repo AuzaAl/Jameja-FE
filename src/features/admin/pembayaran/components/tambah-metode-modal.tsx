@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { X } from "lucide-react";
+import { SelectField } from "@/components/shared/form-field";
 import type { PaymentMethodItem, PaymentIconType } from "../types";
 
 interface TambahMetodeModalProps {
@@ -39,16 +40,7 @@ export function TambahMetodeModal({ isOpen, onClose, onAddMethod }: TambahMetode
 
   return (
     <div className="fixed inset-0 z-50 flex animate-in items-center justify-center bg-black/40 p-4 backdrop-blur-xs duration-200 select-none fade-in">
-      <div
-        className="relative flex w-full max-w-[460px] animate-in flex-col overflow-hidden rounded-[16px] border border-zinc-200 bg-white shadow-2xl duration-150 zoom-in-95"
-        style={{
-          border: "1px solid transparent",
-          backgroundImage:
-            "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-          backgroundOrigin: "border-box",
-          backgroundClip: "padding-box, border-box",
-        }}
-      >
+      <div className="border-specular-neutral relative flex w-full max-w-[460px] animate-in flex-col overflow-hidden rounded-[16px] bg-white shadow-2xl duration-150 zoom-in-95">
         {/* Header */}
         <div className="flex min-h-[50px] items-center justify-between px-5 py-3.5">
           <h3 className="text-[15px] font-semibold text-[#09090B]">Tambah Metode Pembayaran</h3>
@@ -77,7 +69,7 @@ export function TambahMetodeModal({ isOpen, onClose, onAddMethod }: TambahMetode
                 onChange={(e) => setName(e.target.value)}
                 required
                 placeholder="Contoh: QRIS Statis Meja / EDC Mandiri"
-                className="h-[38px] w-full rounded-[8px] border border-zinc-200/80 bg-[#F7F7FA] px-3.5 text-[13px] font-medium text-[#09090B] transition-all outline-none placeholder:text-[#A1A1AA] focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB]"
+                className="border-specular-neutral h-[38px] w-full rounded-[8px] bg-[#F7F7FA] px-3.5 text-[13px] font-medium text-[#09090B] transition-all outline-none placeholder:text-[#A1A1AA] focus-visible:ring-1 focus-visible:ring-[#2563EB]"
               />
             </div>
 
@@ -88,7 +80,7 @@ export function TambahMetodeModal({ isOpen, onClose, onAddMethod }: TambahMetode
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Contoh: Verifikasi pembayaran manual via struk EDC"
-                className="h-[38px] w-full rounded-[8px] border border-zinc-200/80 bg-[#F7F7FA] px-3.5 text-[13px] font-medium text-[#09090B] transition-all outline-none placeholder:text-[#A1A1AA] focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB]"
+                className="border-specular-neutral h-[38px] w-full rounded-[8px] bg-[#F7F7FA] px-3.5 text-[13px] font-medium text-[#09090B] transition-all outline-none placeholder:text-[#A1A1AA] focus-visible:ring-1 focus-visible:ring-[#2563EB]"
               />
             </div>
 
@@ -100,22 +92,22 @@ export function TambahMetodeModal({ isOpen, onClose, onAddMethod }: TambahMetode
                   value={feeBadge}
                   onChange={(e) => setFeeBadge(e.target.value)}
                   placeholder="Contoh: MDR 0.7% / 0% Fee"
-                  className="h-[38px] w-full rounded-[8px] border border-zinc-200/80 bg-[#F7F7FA] px-3.5 text-[13px] font-medium text-[#09090B] transition-all outline-none placeholder:text-[#A1A1AA] focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB]"
+                  className="border-specular-neutral h-[38px] w-full rounded-[8px] bg-[#F7F7FA] px-3.5 text-[13px] font-medium text-[#09090B] transition-all outline-none placeholder:text-[#A1A1AA] focus-visible:ring-1 focus-visible:ring-[#2563EB]"
                 />
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-medium text-[#18181B]">Tipe Ikon</label>
-                <select
-                  value={icon}
-                  onChange={(e) => setIcon(e.target.value as PaymentIconType)}
-                  className="h-[38px] w-full cursor-pointer rounded-[8px] border border-zinc-200/80 bg-[#F7F7FA] px-3 text-[13px] font-medium text-[#09090B] outline-none"
-                >
-                  <option value="wallet">Dompet / QRIS (Wallet)</option>
-                  <option value="dollar-sign">Tunai / Cash (Dollar)</option>
-                  <option value="credit-card">Kartu EDC / Debit (Card)</option>
-                </select>
-              </div>
+              <SelectField
+                label="Tipe Ikon"
+                value={icon}
+                onValueChange={(val) => setIcon(val as PaymentIconType)}
+                options={[
+                  { value: "wallet", label: "Dompet / QRIS (Wallet)" },
+                  { value: "dollar-sign", label: "Tunai / Cash (Dollar)" },
+                  { value: "credit-card", label: "Kartu EDC / Debit (Card)" },
+                ]}
+                className="[&_label]:text-[13px] [&_label]:text-[#18181B]"
+                triggerClassName="h-[38px] rounded-[8px] bg-[#F7F7FA] px-3 text-[13px] font-medium text-[#09090B]"
+              />
             </div>
           </div>
 
@@ -126,21 +118,14 @@ export function TambahMetodeModal({ isOpen, onClose, onAddMethod }: TambahMetode
             <button
               type="button"
               onClick={onClose}
-              className="flex h-[34px] cursor-pointer items-center rounded-[8px] bg-white px-4 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98"
-              style={{
-                border: "1px solid transparent",
-                backgroundImage:
-                  "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-                backgroundOrigin: "border-box",
-                backgroundClip: "padding-box, border-box",
-              }}
+              className="border-specular-neutral flex h-[34px] cursor-pointer items-center rounded-[8px] bg-white px-4 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98"
             >
               Batal
             </button>
 
             <button
               type="submit"
-              className="flex h-[34px] cursor-pointer items-center rounded-[8px] px-4 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 active:scale-98"
+              className="border-specular-primary flex h-[34px] cursor-pointer items-center rounded-[8px] px-4 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 active:scale-98"
               style={{
                 background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
               }}

@@ -47,16 +47,7 @@ export function ProfilStrukSection({ data, onChange }: ProfilStrukSectionProps) 
   ];
 
   return (
-    <div
-      className="flex w-full shrink-0 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs"
-      style={{
-        border: "1px solid transparent",
-        backgroundImage:
-          "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-        backgroundOrigin: "border-box",
-        backgroundClip: "padding-box, border-box",
-      }}
-    >
+    <div className="border-specular-neutral flex w-full shrink-0 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs">
       {/* Section Header */}
       <div className="flex min-h-[71px] flex-col justify-center px-5 py-4">
         <h2 className="text-[16px] font-semibold tracking-tight text-[#09090B]">
@@ -82,16 +73,7 @@ export function ProfilStrukSection({ data, onChange }: ProfilStrukSectionProps) 
 
               {/* Right Column: Input Box */}
               <div className="flex max-w-[596px] flex-1">
-                <div
-                  className="flex h-[38px] w-full items-center rounded-[8px] bg-[#F8F8FA] px-3.5 transition-all focus-within:ring-2 focus-within:ring-zinc-400"
-                  style={{
-                    border: "1px solid transparent",
-                    backgroundImage:
-                      "linear-gradient(#F8F8FA, #F8F8FA), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-                    backgroundOrigin: "border-box",
-                    backgroundClip: "padding-box, border-box",
-                  }}
-                >
+                <div className="border-specular-neutral flex h-[38px] w-full items-center rounded-[8px] bg-[#F8F8FA] px-3.5 transition-all focus-within:ring-2 focus-within:ring-zinc-400">
                   <input
                     type="text"
                     value={f.value}

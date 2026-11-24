@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { X, Image as ImageIcon, Sparkles } from "lucide-react";
+import { SelectField } from "@/components/shared/form-field";
 import type { AdminMenuItem, MenuCategory, KitchenStation, MenuStockStatus } from "../types";
 
 interface AddMenuModalProps {
@@ -86,7 +87,7 @@ function MenuForm({ editItem, onClose, onSave }: FormProps) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Contoh: Chicken Biryani Special"
-            className="h-[38px] rounded-[8px] border border-zinc-200 px-3 text-[13px] text-zinc-900 outline-none focus:border-zinc-400"
+            className="border-specular-neutral h-[38px] rounded-[8px] px-3 text-[13px] text-zinc-900 outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50"
           />
         </div>
         <div className="flex flex-col gap-1.5">
@@ -97,41 +98,29 @@ function MenuForm({ editItem, onClose, onSave }: FormProps) {
             value={sku}
             onChange={(e) => setSku(e.target.value)}
             placeholder="SKU-CUR-01"
-            className="h-[38px] rounded-[8px] border border-zinc-200 px-3 text-[13px] text-zinc-900 outline-none focus:border-zinc-400"
+            className="border-specular-neutral h-[38px] rounded-[8px] px-3 text-[13px] text-zinc-900 outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50"
           />
         </div>
       </div>
 
       {/* Category & Station */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <label className="text-[12px] font-medium text-zinc-700">Kategori</label>
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value as MenuCategory)}
-            className="h-[38px] rounded-[8px] border border-zinc-200 bg-white px-3 text-[13px] text-zinc-900 outline-none focus:border-zinc-400"
-          >
-            {CATEGORIES.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label className="text-[12px] font-medium text-zinc-700">Kitchen Station</label>
-          <select
-            value={station}
-            onChange={(e) => setStation(e.target.value as KitchenStation)}
-            className="h-[38px] rounded-[8px] border border-zinc-200 bg-white px-3 text-[13px] text-zinc-900 outline-none focus:border-zinc-400"
-          >
-            {STATIONS.map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))}
-          </select>
-        </div>
+        <SelectField
+          label="Kategori"
+          value={category}
+          onValueChange={(val) => setCategory(val as MenuCategory)}
+          options={CATEGORIES.map((cat) => ({ value: cat, label: cat }))}
+          className="[&_label]:text-[12px] [&_label]:text-zinc-700"
+          triggerClassName="h-[38px] rounded-[8px] bg-white px-3 text-[13px] text-zinc-900"
+        />
+        <SelectField
+          label="Kitchen Station"
+          value={station}
+          onValueChange={(val) => setStation(val as KitchenStation)}
+          options={STATIONS.map((st) => ({ value: st, label: st }))}
+          className="[&_label]:text-[12px] [&_label]:text-zinc-700"
+          triggerClassName="h-[38px] rounded-[8px] bg-white px-3 text-[13px] text-zinc-900"
+        />
       </div>
 
       {/* Cost Price, Selling Price & Calculated Margin */}
@@ -145,7 +134,7 @@ function MenuForm({ editItem, onClose, onSave }: FormProps) {
             required
             value={costPrice}
             onChange={(e) => setCostPrice(Number(e.target.value))}
-            className="h-[38px] rounded-[8px] border border-zinc-200 px-3 text-[13px] text-zinc-900 outline-none focus:border-zinc-400"
+            className="border-specular-neutral h-[38px] rounded-[8px] px-3 text-[13px] text-zinc-900 outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50"
           />
         </div>
         <div className="flex flex-col gap-1.5">
@@ -157,12 +146,12 @@ function MenuForm({ editItem, onClose, onSave }: FormProps) {
             required
             value={sellingPrice}
             onChange={(e) => setSellingPrice(Number(e.target.value))}
-            className="h-[38px] rounded-[8px] border border-zinc-200 px-3 text-[13px] font-semibold text-zinc-900 outline-none focus:border-zinc-400"
+            className="border-specular-neutral h-[38px] rounded-[8px] px-3 text-[13px] font-semibold text-zinc-900 outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50"
           />
         </div>
         <div className="flex flex-col gap-1.5">
           <label className="text-[12px] font-medium text-zinc-700">Margin Profit</label>
-          <div className="flex h-[38px] items-center rounded-[8px] border border-emerald-200 bg-emerald-50 px-3 text-[13px] font-semibold text-emerald-700">
+          <div className="border-specular-status flex h-[38px] items-center rounded-[8px] bg-emerald-50 px-3 text-[13px] font-semibold text-emerald-700 [--specular-color:#10B981]">
             +{marginPercent}%
           </div>
         </div>
@@ -175,10 +164,10 @@ function MenuForm({ editItem, onClose, onSave }: FormProps) {
           <button
             type="button"
             onClick={() => setStatus("available")}
-            className={`h-[36px] flex-1 rounded-[8px] border text-[13px] font-semibold transition-all ${
+            className={`h-[36px] flex-1 rounded-[8px] text-[13px] font-semibold transition-all ${
               status === "available"
-                ? "border-[#86EFAC] bg-[#DCFCE7] text-[#15803D]"
-                : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                ? "border-specular-status bg-[#DCFCE7] text-[#15803D] [--specular-color:#15803D]"
+                : "border-specular-neutral bg-white text-zinc-600 hover:bg-zinc-50"
             }`}
           >
             ✓ Tersedia
@@ -186,10 +175,10 @@ function MenuForm({ editItem, onClose, onSave }: FormProps) {
           <button
             type="button"
             onClick={() => setStatus("sold_out")}
-            className={`h-[36px] flex-1 rounded-[8px] border text-[13px] font-semibold transition-all ${
+            className={`h-[36px] flex-1 rounded-[8px] text-[13px] font-semibold transition-all ${
               status === "sold_out"
-                ? "border-[#FDA4AF] bg-[#FFE4E6] text-[#E11D48]"
-                : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                ? "border-specular-status bg-[#FFE4E6] text-[#E11D48] [--specular-color:#E11D48]"
+                : "border-specular-neutral bg-white text-zinc-600 hover:bg-zinc-50"
             }`}
           >
             ✕ Habis / Sold Out
@@ -208,7 +197,7 @@ function MenuForm({ editItem, onClose, onSave }: FormProps) {
           value={image}
           onChange={(e) => setImage(e.target.value)}
           placeholder="https://..."
-          className="h-[38px] rounded-[8px] border border-zinc-200 px-3 font-mono text-xs text-[13px] text-zinc-900 outline-none focus:border-zinc-400"
+          className="border-specular-neutral h-[38px] rounded-[8px] px-3 font-mono text-xs text-[13px] text-zinc-900 outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50"
         />
       </div>
 
@@ -217,13 +206,13 @@ function MenuForm({ editItem, onClose, onSave }: FormProps) {
         <button
           type="button"
           onClick={onClose}
-          className="h-[38px] rounded-[10px] border border-zinc-200 px-4 text-[13px] font-medium text-zinc-600 transition-all hover:bg-zinc-50 active:scale-95"
+          className="border-specular-neutral h-[38px] rounded-[10px] px-4 text-[13px] font-medium text-zinc-600 transition-all hover:bg-zinc-50 active:scale-95"
         >
           Batal
         </button>
         <button
           type="submit"
-          className="flex h-[38px] items-center gap-1.5 rounded-[10px] bg-[#09090B] px-5 text-[13px] font-semibold text-white shadow-sm transition-all hover:opacity-90 active:scale-95"
+          className="border-specular-primary flex h-[38px] items-center gap-1.5 rounded-[10px] bg-[#09090B] px-5 text-[13px] font-semibold text-white shadow-sm transition-all hover:opacity-90 active:scale-95"
         >
           <Sparkles className="h-3.5 w-3.5 text-amber-300" />
           <span>{editItem ? "Simpan Perubahan" : "Simpan Menu"}</span>
@@ -238,7 +227,7 @@ export function AddMenuModal({ isOpen, onClose, onSave, editItem }: AddMenuModal
 
   return (
     <div className="fixed inset-0 z-50 flex animate-in items-center justify-center bg-black/40 p-4 backdrop-blur-xs duration-150 fade-in">
-      <div className="flex max-h-[90vh] w-full max-w-[520px] flex-col overflow-hidden rounded-[20px] border border-[#EEF0F3] bg-white shadow-2xl">
+      <div className="border-specular-neutral flex max-h-[90vh] w-full max-w-[520px] flex-col overflow-hidden rounded-[20px] bg-white shadow-2xl">
         {/* Modal Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-[#EEF0F3] bg-[#FAFAFA] px-6 py-4">
           <div>

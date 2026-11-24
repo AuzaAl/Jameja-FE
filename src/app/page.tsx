@@ -205,7 +205,7 @@ export default function Home() {
           {authPages.map(({ href, icon: Icon, num, title, description }) => (
             <Card
               key={href}
-              className="flex flex-col justify-between border-zinc-200 transition-all hover:border-zinc-400 hover:shadow-sm"
+              className="flex flex-col justify-between transition-all hover:shadow-sm"
             >
               <CardHeader className="p-4 pb-2">
                 <div className="flex items-center justify-between">

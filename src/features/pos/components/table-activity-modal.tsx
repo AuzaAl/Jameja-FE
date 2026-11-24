@@ -65,7 +65,7 @@ export function TableActivityModal({ table, isOpen, onClose }: TableActivityModa
               )}
 
               {/* Icon badge */}
-              <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-muted/60 text-foreground">
+              <div className="border-specular-neutral flex size-7 shrink-0 items-center justify-center rounded-full bg-muted/60 text-foreground">
                 {act.type === "OPEN" && (
                   <User className="size-3.5 text-blue-600 dark:text-blue-400" />
                 )}

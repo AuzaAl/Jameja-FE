@@ -1,17 +1,23 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Eye, EyeOff, Delete } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { PinPad } from "@/components/shared/pin-pad";
+import { SegmentedControl } from "@/components/shared/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { setSessionMarker } from "@/lib/auth-cookie";
-import { detectRoleFromIdentifier, detectRoleFromPin, resolvePostLoginRoute } from "@/features/auth/routing";
+import {
+  detectRoleFromIdentifier,
+  detectRoleFromPin,
+  resolvePostLoginRoute,
+} from "@/features/auth/routing";
 import { cn } from "cn";
 
 /* ─────────────────────────── Schemas ─────────────────────────── */
@@ -26,50 +32,6 @@ type EmailValues = z.infer<typeof emailSchema>;
 /* ─────────────────────────── Segmented Tab ──────────────────── */
 
 type TabType = "email" | "pin";
-
-function SegmentedTab({ active, onChange }: { active: TabType; onChange: (v: TabType) => void }) {
-  return (
-    <div
-      role="tablist"
-      className="relative flex w-full rounded-lg border border-[#E4E4E7] bg-[#F4F4F5] p-[3px]"
-    >
-      {/* sliding indicator */}
-      <span
-        aria-hidden
-        className={cn(
-          "absolute top-[3px] bottom-[3px] rounded-md bg-white shadow-sm transition-all duration-200",
-          active === "email"
-            ? "right-[calc(50%+1.5px)] left-[3px]"
-            : "right-[3px] left-[calc(50%+1.5px)]",
-        )}
-      />
-      <button
-        type="button"
-        role="tab"
-        aria-selected={active === "email"}
-        onClick={() => onChange("email")}
-        className={cn(
-          "relative z-10 flex-1 rounded-md py-1.5 text-sm font-medium transition-colors",
-          active === "email" ? "text-[#09090B]" : "text-[#71717A] hover:text-[#09090B]",
-        )}
-      >
-        ID Staff / Email
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={active === "pin"}
-        onClick={() => onChange("pin")}
-        className={cn(
-          "relative z-10 flex-1 rounded-md py-1.5 text-sm font-medium transition-colors",
-          active === "pin" ? "text-[#09090B]" : "text-[#71717A] hover:text-[#09090B]",
-        )}
-      >
-        PIN Cepat (Numpad)
-      </button>
-    </div>
-  );
-}
 
 /* ─────────────────────────── Email Form ─────────────────────── */
 
@@ -117,8 +79,10 @@ function EmailForm() {
           placeholder="STF-01 atau nama@jameja.id"
           aria-invalid={!!errors.identifier}
           className={cn(
-            "h-10 rounded-lg border border-[#E4E4E7] bg-white px-3 text-sm text-[#09090B] placeholder:text-[#A1A1AA]",
-            errors.identifier && "border-red-500 focus-visible:ring-red-500/30",
+            "h-10 rounded-lg bg-white px-3 text-sm text-[#09090B] placeholder:text-[#A1A1AA]",
+            errors.identifier
+              ? "border-urgent-solid focus-visible:ring-red-500/30"
+              : "border-specular-neutral",
           )}
           {...register("identifier")}
         />
@@ -135,7 +99,7 @@ function EmailForm() {
                 setValue("identifier", r.id, { shouldValidate: true });
                 setValue("password", "password123", { shouldValidate: true });
               }}
-              className="rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[11px] text-zinc-700 transition hover:bg-zinc-100"
+              className="border-specular-neutral rounded bg-zinc-50 px-1.5 py-0.5 font-mono text-[11px] text-zinc-700 transition hover:bg-zinc-100"
             >
               {r.label}
             </button>
@@ -163,8 +127,10 @@ function EmailForm() {
             autoComplete="current-password"
             aria-invalid={!!errors.password}
             className={cn(
-              "h-10 rounded-lg border border-[#E4E4E7] bg-white px-3 pr-10 text-sm text-[#09090B]",
-              errors.password && "border-red-500 focus-visible:ring-red-500/30",
+              "h-10 rounded-lg bg-white px-3 pr-10 text-sm text-[#09090B]",
+              errors.password
+                ? "border-urgent-solid focus-visible:ring-red-500/30"
+                : "border-specular-neutral",
             )}
             {...register("password")}
           />
@@ -184,7 +150,7 @@ function EmailForm() {
       <Button
         type="submit"
         disabled={isSubmitting}
-        className="mt-2 h-10 w-full rounded-lg bg-[#09090B] text-sm font-semibold text-white hover:bg-[#09090B]/90 disabled:opacity-50"
+        className="border-specular-primary mt-2 h-10 w-full rounded-lg bg-[#09090B] text-sm font-semibold text-white hover:bg-[#09090B]/90 disabled:opacity-50"
       >
         {isSubmitting ? "Memproses..." : "Masuk POS"}
       </Button>
@@ -201,77 +167,11 @@ function EmailForm() {
 
 /* ─────────────────────────── PIN Numpad Form ────────────────── */
 
-const PIN_MAX = 6;
-const NUMPAD_ROWS = [
-  ["1", "2", "3"],
-  ["4", "5", "6"],
-  ["7", "8", "9"],
-] as const;
-
-function NumKey({
-  children,
-  onClick,
-  className,
-}: {
-  children: React.ReactNode;
-  onClick: () => void;
-  className?: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "flex h-[68px] w-full items-center justify-center rounded-xl border border-[#E4E4E7] bg-white text-xl font-semibold text-[#09090B] transition-all select-none",
-        "hover:bg-[#F4F4F5] active:scale-95 active:bg-[#E4E4E7]",
-        className,
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
-function PinDots({ value }: { value: string }) {
-  return (
-    <div className="flex h-10 w-full items-center justify-center gap-3 rounded-lg border border-[#E4E4E7] bg-white px-3">
-      {Array.from({ length: PIN_MAX }).map((_, i) => (
-        <span
-          key={i}
-          className={cn(
-            "size-2.5 rounded-full transition-all duration-150",
-            i < value.length ? "scale-110 bg-[#09090B]" : "bg-[#D4D4D8]",
-          )}
-        />
-      ))}
-    </div>
-  );
-}
-
 function PinForm() {
   const router = useRouter();
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleDigit = useCallback(
-    (digit: string) => {
-      if (pin.length >= PIN_MAX) return;
-      setError("");
-      setPin((prev) => prev + digit);
-    },
-    [pin],
-  );
-
-  const handleDelete = useCallback(() => {
-    setError("");
-    setPin((prev) => prev.slice(0, -1));
-  }, []);
-
-  const handleClear = useCallback(() => {
-    setError("");
-    setPin("");
-  }, []);
 
   async function handleSubmit() {
     if (pin.length < 4) {
@@ -294,44 +194,27 @@ function PinForm() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* PIN Dots */}
-      <div className="flex flex-col gap-1.5">
-        <PinDots value={pin} />
-        {error && <p className="text-center text-xs font-medium text-red-500">{error}</p>}
-      </div>
-
-      {/* Numpad */}
-      <div className="flex flex-col gap-2.5">
-        {NUMPAD_ROWS.map((row, ri) => (
-          <div key={ri} className="grid grid-cols-3 gap-2.5">
-            {row.map((digit) => (
-              <NumKey key={digit} onClick={() => handleDigit(digit)}>
-                {digit}
-              </NumKey>
-            ))}
-          </div>
-        ))}
-        {/* C | 0 | ⌫ */}
-        <div className="grid grid-cols-3 gap-2.5">
-          <NumKey onClick={handleClear} className="text-[#71717A] hover:text-[#09090B]">
-            C
-          </NumKey>
-          <NumKey onClick={() => handleDigit("0")}>0</NumKey>
-          <NumKey onClick={handleDelete} className="text-[#71717A] hover:text-[#09090B]">
-            <Delete className="size-5" />
-          </NumKey>
-        </div>
-      </div>
+      {/* PIN Pad */}
+      <PinPad
+        value={pin}
+        onChange={(next) => {
+          setError("");
+          setPin(next);
+        }}
+        error={error || undefined}
+        disabled={isSubmitting}
+        className="mx-auto max-w-none"
+      />
 
       {/* Submit */}
-      <button
+      <Button
         type="button"
         onClick={handleSubmit}
         disabled={isSubmitting || pin.length < 4}
-        className="h-10 w-full rounded-lg bg-[#09090B] text-sm font-semibold text-white transition-colors hover:bg-[#09090B]/90 disabled:cursor-not-allowed disabled:opacity-50"
+        className="border-specular-primary h-10 w-full rounded-lg bg-[#09090B] text-sm font-semibold text-white hover:bg-[#09090B]/90"
       >
         {isSubmitting ? "Memproses..." : "Masuk POS"}
-      </button>
+      </Button>
 
       {/* Switch link */}
       <p className="text-center text-sm">
@@ -350,7 +233,15 @@ export function LoginForm({ defaultTab = "email" }: { defaultTab?: TabType }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <SegmentedTab active={tab} onChange={setTab} />
+      <SegmentedControl
+        value={tab}
+        onValueChange={(v) => setTab(v as TabType)}
+        fullWidth
+        options={[
+          { value: "email", label: "ID Staff / Email" },
+          { value: "pin", label: "PIN Cepat (Numpad)" },
+        ]}
+      />
       {tab === "email" ? <EmailForm /> : <PinForm />}
     </div>
   );

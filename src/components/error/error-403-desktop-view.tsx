@@ -35,7 +35,7 @@ export function Error403DesktopView() {
         <div className="mt-1 flex w-full max-w-[400px] items-center justify-center">
           <Link
             href="/"
-            className="flex h-[41px] min-w-[182px] cursor-pointer items-center justify-center rounded-[12px] px-6 text-center text-[14px] font-semibold text-white shadow-xs transition-opacity hover:opacity-90 active:scale-98"
+            className="border-specular-primary flex h-[41px] min-w-[182px] cursor-pointer items-center justify-center rounded-[12px] px-6 text-center text-[14px] font-semibold text-white shadow-xs transition-opacity hover:opacity-90 active:scale-98"
             style={{
               background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
             }}

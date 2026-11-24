@@ -23,13 +23,13 @@ export function RecentTransactionsTableCard() {
   ];
 
   return (
-    <div className="flex w-full flex-col justify-between rounded-2xl border border-[#EEF0F3] bg-white p-[16px_20px_14px_20px] shadow-[0_1px_2px_rgba(16,24,40,0.02)] select-none">
+    <div className="border-specular-neutral flex w-full flex-col justify-between rounded-2xl bg-white p-[16px_20px_14px_20px] shadow-[0_1px_2px_rgba(16,24,40,0.02)] select-none">
       {/* Card Header */}
       <div className="mb-3 flex items-center justify-between gap-4">
         <span className="text-[14px] font-medium text-[#1F2937]">Recent POS Orders</span>
         <button
           type="button"
-          className="flex h-[28px] items-center gap-1.5 rounded-[8px] border border-[#E5E7EB] bg-white px-2.5 text-[12px] font-medium text-[#1F2937] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
+          className="border-specular-neutral flex h-[28px] items-center gap-1.5 rounded-[8px] bg-white px-2.5 text-[12px] font-medium text-[#1F2937] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
         >
           <SlidersHorizontal className="h-3.5 w-3.5 text-zinc-500" />
           <span>Filter</span>
@@ -39,13 +39,13 @@ export function RecentTransactionsTableCard() {
       {/* Transaction Table */}
       <div className="flex w-full flex-col">
         {/* Table Head */}
-        <div className="grid h-[30px] grid-cols-[1.6fr_1.05fr_0.95fr_0.85fr_32px] items-center rounded-[8px] border border-[#ECEDF0] bg-[#F8F9FB] px-3 text-[11.5px] text-[#6B7280]">
+        <div className="border-specular-neutral grid h-[30px] grid-cols-[1.6fr_1.05fr_0.95fr_0.85fr_32px] items-center rounded-[8px] bg-[#F8F9FB] px-3 text-[11.5px] text-[#6B7280]">
           <span>Order Details</span>
           <span>Time</span>
           <span>Amount</span>
           <span>Status</span>
           <div className="flex justify-end">
-            <span className="flex h-5 w-6 items-center justify-center rounded-[5px] border border-[#ECEDF0] bg-white text-zinc-400">
+            <span className="border-specular-neutral flex h-5 w-6 items-center justify-center rounded-[5px] bg-white text-zinc-400">
               <MoreHorizontal className="h-3 w-3" />
             </span>
           </div>
@@ -89,7 +89,7 @@ export function RecentTransactionsTableCard() {
               <button
                 type="button"
                 title="Aksi / Actions"
-                className="flex h-5 w-6 items-center justify-center rounded-[5px] border border-[#ECEDF0] bg-white text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700"
+                className="border-specular-neutral flex h-5 w-6 items-center justify-center rounded-[5px] bg-white text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700"
               >
                 <MoreHorizontal className="h-3 w-3" />
               </button>

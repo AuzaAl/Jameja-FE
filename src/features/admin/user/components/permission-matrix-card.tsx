@@ -21,16 +21,7 @@ export function PermissionMatrixCard({
   ];
 
   return (
-    <div
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs"
-      style={{
-        border: "1px solid transparent",
-        backgroundImage:
-          "linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(to bottom, #E4E4E7 0%, rgba(228, 228, 231, 0.1) 100%)",
-        backgroundOrigin: "border-box",
-        backgroundClip: "padding-box, border-box",
-      }}
-    >
+    <div className="border-specular-neutral flex min-h-0 flex-1 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs">
       {/* Matrix Header */}
       <div className="flex flex-col justify-between gap-2 border-b border-[#E4E4E7] px-6 py-4 sm:flex-row sm:items-center">
         <div className="flex flex-col">
@@ -40,7 +31,7 @@ export function PermissionMatrixCard({
           </p>
         </div>
         <div className="flex shrink-0 items-center">
-          <span className="inline-flex items-center rounded-full bg-[#EFF6FF] px-3 py-1 text-[12px] font-medium text-[#2563EB]">
+          <span className="border-specular-status inline-flex items-center rounded-full bg-[#EFF6FF] px-3 py-1 text-[12px] font-medium text-[#2563EB] [--specular-color:#2563EB]">
             5 Peran Aktif
           </span>
         </div>
@@ -113,7 +104,7 @@ export function PermissionMatrixCard({
 
           {/* Bottom Security Policy Strip */}
           <div className="p-4 pt-3">
-            <div className="flex items-center gap-2.5 rounded-[12px] border border-[#BFDBFE]/60 bg-[#EFF6FF] px-4 py-2.5">
+            <div className="border-specular-status flex items-center gap-2.5 rounded-[12px] bg-[#EFF6FF] px-4 py-2.5 [--specular-color:#2563EB]">
               <Shield className="h-4 w-4 shrink-0 stroke-[2] text-[#2563EB]" />
               <span className="text-[12px] font-medium text-[#1E40AF]">
                 Pembatalan order (CANCELLED) dan close table manual wajib tercatat dengan ID staff,

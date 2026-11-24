@@ -19,7 +19,7 @@ export function PaymentChannelsCard({
   changeText = "+12.4%",
 }: PaymentChannelsCardProps) {
   return (
-    <div className="flex flex-col gap-4 rounded-[16px] border border-[#EEF0F3] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none lg:p-5">
+    <div className="border-specular-neutral flex flex-col gap-4 rounded-[16px] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none lg:p-5">
       {/* Header */}
       <div className="flex items-center justify-between">
         <h2 className="text-[15px] font-semibold text-[#111827]">

@@ -15,7 +15,7 @@ function formatRupiah(amount: number): string {
 
 export function TopMenuLeaderboardCard({ items }: TopMenuLeaderboardCardProps) {
   return (
-    <div className="flex flex-col gap-4 rounded-[16px] border border-[#EEF0F3] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none lg:p-5">
+    <div className="border-specular-neutral flex flex-col gap-4 rounded-[16px] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none lg:p-5">
       {/* Header */}
       <div className="flex items-center justify-between">
         <h2 className="text-[15px] font-semibold text-[#111827]">
@@ -51,7 +51,7 @@ export function TopMenuLeaderboardCard({ items }: TopMenuLeaderboardCardProps) {
                 </div>
 
                 {/* Thumbnail */}
-                <div className="relative h-[38px] w-[38px] shrink-0 overflow-hidden rounded-[8px] border border-[#EEF0F3] bg-zinc-100">
+                <div className="border-specular-neutral relative h-[38px] w-[38px] shrink-0 overflow-hidden rounded-[8px] bg-zinc-100">
                   <Image
                     src={item.image}
                     alt={item.name}
