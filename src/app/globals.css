@@ -80,6 +80,30 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+
+  /* Responsive desktop clamp() typography scale calibrated to FigCraft 1440px artboard */
+  --fs-pos-display: clamp(22px, 1.736vw, 28px);
+  --fs-pos-section: clamp(18px, 1.458vw, 23px);
+  --fs-pos-empty-title: clamp(16px, 1.25vw, 20px);
+  --fs-pos-panel-title: clamp(15px, 1.146vw, 18px);
+  --fs-pos-cta: clamp(13.5px, 1.007vw, 16px);
+  --fs-pos-dish: clamp(12.5px, 0.972vw, 15px);
+  --fs-pos-input: clamp(12.5px, 0.938vw, 14.5px);
+  --fs-pos-md: clamp(12px, 0.903vw, 14px);
+  --fs-pos-sm: clamp(11.5px, 0.868vw, 13.5px);
+  --fs-pos-bill: clamp(11px, 0.833vw, 13px);
+  --fs-pos-xs: clamp(10.5px, 0.799vw, 12.5px);
+  --fs-pos-2xs: clamp(10px, 0.764vw, 12px);
+
+  /* Distance-readable KDS / BDS display scale (1–3m viewing distance) */
+  --fs-kds-title: clamp(22px, 1.8vw, 28px);
+  --fs-kds-clock: clamp(20px, 1.6vw, 26px);
+  --fs-kds-order: clamp(20px, 1.45vw, 26px);
+  --fs-kds-timer: clamp(15px, 1.1vw, 18px);
+  --fs-kds-item: clamp(17px, 1.2vw, 21px);
+  --fs-kds-modifier: clamp(14.5px, 1vw, 17px);
+  --fs-kds-meta: clamp(13.5px, 0.95vw, 16px);
+  --fs-kds-cta: clamp(15px, 1.05vw, 18px);
 }
 
 .dark {
@@ -132,8 +156,10 @@
  * Directional specular strokes (1px, 100% top -> 10% bottom) using mask-composite
  * so they preserve any border-radius and work on any background without harsh solid outlines.
  */
-:where(.border-specular-neutral, .border-specular-primary, .border-specular-status) {
-  position: relative;
+@layer components {
+  :where(.border-specular-neutral, .border-specular-primary, .border-specular-status) {
+    position: relative;
+  }
 }
 
 :where(.border-specular-neutral, .border-specular-primary, .border-specular-status)::before {
@@ -167,7 +193,7 @@ input.border-specular-neutral,
 textarea.border-specular-neutral {
   border: 1px solid transparent;
   background-image:
-    linear-gradient(var(--background), var(--background)),
+    linear-gradient(var(--input-bg, var(--background)), var(--input-bg, var(--background))),
     linear-gradient(to bottom, rgb(228 228 231 / 1) 0%, rgb(228 228 231 / 0.1) 100%);
   background-origin: border-box;
   background-clip: padding-box, border-box;
@@ -176,7 +202,7 @@ textarea.border-specular-neutral {
 .dark input.border-specular-neutral,
 .dark textarea.border-specular-neutral {
   background-image:
-    linear-gradient(var(--card), var(--card)),
+    linear-gradient(var(--input-bg, var(--card)), var(--input-bg, var(--card))),
     linear-gradient(to bottom, rgb(63 63 70 / 1) 0%, rgb(63 63 70 / 0.1) 100%);
 }
 
@@ -191,7 +217,7 @@ textarea.border-specular-neutral {
 .border-specular-status::before {
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--specular-color, #94a3b8) 100%, transparent) 0%,
+    color-mix(in srgb, var(--specular-color, #94a3b8) 75%, transparent) 0%,
     color-mix(in srgb, var(--specular-color, #94a3b8) 10%, transparent) 100%
   );
 }

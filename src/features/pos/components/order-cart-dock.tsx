@@ -105,18 +105,18 @@ export function OrderCartDock({
   }
 
   return (
-    <aside className="flex w-[398px] shrink-0 flex-col border-l border-[#E5E7EB] bg-white select-none dark:border-zinc-800 dark:bg-zinc-950">
+    <aside className="flex w-[400px] shrink-0 flex-col border-l border-[#E4E4E7] bg-white select-none dark:border-zinc-800 dark:bg-zinc-950">
       {/* 1. Header */}
-      <div className="border-b border-[#F1F5F9] p-4 pb-3 dark:border-zinc-800">
+      <div className="p-5 pb-3">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-base font-semibold text-[#09090B] dark:text-zinc-100">
+          <h3 className="text-[length:var(--fs-pos-panel-title)] font-bold tracking-[-0.02em] text-[#09090B] dark:text-zinc-100">
             Current order
           </h3>
           <button
             type="button"
             onClick={() => onOpenModal("quick-view")}
             title="Lihat Quick-View Order Drawer"
-            className="cursor-pointer rounded-md bg-[#F4F4F5] px-2 py-0.5 text-xs font-semibold text-[#71717A] transition hover:bg-[#EFF6FF] hover:text-[#2563EB] dark:bg-zinc-800 dark:text-zinc-300"
+            className="cursor-pointer rounded-full bg-[#F4F4F6] px-2.5 py-0.5 font-mono text-[length:var(--fs-pos-2xs)] font-bold text-[#09090B] transition hover:bg-[#EFF6FF] hover:text-[#2563EB] dark:bg-zinc-800 dark:text-zinc-300"
           >
             {currentOrderCode}
           </button>
@@ -131,7 +131,7 @@ export function OrderCartDock({
         />
 
         {/* Fulfilment Metadata */}
-        <div className="mt-3 flex items-center gap-3 text-xs text-[#71717A] dark:text-zinc-300">
+        <div className="mt-3 flex items-center gap-3 text-[length:var(--fs-pos-xs)] text-[#71717A] dark:text-zinc-300">
           {fulfilment === "Dine In" && (
             <>
               <span className="inline-flex items-center gap-1 font-medium">
@@ -139,12 +139,13 @@ export function OrderCartDock({
                 <span>Table {selectedTable?.number || "T-04"}</span>
               </span>
 
-              <span className="inline-flex items-center gap-1 font-medium">
+              <span className="group/guests inline-flex items-center gap-1 font-medium">
                 <Users className="size-3.5 text-[#71717A]" />
                 <button
                   type="button"
                   onClick={() => onGuestCountChange((g) => (g > 1 ? g - 1 : 1))}
-                  className="text-zinc-400 hover:text-zinc-800"
+                  aria-label="Kurangi jumlah tamu"
+                  className="hidden text-zinc-400 group-hover/guests:inline hover:text-zinc-800"
                 >
                   -
                 </button>
@@ -152,7 +153,8 @@ export function OrderCartDock({
                 <button
                   type="button"
                   onClick={() => onGuestCountChange((g) => g + 1)}
-                  className="text-zinc-400 hover:text-zinc-800"
+                  aria-label="Tambah jumlah tamu"
+                  className="hidden text-zinc-400 group-hover/guests:inline hover:text-zinc-800"
                 >
                   +
                 </button>
@@ -361,7 +363,7 @@ export function OrderCartDock({
 
       {/* 3. Items Subheader */}
       <div className="flex h-10 shrink-0 items-center justify-between border-b border-[#F1F5F9] px-4 dark:border-zinc-800">
-        <span className="text-xs font-semibold text-[#71717A] tabular-nums dark:text-zinc-400">
+        <span className="text-[length:var(--fs-pos-xs)] font-normal text-[#71717A] tabular-nums dark:text-zinc-400">
           {orderItems.length} items
         </span>
 
@@ -370,7 +372,7 @@ export function OrderCartDock({
             <button
               type="button"
               onClick={onClearItems}
-              className="h-7 px-2 text-[11px] font-medium text-[#71717A] transition hover:text-rose-600"
+              className="h-7 px-2 text-[length:var(--fs-pos-2xs)] font-medium text-[#71717A] transition hover:text-rose-600"
             >
               Kosongkan
             </button>
@@ -381,7 +383,7 @@ export function OrderCartDock({
             variant="outline"
             size="micro"
             onClick={onFocusSearch}
-            className="border-specular-neutral h-7 gap-1 rounded-lg bg-white px-2.5 text-xs font-semibold text-[#09090B] shadow-2xs hover:bg-[#F4F4F5] dark:bg-zinc-900 dark:text-zinc-100"
+            className="border-specular-neutral h-7 gap-1 rounded-lg bg-white px-2.5 text-[length:var(--fs-pos-xs)] font-semibold text-[#09090B] shadow-2xs hover:bg-[#F4F4F5] dark:bg-zinc-900 dark:text-zinc-100"
           >
             <Plus className="size-3.5" />
             <span>Add item</span>
@@ -403,10 +405,10 @@ export function OrderCartDock({
                 className="size-[145px] object-contain select-none"
               />
             </div>
-            <h4 className="mt-4 text-base font-semibold text-[#09090B] dark:text-zinc-100">
+            <h4 className="mt-4 text-[length:var(--fs-pos-empty-title)] font-semibold text-[#09090B] dark:text-zinc-100">
               Pesanan Masih Kosong
             </h4>
-            <p className="mt-1.5 max-w-[320px] text-[12.5px] leading-relaxed text-[#71717A] dark:text-zinc-400">
+            <p className="mt-1.5 max-w-[320px] text-[length:var(--fs-pos-md)] leading-relaxed text-[#71717A] dark:text-zinc-400">
               Pilih hidangan pada katalog menu di sebelah kiri atau klik &apos;+ Add item&apos;
               untuk mulai mencatat pesanan meja ini.
             </p>
@@ -522,7 +524,7 @@ export function OrderCartDock({
           <button
             type="button"
             onClick={() => onOpenModal("hold")}
-            className={`flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] bg-white text-xs font-semibold shadow-2xs transition dark:bg-card ${
+            className={`flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] bg-white text-[length:var(--fs-pos-xs)] font-semibold shadow-2xs transition dark:bg-card ${
               activeModal === "hold"
                 ? "border-specular-status text-[#09090B] [--specular-color:#09090B] dark:text-white dark:[--specular-color:#FFFFFF]"
                 : "border-specular-neutral text-[#0F172A] hover:bg-[#F4F4F5] dark:text-zinc-200 dark:hover:bg-zinc-800"
@@ -537,7 +539,7 @@ export function OrderCartDock({
           <button
             type="button"
             onClick={() => onOpenModal("split")}
-            className={`flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] bg-white text-xs font-semibold shadow-2xs transition dark:bg-card ${
+            className={`flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] bg-white text-[length:var(--fs-pos-xs)] font-semibold shadow-2xs transition dark:bg-card ${
               activeModal === "split"
                 ? "border-specular-status text-[#09090B] [--specular-color:#09090B] dark:text-white dark:[--specular-color:#FFFFFF]"
                 : "border-specular-neutral text-[#0F172A] hover:bg-[#F4F4F5] dark:text-zinc-200 dark:hover:bg-zinc-800"
@@ -552,7 +554,7 @@ export function OrderCartDock({
           <button
             type="button"
             onClick={() => onOpenModal("discount")}
-            className={`flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] bg-white text-xs font-semibold shadow-2xs transition dark:bg-card ${
+            className={`flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] bg-white text-[length:var(--fs-pos-xs)] font-semibold shadow-2xs transition dark:bg-card ${
               activeModal === "discount" || discountPercent > 0
                 ? "border-specular-status text-[#09090B] [--specular-color:#09090B] dark:text-white dark:[--specular-color:#FFFFFF]"
                 : "border-specular-neutral text-[#0F172A] hover:bg-[#F4F4F5] dark:text-zinc-200 dark:hover:bg-zinc-800"
@@ -574,11 +576,15 @@ export function OrderCartDock({
           type="button"
           variant="obsidian"
           size="cta"
-          disabled={totals.totalDue === 0}
-          onClick={onCharge}
-          className={`border-specular-primary mt-3 h-[52px] w-full gap-2 rounded-[12px] text-base font-semibold text-white shadow-md transition-all active:scale-[0.99] ${
-            totals.totalDue === 0 ? "opacity-90" : ""
-          }`}
+          aria-disabled={totals.totalDue === 0}
+          onClick={() => {
+            if (totals.totalDue === 0) {
+              toast.info("Tambahkan minimal 1 item sebelum melakukan pembayaran.");
+              return;
+            }
+            onCharge();
+          }}
+          className="border-specular-primary mt-3 h-[52px] w-full gap-2 rounded-[12px] text-[length:var(--fs-pos-cta)] font-bold tracking-[-0.015em] text-white shadow-md transition-all active:scale-[0.99]"
         >
           {fulfilment === "Pickup" ? (
             <>

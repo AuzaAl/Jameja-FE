@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useBds } from "../bds-context";
-import { ChevronDown } from "lucide-react";
+import { ArrowUpDown, ChevronDown } from "lucide-react";
 import type { Route } from "next";
+import { useUiStore } from "@/stores/ui-store";
+import { LiveClock } from "@/features/display/components/live-clock";
+import { cn } from "@/lib/utils";
 
 interface BdsHeaderProps {
   currentTab: "order-baru" | "preparing" | "ready";
@@ -31,20 +33,8 @@ export function BdsHeader({
   onToggleSort,
 }: BdsHeaderProps) {
   const pathname = usePathname();
-  const { isSidebarOpen, toggleSidebar } = useBds();
-  const [timeStr, setTimeStr] = useState("15:37");
-
-  useEffect(() => {
-    function updateTime() {
-      const now = new Date();
-      const hours = String(now.getHours()).padStart(2, "0");
-      const minutes = String(now.getMinutes()).padStart(2, "0");
-      setTimeStr(`${hours}:${minutes}`);
-    }
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
-  }, []);
+  const sidebarOpen = useUiStore((s) => s.sidebarOpen);
+  const setSidebarOpen = useUiStore((s) => s.setSidebarOpen);
 
   const routeLabel =
     currentTab === "order-baru"
@@ -62,62 +52,72 @@ export function BdsHeader({
 
   return (
     <>
-      {/* 1. Title Bar (h=72px, border-b, px-6) */}
-      <div className="flex h-[72px] shrink-0 items-center justify-between border-b border-[#E4E4E7] bg-white px-6 select-none dark:border-zinc-800 dark:bg-zinc-900">
+      {/* 1. Title Bar */}
+      <header className="flex min-h-[72px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-6 py-2 select-none">
         {/* Leading: App Mark + Breadcrumb */}
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            title={isSidebarOpen ? "Tutup Sidebar Navigasi (⌘B)" : "Buka Sidebar Navigasi (⌘B)"}
-            className="flex size-[32px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-white transition hover:opacity-90 active:scale-95"
-            style={{
-              background: "linear-gradient(180deg, #27272A 0%, #09090B 100%)",
-              boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.18)",
-            }}
+        <div className="flex items-center">
+          <div
+            aria-hidden={sidebarOpen}
+            className={cn(
+              "flex items-center overflow-hidden motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]",
+              sidebarOpen
+                ? "pointer-events-none mr-0 max-w-0 opacity-0"
+                : "mr-3 max-w-[48px] opacity-100",
+            )}
           >
-            {/* Custom Mini Table Grid icon */}
-            <div className="grid grid-cols-2 gap-0.5">
-              <span className="size-1 rounded-xs bg-white" />
-              <span className="size-1 rounded-xs bg-white/70" />
-              <span className="size-1 rounded-xs bg-white/70" />
-              <span className="size-1 rounded-xs bg-white" />
-            </div>
-          </button>
+            <button
+              type="button"
+              tabIndex={sidebarOpen ? -1 : 0}
+              onClick={() => setSidebarOpen(true)}
+              title="Buka Sidebar Navigasi (⌘B)"
+              aria-label="Buka Sidebar Navigasi"
+              data-testid="titlebar-logo-trigger"
+              className="flex size-[30px] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[8px] bg-[#131415] shadow-2xs transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-95"
+            >
+              <Image
+                src="/images/auth/JamejaLogo.png"
+                alt="JaMeja"
+                width={30}
+                height={30}
+                className="size-[30px] object-contain"
+              />
+            </button>
+            <div className="ml-3 h-3.5 w-px shrink-0 bg-border" />
+          </div>
 
-          <div className="flex items-center gap-2 text-[14px]">
-            <span className="font-medium text-[#71717A] dark:text-zinc-400">Bar Station</span>
-            <span className="font-semibold text-[#09090B] dark:text-zinc-100">{routeLabel}</span>
+          <div className="flex items-center gap-2 text-sm">
+            <span className="font-medium text-muted-foreground">Bar Station</span>
+            <span className="font-semibold text-foreground">{routeLabel}</span>
           </div>
 
           {/* Quick tab switcher links */}
-          <nav className="ml-4 hidden items-center gap-1.5 sm:flex">
+          <nav aria-label="Tampilan Bar" className="ml-4 hidden items-center gap-1.5 sm:flex">
             <Link
               href={"/bar" as Route}
-              className={`rounded-[8px] px-3 py-1 text-[12px] font-medium transition ${
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
                 pathname === "/bar"
-                  ? "bg-[#18181B] text-white dark:bg-zinc-100 dark:text-zinc-900"
-                  : "text-[#71717A] hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >
               Order Baru
             </Link>
             <Link
               href={"/bar/preparing" as Route}
-              className={`rounded-[8px] px-3 py-1 text-[12px] font-medium transition ${
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
                 pathname === "/bar/preparing"
-                  ? "bg-[#18181B] text-white dark:bg-zinc-100 dark:text-zinc-900"
-                  : "text-[#71717A] hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >
               Preparing
             </Link>
             <Link
               href={"/bar/ready" as Route}
-              className={`rounded-[8px] px-3 py-1 text-[12px] font-medium transition ${
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
                 pathname === "/bar/ready"
-                  ? "bg-[#18181B] text-white dark:bg-zinc-100 dark:text-zinc-900"
-                  : "text-[#71717A] hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >
               Ready
@@ -125,69 +125,60 @@ export function BdsHeader({
           </nav>
         </div>
 
-        {/* Trailing: Clock */}
-        <div className="text-[24px] font-semibold tracking-tight text-[#09090B] dark:text-zinc-100">
-          {timeStr}
-        </div>
-      </div>
+        {/* Trailing: Isolated Live Clock */}
+        <LiveClock />
+      </header>
 
-      {/* 2. Status Header (h=84px, border-b, px-6) */}
-      <div className="flex h-[84px] shrink-0 items-center justify-between border-b border-[#E4E4E7] bg-white px-6 select-none dark:border-zinc-800 dark:bg-zinc-900">
+      {/* 2. Status Header */}
+      <div className="flex min-h-[76px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-6 py-3 select-none">
         {/* Left: Screen Title + Count Chip + Overdue Alert */}
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-[26px] font-semibold tracking-[-0.6px] text-[#09090B] dark:text-zinc-100">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-[length:var(--fs-kds-title)] font-bold tracking-[-0.02em] text-foreground">
             {title}
           </h1>
 
-          <div className="flex h-[23px] items-center rounded-full bg-[#F4F4F5] px-2.5 text-[11px] font-medium text-[#71717A] tabular-nums dark:bg-zinc-800 dark:text-zinc-400">
+          <div className="flex h-6 items-center rounded-full bg-muted px-2.5 text-xs font-medium text-muted-foreground tabular-nums">
             {countBadgeLabel}
           </div>
 
           {overdueCount > 0 && currentTab === "preparing" && (
-            <div className="flex h-[23px] items-center rounded-full bg-[#FEE2E2] px-2.5 text-[11px] font-semibold text-[#DC2626] tabular-nums dark:bg-red-950/40 dark:text-red-400">
+            <div className="flex h-6 items-center rounded-full bg-red-100 px-2.5 text-xs font-semibold text-red-700 tabular-nums dark:bg-red-950/50 dark:text-red-400">
               {overdueCount} overdue
             </div>
           )}
         </div>
 
         {/* Right: Sort Button + Segmented Control */}
-        <div className="flex items-center gap-3.5">
-          {/* Sort Button */}
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
+            aria-pressed={isFifoOldestFirst}
             onClick={onToggleSort}
-            className="flex h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3 text-xs font-semibold text-[#09090B] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition hover:bg-zinc-50 active:scale-95 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+            className="border-specular-neutral flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-card px-3 text-xs font-semibold text-foreground shadow-2xs transition hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-95"
           >
-            {/* 3-line sort icon */}
-            <svg
-              className="size-3.5 text-[#09090B] dark:text-zinc-300"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            >
-              <line x1="2" y1="4" x2="14" y2="4" />
-              <line x1="4" y1="8" x2="12" y2="8" />
-              <line x1="6" y1="12" x2="10" y2="12" />
-            </svg>
+            <ArrowUpDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
             <span>{isFifoOldestFirst ? "Terlama dulu" : "Terbaru dulu"}</span>
-            <ChevronDown className="size-3 text-[#71717A]" />
+            <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
           </button>
 
-          {/* Segmented Tabs */}
-          <div className="flex h-[44px] items-center gap-[3px] rounded-[10px] bg-[#F4F4F5] p-[3px] dark:bg-zinc-800">
+          <div
+            role="tablist"
+            aria-label={currentTab === "preparing" ? "Filter stasiun bar" : "Filter tipe order"}
+            className="flex min-h-[44px] items-center gap-1 rounded-[10px] bg-muted p-1"
+          >
             {filterTabs.map((tab) => {
               const isActive = selectedFilter === tab;
               return (
                 <button
                   key={tab}
                   type="button"
+                  role="tab"
+                  aria-selected={isActive}
                   onClick={() => onSelectFilter(tab)}
-                  className={`h-[38px] cursor-pointer rounded-lg px-3.5 text-xs font-medium transition ${
+                  className={`h-9 cursor-pointer rounded-lg px-3.5 text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
                     isActive
-                      ? "bg-[#09090B] text-white shadow-2xs dark:bg-zinc-100 dark:text-zinc-900"
-                      : "text-[#71717A] hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-zinc-200"
+                      ? "bg-primary text-primary-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   {tab}

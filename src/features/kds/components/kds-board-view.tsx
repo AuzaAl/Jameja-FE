@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { ArrowUpDown } from "lucide-react";
+import { ArrowUpDown, ChevronDown } from "lucide-react";
+import { useUiStore } from "@/stores/ui-store";
 import { PosSidebarNavigation } from "@/features/pos/components/pos-sidebar-navigation";
 import { KdsHeader } from "./kds-header";
 import { KdsTicketCard } from "./kds-ticket-card";
@@ -32,8 +33,9 @@ export interface KdsBoardViewProps {
  * Shared client board view for KDS Order Baru, Preparing, and Siap Diantar screens.
  */
 export function KdsBoardView({ mode }: KdsBoardViewProps) {
-  const { orders, startPreparing, markReady, markServed, isSidebarOpen, setIsSidebarOpen } =
-    useKds();
+  const { orders, startPreparing, markReady, markServed } = useKds();
+  const sidebarOpen = useUiStore((s) => s.sidebarOpen);
+  const setSidebarOpen = useUiStore((s) => s.setSidebarOpen);
   const [selectedFulfillment, setSelectedFulfillment] = useState<"Semua" | KdsFulfillmentType>(
     "Semua",
   );
@@ -69,11 +71,7 @@ export function KdsBoardView({ mode }: KdsBoardViewProps) {
     mode === "order-baru" ? "antrian" : mode === "preparing" ? "disiapkan" : "menunggu runner";
 
   const actionText =
-    mode === "order-baru"
-      ? "Mulai Siapkan >>"
-      : mode === "preparing"
-        ? "Tandai Siap >>"
-        : "Serahkan >>";
+    mode === "order-baru" ? "Mulai Siapkan" : mode === "preparing" ? "Tandai Siap" : "Serahkan";
 
   const handleAction = (orderId: string) => {
     if (mode === "order-baru") startPreparing(orderId);
@@ -85,10 +83,10 @@ export function KdsBoardView({ mode }: KdsBoardViewProps) {
   const activeTab = mode === "preparing" ? selectedStation : selectedFulfillment;
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-[#FAFAFA] font-sans antialiased select-none dark:bg-zinc-950">
+    <div className="flex h-dvh w-full overflow-hidden bg-background font-sans antialiased">
       <PosSidebarNavigation
-        isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
         activeItem="kitchen"
       />
 
@@ -96,39 +94,46 @@ export function KdsBoardView({ mode }: KdsBoardViewProps) {
         <KdsHeader currentTab={mode} />
 
         {/* Status Header */}
-        <div className="flex h-[84px] shrink-0 items-center justify-between border-b border-[#E4E4E7] bg-white px-6 select-none dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-[26px] font-semibold tracking-[-0.6px] text-[#09090B] dark:text-zinc-100">
+        <div className="flex min-h-[76px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-6 py-3 select-none">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[length:var(--fs-kds-title)] font-bold tracking-[-0.02em] text-foreground">
               {title}
             </h1>
-            <div className="flex h-[23px] items-center rounded-full bg-[#F4F4F5] px-2.5 text-[11px] font-medium text-[#71717A] tabular-nums dark:bg-zinc-800 dark:text-zinc-400">
+            <div className="flex h-6 items-center rounded-full bg-muted px-2.5 text-xs font-medium text-muted-foreground tabular-nums">
               {filteredOrders.length} {countSuffix}
             </div>
             {overdueCount > 0 && (
-              <div className="flex h-[23px] items-center rounded-full bg-[#FEE2E2] px-2.5 text-[11px] font-semibold text-[#DC2626] tabular-nums dark:bg-red-950/40 dark:text-red-400">
+              <div className="flex h-6 items-center rounded-full bg-red-100 px-2.5 text-xs font-semibold text-red-700 tabular-nums dark:bg-red-950/50 dark:text-red-400">
                 {overdueCount} overdue
               </div>
             )}
           </div>
 
-          <div className="flex items-center gap-3.5">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
+              aria-pressed={isFifoOldestFirst}
               onClick={() => setIsFifoOldestFirst((prev) => !prev)}
-              className="border-specular-neutral flex h-[38px] cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3 text-xs font-semibold text-[#09090B] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition hover:bg-zinc-50 active:scale-95 dark:bg-zinc-900 dark:text-zinc-200"
+              className="border-specular-neutral flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-card px-3 text-xs font-semibold text-foreground shadow-2xs transition hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-95"
             >
-              <ArrowUpDown className="size-3.5 text-[#71717A] dark:text-zinc-400" />
+              <ArrowUpDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
               <span>{isFifoOldestFirst ? "Terlama dulu" : "Terbaru dulu"}</span>
-              <span className="text-[10px] text-[#71717A]">∨</span>
+              <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
             </button>
 
-            <div className="flex h-[44px] items-center gap-[3px] rounded-[10px] bg-[#F4F4F5] p-[3px] dark:bg-zinc-800">
+            <div
+              role="tablist"
+              aria-label={mode === "preparing" ? "Filter stasiun dapur" : "Filter tipe order"}
+              className="flex min-h-[44px] items-center gap-1 rounded-[10px] bg-muted p-1"
+            >
               {tabs.map((tab) => {
                 const isActive = activeTab === tab;
                 return (
                   <button
                     key={tab}
                     type="button"
+                    role="tab"
+                    aria-selected={isActive}
                     onClick={() => {
                       if (mode === "preparing") {
                         setSelectedStation(tab as "Semua" | KdsStation);
@@ -136,10 +141,10 @@ export function KdsBoardView({ mode }: KdsBoardViewProps) {
                         setSelectedFulfillment(tab as "Semua" | KdsFulfillmentType);
                       }
                     }}
-                    className={`h-[38px] cursor-pointer rounded-lg px-3.5 text-xs font-medium transition ${
+                    className={`h-9 cursor-pointer rounded-lg px-3.5 text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
                       isActive
-                        ? "bg-[#09090B] text-white shadow-2xs dark:bg-zinc-100 dark:text-zinc-900"
-                        : "text-[#71717A] hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-zinc-200"
+                        ? "bg-primary text-primary-foreground shadow-2xs"
+                        : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     {tab}
@@ -153,12 +158,7 @@ export function KdsBoardView({ mode }: KdsBoardViewProps) {
         {filteredOrders.length === 0 ? (
           <KdsEmptyState />
         ) : (
-          <main
-            className="flex flex-1 scrollbar-thin items-start gap-4 overflow-x-auto p-6"
-            style={{
-              background: "linear-gradient(180deg, #FFFFFF 0%, #F1F1F4 100%)",
-            }}
-          >
+          <main className="flex flex-1 scrollbar-thin items-start gap-4 overflow-x-auto bg-gradient-to-b from-background to-muted/50 p-6">
             {filteredOrders.map((order) => (
               <KdsTicketCard
                 key={order.id}

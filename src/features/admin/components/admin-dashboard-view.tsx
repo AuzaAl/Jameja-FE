@@ -1,6 +1,5 @@
 "use client";
 
-import { AdminSidebar } from "./admin-sidebar";
 import { AdminTopbar } from "./admin-topbar";
 import { EarningOverviewCard } from "./earning-overview-card";
 import { SpendingOverviewCard } from "./spending-overview-card";
@@ -10,11 +9,8 @@ import { RecentTransactionsTableCard } from "./recent-transactions-table-card";
 
 export function AdminDashboardView() {
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-[#EEF0F4] font-sans antialiased select-none">
-      {/* Left Column: Admin Master Sidebar */}
-      <AdminSidebar activePath="/admin" />
-
-      {/* Right Column: Main Content Column */}
+    <div className="flex h-full min-w-0 flex-1 overflow-hidden bg-[#EEF0F4] font-sans antialiased select-none">
+      {/* Main Content Column */}
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[#EEF0F4]">
         {/* Topbar Header (68px) */}
         <AdminTopbar />

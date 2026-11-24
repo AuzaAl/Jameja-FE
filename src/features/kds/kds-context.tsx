@@ -1,6 +1,14 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from "react";
 import { toast } from "sonner";
 import { INITIAL_KDS_ORDERS } from "./mock-data";
 import type { KdsOrder, KdsStatus } from "./types";
@@ -25,6 +33,7 @@ export function KdsProvider({ children }: { children: React.ReactNode }) {
   const [orders, setOrders] = useState<KdsOrder[]>(INITIAL_KDS_ORDERS);
   // Sidebar open by default or toggleable
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
+  const nextOrderNumRef = useRef<number>(8501);
 
   const toggleSidebar = useCallback(() => {
     setIsSidebarOpen((prev) => !prev);
@@ -105,7 +114,7 @@ export function KdsProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const addNewOrder = useCallback(() => {
-    const nextNum = Math.floor(8425 + Math.random() * 100);
+    const nextNum = nextOrderNumRef.current++;
     const newOrd: KdsOrder = {
       id: String(nextNum),
       orderNumber: `Order #${nextNum}`,

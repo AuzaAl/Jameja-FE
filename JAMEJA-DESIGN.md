@@ -17,9 +17,65 @@ colors:
   on-tertiary-container: "#1E40AF"
   neutral: "#F8F8FA"
   surface: "#FFFFFF"
+  surface-well: "#F4F4F5"
   surface-muted: "#F1F5F9"
+  surface-sidebar: "#FAFAFA"
   border-subtle: "#E4E4E7"
+  text-primary: "#09090B"
+  text-secondary: "#18181B"
   text-muted: "#71717A"
+  text-slate-hint: "#64748B"
+status:
+  available-bg: "#F1F5F9"
+  available-text: "#1E293B"
+  available-border: "#94A3B8"
+  occupied-bg: "#FEF3C7"
+  occupied-text: "#92400E"
+  occupied-border: "#F59E0B"
+  billed-bg: "#FFEDD5"
+  billed-text: "#9A3412"
+  billed-border: "#F97316"
+  calling-bg: "#FFE4E6"
+  calling-text: "#9F1239"
+  calling-border: "#F43F5E"
+  reserved-bg: "#F3E8FF"
+  reserved-text: "#5B21B6"
+  reserved-border: "#A855F7"
+  dirty-bg: "#EFEBE9"
+  dirty-text: "#4E342E"
+  dirty-border: "#A1887F"
+  blocked-bg: "#E4E4E7"
+  blocked-text: "#3F3F46"
+  blocked-border: "#71717A"
+  success-bg: "#ECFDF5"
+  success-text: "#065F46"
+figcraft-styles:
+  # 25 Official FigCraft Live Desktop Style Tokens (Replaces 79 Legacy Green Styles S:1 - S:79)
+  Surface/Canvas: "S:25769804815"
+  Surface/Card: "S:25769804816"
+  Surface/Well: "S:25769804817"
+  Surface/Muted: "S:25769804818"
+  Surface/Sidebar: "S:25769804819"
+  Field/Border-Subtle: "S:25769804820"
+  Text/Primary: "S:25769804821"
+  Text/Secondary: "S:25769804822"
+  Text/Muted: "S:25769804823"
+  Text/Slate-Hint: "S:25769804824"
+  Text/Inverse: "S:25769804825"
+  Brand/Primary-Solid: "S:25769804826"
+  Brand/Primary-Container: "S:25769804827"
+  Brand/Secondary: "S:25769804828"
+  Brand/Secondary-Container: "S:25769804829"
+  Brand/Accent-Blue: "S:25769804830"
+  Brand/Accent-Blue-Subtle: "S:25769804831"
+  Status/Available: "S:25769804832"
+  Status/Occupied: "S:25769804833"
+  Status/Occupied-Text: "S:25769804834"
+  Status/Billed: "S:25769804835"
+  Status/Calling: "S:25769804836"
+  Status/Reserved: "S:25769804837"
+  Status/Dirty: "S:25769804838"
+  Status/Success: "S:25769804839"
 strokes:
   # Fav Border Styles (ID: 17179875895) - Directional Specular Strokes (Zero Harsh / Flashy Borders)
   # RULE: Semua border wajib menggunakan directional gradient vertikal sesuai warna elemen (Top: 100% opacity -> Bottom: 10% opacity).
@@ -66,22 +122,6 @@ strokes:
     color: "#F43F5E"
     weight: "1.5px"
     purpose: "Hanya untuk kondisi darurat P0 / meja calling berulang / critical warning"
-  status-available-bg: "#F1F5F9"
-  status-available-text: "#1E293B"
-  status-occupied-bg: "#FEF3C7"
-  status-occupied-text: "#92400E"
-  status-billed-bg: "#FFEDD5"
-  status-billed-text: "#9A3412"
-  status-calling-bg: "#FFE4E6"
-  status-calling-text: "#9F1239"
-  status-reserved-bg: "#F3E8FF"
-  status-reserved-text: "#5B21B6"
-  status-dirty-bg: "#EFEBE9"
-  status-dirty-text: "#4E342E"
-  status-blocked-bg: "#E4E4E7"
-  status-blocked-text: "#3F3F46"
-  status-success-bg: "#ECFDF5"
-  status-success-text: "#065F46"
 typography:
   display-metric:
     fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif"
@@ -366,7 +406,7 @@ components:
     padding: "0px 10px"
   sidebar-nav-item-inactive:
     backgroundColor: "transparent"
-    textColor: "{colors.primary}"
+    textColor: "{colors.secondary}"
     iconStroke: "{colors.text-muted}"
     typography: "{typography.h3}"
     rounded: "9px"
@@ -452,9 +492,15 @@ Aturan batas tegas (_anti-persona_) ini wajib dijaga agar desain tidak terdistor
 
 Every color token in JaMeja POS passes the one-sentence purpose test: neutral monochrome handles structure, while chromatic hues are strictly reserved for operational telemetry.
 
+> [!IMPORTANT]
+> **Eliminasi 79 Legacy Green Styles & Penyelarasan FigCraft Live Tokens**:
+> Sebanyak 79 style usang (termasuk 56 varian hijau seperti Hijau Hutan, Lime Sinyal, Hijau Neon, dan Hijau Tunas) telah dihapus dari file kanvas FigCraft. Kanvas kini diselaraskan penuh dengan **25 Style Tokens Resmi JaMeja POS** (`S:25769804815` s/d `S:25769804839`).
+
+### Core Design Foundations & Telemetry
+
 - **Primary / Highlight Obsidian Gradient (`#525252` to `#0A0A0A`):** Anchors primary transaction actions (`Charge $58.54`, `+ Add table`, Checkout, Primary Commit) using a tactile linear gradient (`linear-gradient(135deg, #525252 0%, #0A0A0A 100%)`, Stop 0%: `#525252` Neutral Gray, Stop 100%: `#0A0A0A` Zinc-950) with solid `#FFFFFF` text and solid `#FFFFFF` stroke icons, separating primary commitments from secondary tools.
 - **Secondary Slate (`#4D4D57`) & Muted Zinc (`#71717A`):** Provides clear hierarchy for dish preparation times (`Mains · 12 min`), table seat counts (`4 seats`), and financial line items (`Subtotal`, `Service charge (3%)`) without visual noise.
-- **Canvas & Surface (`#F8F8FA` / `#FFFFFF`):** Establishes a low-glare daylight workspace (`#F8F8FA`) that lets pure white interactive cards (`#FFFFFF`) stand out cleanly with a `1px solid #E4E4E7` hairline border.
+- **Canvas & Surface (`#F8F8FA` / `#FFFFFF` / `#F4F4F5` / `#FAFAFA`):** Establishes a low-glare daylight workspace (`#F8F8FA`) that lets pure white interactive cards (`#FFFFFF`) stand out cleanly with a `1px solid #E4E4E7` hairline border, while inset well backgrounds (`#F4F4F5`) frame search inputs and segmented tabs.
 - **Tertiary Electric Blue (`#2563EB` / `#EFF6FF`):** Functions as the active selection and analytics focus token — marking the currently selected table (`T-4`), inline edit links (`+ Add note`), and primary revenue trend lines.
 - **Semantic Floor Plan & Kitchen States (High-Contrast Fills):**
   - **Available (`#F1F5F9` fill, `#94A3B8` border, `#1E293B` text):** Recedes visually so open tables remain calm until needed.
@@ -465,6 +511,36 @@ Every color token in JaMeja POS passes the one-sentence purpose test: neutral mo
   - **Dirty (`#EFEBE9` fill, `#A1887F` border, `#4E342E` text):** Warm taupe indicates tables requiring bussing before reset.
   - **Blocked (`#E4E4E7` fill, `#71717A` border, `#3F3F46` text):** Desaturated zinc marks out-of-service tables (`T-14`).
   - **Success / Served (`#ECFDF5` fill, `#065F46` text):** Emerald indicator reserved for completed kitchen items (`Served`), positive revenue deltas (`+8.4%`), and dish sales totals.
+
+### FigCraft Live Desktop Style Tokens Mapping (25 Registered Tokens)
+
+| FigCraft Style ID | Nama Token di FigCraft          | Hex Code  | Deskripsi & Peran Desain                                              |
+| ----------------- | ------------------------------- | :-------: | --------------------------------------------------------------------- |
+| `S:25769804815`   | **`Surface/Canvas`**            | `#F8F8FA` | Latar utama kanvas aplikasi berdaya silau rendah (_low-glare matte_). |
+| `S:25769804816`   | **`Surface/Card`**              | `#FFFFFF` | Latar kartu menu, panel pesanan, dialog modal, tab aktif.             |
+| `S:25769804817`   | **`Surface/Well`**              | `#F4F4F5` | Cekungan segmented control well, input search field, stepper well.    |
+| `S:25769804818`   | **`Surface/Muted`**             | `#F1F5F9` | Strip peringatan tiket dapur (KOT strip), badge status netral.        |
+| `S:25769804819`   | **`Surface/Sidebar`**           | `#FAFAFA` | Latar panel navigasi bilah sisi kiri (_sidebar dock_).                |
+| `S:25769804820`   | **`Field/Border-Subtle`**       | `#E4E4E7` | Garis tepi specular pembatas kartu dan pemisah zona kerja.            |
+| `S:25769804821`   | **`Text/Primary`**              | `#09090B` | Judul menu, harga item terpilih, total tagihan kasir.                 |
+| `S:25769804822`   | **`Text/Secondary`**            | `#18181B` | Catatan koki dapur (_kitchen notes_), inisial avatar profil staf.     |
+| `S:25769804823`   | **`Text/Muted`**                | `#71717A` | Placeholder pencarian, shortcut keyboard `⌘K`, subtitle brand.        |
+| `S:25769804824`   | **`Text/Slate-Hint`**           | `#64748B` | Label subtotal, label pajak/service charge, petunjuk cetak KOT.       |
+| `S:25769804825`   | **`Text/Inverse`**              | `#FFFFFF` | Teks putih solid di atas tombol primer taktil gelap.                  |
+| `S:25769804826`   | **`Brand/Primary-Solid`**       | `#09090B` | Warna dasar komitmen transaksi obsidian kasir.                        |
+| `S:25769804827`   | **`Brand/Primary-Container`**   | `#27272A` | Kontainer gelap & state hover tombol transaksi primer.                |
+| `S:25769804828`   | **`Brand/Secondary`**           | `#4D4D57` | Aksi tombol sekunder, label persiapan hidangan (`12 min`).            |
+| `S:25769804829`   | **`Brand/Secondary-Container`** | `#F4F4F6` | Pill order ID chip (`#1042`), background stepper `- 1 +`.             |
+| `S:25769804830`   | **`Brand/Accent-Blue`**         | `#2563EB` | Aksen meja terpilih (`T-4`), tautan `+ Add note`, grafik analitik.    |
+| `S:25769804831`   | **`Brand/Accent-Blue-Subtle`**  | `#EFF6FF` | Latar seleksi meja denah dan badge analitik aktif.                    |
+| `S:25769804832`   | **`Status/Available`**          | `#F1F5F9` | Status meja kosong (_Available_), tidak menuntut perhatian.           |
+| `S:25769804833`   | **`Status/Occupied`**           | `#FEF3C7` | Status meja terisi tamu (_In Use_ / _Occupied_).                      |
+| `S:25769804834`   | **`Status/Occupied-Text`**      | `#92400E` | Teks & border meja terisi tamu serta badge status _Preparing_.        |
+| `S:25769804835`   | **`Status/Billed`**             | `#FFEDD5` | Status meja menunggu penagihan/pembayaran (_Billed_).                 |
+| `S:25769804836`   | **`Status/Calling`**            | `#FFE4E6` | Peringatan darurat pelayan dipanggil meja (_Calling_).                |
+| `S:25769804837`   | **`Status/Reserved`**           | `#F3E8FF` | Status reservasi tamu mendatang (_Reserved / Hold_).                  |
+| `S:25769804838`   | **`Status/Dirty`**              | `#EFEBE9` | Status meja kotor yang membutuhkan bussing (_Dirty_).                 |
+| `S:25769804839`   | **`Status/Success`**            | `#ECFDF5` | Status hidangan selesai dimasak (_Served_) & metrik positif.          |
 
 ## Typography
 
@@ -556,10 +632,10 @@ Corner radii follow a strict geometric progression so nested containers align co
   - **Top Navigation Zone (`Group 9` — Height $476\text{px}$, Padding `[19, 0, 32, 0]`, Gap $16\text{px}$):**
     - **Brand Block (`Brand`):** Height $31\text{px}$, Padding `[0, 14, 0, 14]`, Gap $10\text{px}$. Logo $30\times30\text{px}$ (`radius: 8px`) berpasangan dengan Teks Brand: `"JaMeja"` ($14\text{px}$ Bold `#09090B`) dan Subtitle `"Denah Meja"` ($10.5\text{px}$ `#71717A`).
     - **Search Box (`Search`):** Height $36\text{px}$, Width $212\text{px}$, `radius: 10px`, Fill `#F4F4F5`, Directional Specular Border (`#ECEDF0` fading 100% top to 10% bottom), Padding `[0, 10, 0, 10]`. Menampilkan search icon + placeholder di kiri, dan shortcut pill `⌘K` di kanan.
-    - **Section Title:** `"WORKSPACE"` ($11\text{px}$ Bold uppercase, warna netral `#5F7261`).
+    - **Section Title:** `"WORKSPACE"` ($11\text{px}$ Bold uppercase, warna netral `#71717A`).
     - **Navigation Stack (`Nav Items` — 8 Menu Links, Width $212\text{px}$, Gap $4\text{px}$):**
       - **Active State (`Nav · Dashboard`):** Height $34\text{px}$, `radius: 9px` (optical ~8–10px), Padding `[0, 10, 0, 10]`, Gap $10\text{px}$. Fill menggunakan **Obsidian Tactile Gradient** (`#525252` $\rightarrow$ `#0A0A0A`), Ikon $15\times15\text{px}$ stroke `#FFFFFF`, Teks $14\text{px}$ solid `#FFFFFF`.
-      - **Inactive State (`POS`, `Tables`, `Orders`, `Kitchen Display`, `Inventory`, `Reports`, `Settings`):** Height $34\text{px}$, `radius: 9px`, Padding `[0, 10, 0, 10]`, Gap $10\text{px}$. Fill transparan, Teks slate gelap `#2F4230` ($14\text{px}$), Ikon $15\times15\text{px}$ stroke muted.
+      - **Inactive State (`POS`, `Tables`, `Orders`, `Kitchen Display`, `Inventory`, `Reports`, `Settings`):** Height $34\text{px}$, `radius: 9px`, Padding `[0, 10, 0, 10]`, Gap $10\text{px}$. Fill transparan, Teks slate gelap `#4D4D57` ($14\text{px}$), Ikon $15\times15\text{px}$ stroke muted `#71717A`.
   - **Bottom Session User Dock (`User` — Height $62\text{px}$, Padding `[10, 10, 12, 10]`):**
     - Row horizontal ($220\times40\text{px}$, Gap $9\text{px}$, Alignment center):
       - Avatar: $26\times26\text{px}$ (`radius: 999px`, Fill `#18181B`).

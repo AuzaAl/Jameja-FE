@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useKds } from "../kds-context";
+import { useUiStore } from "@/stores/ui-store";
+import { LiveClock } from "@/features/display/components/live-clock";
+import { cn } from "@/lib/utils";
 
 interface KdsHeaderProps {
   currentTab: "order-baru" | "preparing" | "ready";
@@ -11,20 +13,8 @@ interface KdsHeaderProps {
 
 export function KdsHeader({ currentTab }: KdsHeaderProps) {
   const pathname = usePathname();
-  const { isSidebarOpen, toggleSidebar } = useKds();
-  const [timeStr, setTimeStr] = useState("15:37");
-
-  useEffect(() => {
-    function updateTime() {
-      const now = new Date();
-      const hours = String(now.getHours()).padStart(2, "0");
-      const minutes = String(now.getMinutes()).padStart(2, "0");
-      setTimeStr(`${hours}:${minutes}`);
-    }
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
-  }, []);
+  const sidebarOpen = useUiStore((s) => s.sidebarOpen);
+  const setSidebarOpen = useUiStore((s) => s.setSidebarOpen);
 
   const routeLabel =
     currentTab === "order-baru"
@@ -34,63 +24,72 @@ export function KdsHeader({ currentTab }: KdsHeaderProps) {
         : "/ Ready";
 
   return (
-    <header className="flex h-[72px] shrink-0 items-center justify-between border-b border-[#E4E4E7] bg-white px-6 select-none dark:border-zinc-800 dark:bg-zinc-900">
+    <header className="flex min-h-[72px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-6 py-2 select-none">
       {/* Title Leading: Sidebar Toggle Button + Breadcrumb */}
-      <div className="flex items-center gap-3">
-        {/* App Mark (JaMeja Logo Button / Sidebar Toggle) */}
-        <button
-          type="button"
-          onClick={toggleSidebar}
-          title={isSidebarOpen ? "Tutup Sidebar Navigasi (⌘B)" : "Buka Sidebar Navigasi (⌘B)"}
-          className="border-specular-primary flex size-[32px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-white transition hover:opacity-90 active:scale-95"
-          style={{
-            background: "linear-gradient(180deg, #27272A 0%, #09090B 100%)",
-            boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.18)",
-          }}
+      <div className="flex items-center">
+        <div
+          aria-hidden={sidebarOpen}
+          className={cn(
+            "flex items-center overflow-hidden motion-safe:transition-all motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]",
+            sidebarOpen
+              ? "pointer-events-none mr-0 max-w-0 opacity-0"
+              : "mr-3 max-w-[48px] opacity-100",
+          )}
         >
-          {/* Custom Mini Table Grid icon */}
-          <div className="grid grid-cols-2 gap-0.5">
-            <span className="size-1 rounded-xs bg-white" />
-            <span className="size-1 rounded-xs bg-white/70" />
-            <span className="size-1 rounded-xs bg-white/70" />
-            <span className="size-1 rounded-xs bg-white" />
-          </div>
-        </button>
+          <button
+            type="button"
+            tabIndex={sidebarOpen ? -1 : 0}
+            onClick={() => setSidebarOpen(true)}
+            title="Buka Sidebar Navigasi (⌘B)"
+            aria-label="Buka Sidebar Navigasi"
+            data-testid="titlebar-logo-trigger"
+            className="flex size-[30px] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[8px] bg-[#131415] shadow-2xs transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-95"
+          >
+            <Image
+              src="/images/auth/JamejaLogo.png"
+              alt="JaMeja"
+              width={30}
+              height={30}
+              className="size-[30px] object-contain"
+            />
+          </button>
+          <div className="ml-3 h-3.5 w-px shrink-0 bg-border" />
+        </div>
 
         {/* Breadcrumb Links */}
-        <div className="flex items-center gap-1.5 text-[14px]">
-          <span className="font-medium text-[#71717A] dark:text-zinc-400">Kitchen / Bar</span>
-          <span className="font-semibold text-[#09090B] dark:text-zinc-100">{routeLabel}</span>
+        <div className="flex items-center gap-1.5 text-sm">
+          <span className="font-medium text-muted-foreground">Kitchen / Bar</span>
+          <span className="font-semibold text-foreground">{routeLabel}</span>
         </div>
 
         {/* View Switcher Quick Links */}
-        <nav className="ml-4 hidden items-center gap-1 sm:flex">
+        <nav aria-label="Tampilan Kitchen" className="ml-4 hidden items-center gap-1 sm:flex">
           <Link
             href="/kitchen"
-            className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+            className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
               pathname === "/kitchen"
-                ? "bg-[#18181B] text-white dark:bg-zinc-100 dark:text-zinc-900"
-                : "text-[#71717A] hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
             }`}
           >
             Order Baru
           </Link>
           <Link
             href="/kitchen/preparing"
-            className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+            className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
               pathname === "/kitchen/preparing"
-                ? "bg-[#18181B] text-white dark:bg-zinc-100 dark:text-zinc-900"
-                : "text-[#71717A] hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
             }`}
           >
             Preparing
           </Link>
           <Link
             href="/kitchen/ready"
-            className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+            className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
               pathname === "/kitchen/ready"
-                ? "bg-[#18181B] text-white dark:bg-zinc-100 dark:text-zinc-900"
-                : "text-[#71717A] hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
             }`}
           >
             Siap Diantar
@@ -98,10 +97,8 @@ export function KdsHeader({ currentTab }: KdsHeaderProps) {
         </nav>
       </div>
 
-      {/* Title Trailing: Digital Clock (24px, Semi Bold, 15:37) */}
-      <div className="text-[24px] font-semibold tracking-tight text-[#09090B] dark:text-zinc-100">
-        {timeStr}
-      </div>
+      {/* Title Trailing: Isolated Live Clock */}
+      <LiveClock />
     </header>
   );
 }

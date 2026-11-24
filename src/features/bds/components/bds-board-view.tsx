@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useUiStore } from "@/stores/ui-store";
 import { PosSidebarNavigation } from "@/features/pos/components/pos-sidebar-navigation";
 import { BdsHeader } from "./bds-header";
 import { BdsTicketCard } from "./bds-ticket-card";
@@ -15,7 +16,7 @@ const FULFILLMENT_TABS: ("Semua" | BdsFulfillmentType)[] = [
   "Online",
 ];
 
-const STATION_TABS: ("Semua" | BdsStation)[] = ["Semua", "Hot Line", "Cold Station", "Grill"];
+const STATION_TABS: ("Semua" | BdsStation)[] = ["Semua", "Bar", "Hot Line", "Cold Station"];
 
 const STATUS_MAP = {
   "order-baru": "new",
@@ -31,7 +32,9 @@ export interface BdsBoardViewProps {
  * Full-page client board view for BDS Order Baru, Preparing, and Minuman Siap screens.
  */
 export function BdsBoardView({ mode }: BdsBoardViewProps) {
-  const { orders, isSidebarOpen, setIsSidebarOpen } = useBds();
+  const { orders } = useBds();
+  const sidebarOpen = useUiStore((s) => s.sidebarOpen);
+  const setSidebarOpen = useUiStore((s) => s.setSidebarOpen);
   const [selectedFulfillment, setSelectedFulfillment] = useState<"Semua" | BdsFulfillmentType>(
     "Semua",
   );
@@ -71,11 +74,11 @@ export function BdsBoardView({ mode }: BdsBoardViewProps) {
   const activeTab = mode === "preparing" ? selectedStation : selectedFulfillment;
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-[#FAFAFA] font-sans antialiased select-none dark:bg-zinc-950">
+    <div className="flex h-dvh w-full overflow-hidden bg-background font-sans antialiased">
       {/* 1. Left Collapsible POS Sidebar Navigation */}
       <PosSidebarNavigation
-        isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
         activeItem="kitchen"
       />
 
@@ -104,12 +107,7 @@ export function BdsBoardView({ mode }: BdsBoardViewProps) {
         {filteredOrders.length === 0 ? (
           <BdsEmptyState tab={mode} />
         ) : (
-          <main
-            className="flex flex-1 scrollbar-thin items-start gap-4 overflow-x-auto p-6"
-            style={{
-              background: "linear-gradient(180deg, #FFFFFF 0%, #F1F1F4 100%)",
-            }}
-          >
+          <main className="flex flex-1 scrollbar-thin items-start gap-4 overflow-x-auto bg-gradient-to-b from-background to-muted/50 p-6">
             {filteredOrders.map((order) => (
               <BdsTicketCard key={order.id} order={order} />
             ))}

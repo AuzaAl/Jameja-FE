@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Printer, CheckCircle2, AlertTriangle, X } from "lucide-react";
 import { toast } from "sonner";
-import { PosSidebarNavigation } from "@/features/pos/components/pos-sidebar-navigation";
+import { useUiStore } from "@/stores/ui-store";
+import { PosWindowTitleBar } from "@/features/pos/components/pos-window-title-bar";
 
 const TARGET_CASH_RP = 6240000;
 
@@ -46,7 +46,8 @@ function formatRp(amount: number): string {
 
 export function PosShiftView() {
   const router = useRouter();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const sidebarOpen = useUiStore((s) => s.sidebarOpen);
+  const setSidebarOpen = useUiStore((s) => s.setSidebarOpen);
   const [actualCash, setActualCash] = useState<number>(TARGET_CASH_RP);
   const [isEditingCash, setIsEditingCash] = useState(false);
   const [cashInputStr, setCashInputStr] = useState(String(TARGET_CASH_RP));
@@ -83,46 +84,14 @@ export function PosShiftView() {
   }
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-white font-sans antialiased select-none dark:bg-zinc-950">
-      <PosSidebarNavigation
-        isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
-        activeItem="shift"
-        subtitle="Tutup Shift"
-      />
-
+    <div className="flex h-full w-full overflow-hidden bg-white font-sans antialiased select-none dark:bg-zinc-950">
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#F8F8FA] dark:bg-zinc-950">
-        {/* Window Title Bar (52px) */}
-        <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-[#E4E4E7] bg-white px-6 dark:border-zinc-800 dark:bg-zinc-950">
-          <div className="flex items-center gap-3">
-            {!isSidebarOpen && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setIsSidebarOpen(true)}
-                  title="Buka Sidebar Navigasi"
-                  className="flex h-[26.5px] w-[28px] cursor-pointer items-center justify-center overflow-hidden rounded-[6px] bg-[#131415] transition hover:opacity-90"
-                >
-                  <Image
-                    src="/images/auth/JamejaLogo.png"
-                    alt="JaMeja"
-                    width={26}
-                    height={26}
-                    className="size-[26px] object-contain"
-                  />
-                </button>
-                <span className="h-[14px] w-px bg-[#E4E4E7]" />
-              </>
-            )}
-            <span className="text-[13px] font-medium text-[#5F7261] dark:text-zinc-400">
-              POS · Tutup Shift
-            </span>
-          </div>
-
-          <div className="flex size-[26px] items-center justify-center rounded-full bg-[#18181B] text-[10.5px] font-semibold text-white">
-            AR
-          </div>
-        </header>
+        <PosWindowTitleBar
+          title="POS · Tutup Shift"
+          isSidebarOpen={sidebarOpen}
+          onOpenSidebar={() => setSidebarOpen(true)}
+          className="bg-white dark:bg-zinc-950"
+        />
 
         {/* Main Content */}
         <main className="flex-1 overflow-y-auto p-6">

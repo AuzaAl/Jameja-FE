@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useMemo, useRef, useEffect } from "react";
-import Image from "next/image";
 import { toast } from "sonner";
-import { PosSidebarNavigation } from "./pos-sidebar-navigation";
+import { useUiStore } from "@/stores/ui-store";
+import { PosWindowTitleBar } from "./pos-window-title-bar";
 import type { FulfilmentType } from "./pos-ui-kit";
 import { INITIAL_TABLES, CATALOG_DISHES } from "../mock-data";
 import type { CatalogDish, FloorTable, OrderItem } from "../types";
@@ -43,7 +43,8 @@ export function OrderBuilderView({
     subtotalRp: number;
   } | null>(null);
 
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const sidebarOpen = useUiStore((s) => s.sidebarOpen);
+  const setSidebarOpen = useUiStore((s) => s.setSidebarOpen);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [fulfilment, setFulfilment] = useState<FulfilmentType>(initialMode);
   const [selectedTableId] = useState<string | null>(initialTableId || "t-04");
@@ -72,10 +73,6 @@ export function OrderBuilderView({
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         searchInputRef.current?.focus();
-      }
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") {
-        e.preventDefault();
-        setIsSidebarOpen((prev) => !prev);
       }
     }
     window.addEventListener("keydown", handleKeyDown);
@@ -148,55 +145,13 @@ export function OrderBuilderView({
   const currentSubtotalRp = totals.subtotal > 0 ? Math.round(totals.subtotal * 10000) : 640000;
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-white font-sans antialiased select-none dark:bg-zinc-950">
-      <PosSidebarNavigation
-        isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
-        activeItem="pos"
-      />
-
+    <div className="flex h-full w-full overflow-hidden bg-white font-sans antialiased select-none dark:bg-zinc-950">
       <div className="flex flex-1 flex-col overflow-hidden bg-white dark:bg-zinc-950">
-        {/* Top Header Bar */}
-        <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-[#F1F5F9] px-5 select-none dark:border-zinc-800">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setIsSidebarOpen((prev) => !prev)}
-              title={isSidebarOpen ? "Tutup Sidebar Navigasi (⌘B)" : "Buka Sidebar Navigasi (⌘B)"}
-              className="flex size-7 items-center justify-center rounded-[8px] bg-[#18181B] text-white shadow-xs transition hover:opacity-90 active:scale-95"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M4 6h16" />
-                <path d="M7 6v12" />
-                <path d="M17 6v12" />
-                <path d="M4 10h16" />
-              </svg>
-            </button>
-            <div className="h-3.5 w-px bg-[#E4E4E7] dark:bg-zinc-800" />
-            <span className="text-[13px] font-normal text-[#71717A] dark:text-zinc-400">
-              New order · Counter
-            </span>
-          </div>
-
-          <div className="border-specular-neutral relative size-[26px] shrink-0 overflow-hidden rounded-full shadow-2xs">
-            <Image
-              src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"
-              alt="Staff Avatar"
-              fill
-              unoptimized
-              className="object-cover"
-            />
-          </div>
-        </header>
+        <PosWindowTitleBar
+          title="New order · Counter"
+          isSidebarOpen={sidebarOpen}
+          onOpenSidebar={() => setSidebarOpen(true)}
+        />
 
         <div className="flex flex-1 overflow-hidden">
           <OrderCatalogPanel

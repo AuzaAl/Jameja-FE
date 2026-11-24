@@ -11,7 +11,7 @@ export default function PosTransaksiPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex h-dvh w-full items-center justify-center bg-white text-xs text-zinc-500">
+        <div className="flex h-dvh w-full items-center justify-center bg-background text-xs text-muted-foreground">
           Memuat Riwayat Transaksi...
         </div>
       }

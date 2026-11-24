@@ -112,7 +112,7 @@ export const INITIAL_BDS_ORDERS: BdsOrder[] = [
     orderNumber: "Order #8422",
     type: "Takeaway",
     source: "Takeaway · Bungkus",
-    station: "Grill",
+    station: "Bar",
     status: "preparing",
     elapsedSeconds: 318, // 05:18
     createdAt: 800,

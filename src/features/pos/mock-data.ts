@@ -79,8 +79,7 @@ export const INITIAL_TABLES: FloorTable[] = [
         category: "food",
         price: 14.0,
         qty: 1,
-        thumbnail:
-          "https://images.unsplash.com/photo-1567184109-22a894676527?w=150&auto=format&fit=crop&q=80",
+        thumbnail: "/images/dishes/admin-chicken-tikka.png",
         status: "COOKING",
         modifiers: [{ name: "Bell peppers · Smoky" }],
       },
@@ -177,8 +176,7 @@ export const INITIAL_TABLES: FloorTable[] = [
         category: "food",
         price: 14.0,
         qty: 1,
-        thumbnail:
-          "https://images.unsplash.com/photo-1567184109-22a894676527?w=150&auto=format&fit=crop&q=80",
+        thumbnail: "/images/dishes/admin-chicken-tikka.png",
         status: "COOKING",
         modifiers: [{ name: "Bell peppers · Smoky" }],
       },
@@ -333,8 +331,7 @@ export const INITIAL_TABLES: FloorTable[] = [
         category: "food",
         price: 14.0,
         qty: 1,
-        thumbnail:
-          "https://images.unsplash.com/photo-1567184109-22a894676527?w=150&auto=format&fit=crop&q=80",
+        thumbnail: "/images/dishes/admin-chicken-tikka.png",
         status: "COOKING",
       },
       {
@@ -595,8 +592,7 @@ export const CATALOG_DISHES: CatalogDish[] = [
     displayCategory: "Mains",
     prepTime: "12 min",
     price: 10.9,
-    imageUrl:
-      "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=600&auto=format&fit=crop&q=80",
+    imageUrl: "/images/dishes/onion-bhajia.png",
     isPopular: true,
     defaultModifiers: ["Crispy", "Mint chutney"],
   },
@@ -607,8 +603,7 @@ export const CATALOG_DISHES: CatalogDish[] = [
     displayCategory: "Starters",
     prepTime: "9 min",
     price: 10.9,
-    imageUrl:
-      "https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=600&auto=format&fit=crop&q=80",
+    imageUrl: "/images/dishes/vegetable-pakoras.png",
     isPopular: false,
     defaultModifiers: ["Mint dip", "Tamarind chutney"],
   },
@@ -619,8 +614,7 @@ export const CATALOG_DISHES: CatalogDish[] = [
     displayCategory: "Mains",
     prepTime: "15 min",
     price: 13.9,
-    imageUrl:
-      "https://images.unsplash.com/photo-1599488615731-7e5c2823ff28?w=600&auto=format&fit=crop&q=80",
+    imageUrl: "/images/dishes/chicken-tikka.png",
     isPopular: false,
     defaultModifiers: ["Boneless", "Onion rings"],
   },
@@ -631,8 +625,7 @@ export const CATALOG_DISHES: CatalogDish[] = [
     displayCategory: "Mains",
     prepTime: "22 min",
     price: 22.9,
-    imageUrl:
-      "https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?w=600&auto=format&fit=crop&q=80",
+    imageUrl: "/images/dishes/tandoori-chicken.png",
     isPopular: false,
     defaultModifiers: ["Whole leg", "Mint dip"],
   },
@@ -643,8 +636,7 @@ export const CATALOG_DISHES: CatalogDish[] = [
     displayCategory: "Mains",
     prepTime: "18 min",
     price: 14.9,
-    imageUrl:
-      "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=600&auto=format&fit=crop&q=80",
+    imageUrl: "/images/dishes/dal-makhani.png",
     isPopular: false,
     defaultModifiers: ["Slow cooked", "Cream top"],
   },
@@ -655,8 +647,7 @@ export const CATALOG_DISHES: CatalogDish[] = [
     displayCategory: "Mains",
     prepTime: "20 min",
     price: 20.9,
-    imageUrl:
-      "https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?w=600&auto=format&fit=crop&q=80",
+    imageUrl: "/images/dishes/butter-chicken.png",
     isPopular: true,
     defaultModifiers: ["Medium spice", "Boneless"],
   },
@@ -667,8 +658,7 @@ export const CATALOG_DISHES: CatalogDish[] = [
     displayCategory: "Desserts",
     prepTime: "4 min",
     price: 6.9,
-    imageUrl:
-      "https://images.unsplash.com/photo-1605197148560-6bdfd807656d?w=600&auto=format&fit=crop&q=80",
+    imageUrl: "/images/dishes/gulab-jamun.png",
     isPopular: false,
     defaultModifiers: ["Warm", "2 pieces"],
   },
@@ -679,8 +669,7 @@ export const CATALOG_DISHES: CatalogDish[] = [
     displayCategory: "Breads",
     prepTime: "6 min",
     price: 5.5,
-    imageUrl:
-      "https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=600&auto=format&fit=crop&q=80",
+    imageUrl: "/images/dishes/garlic-naan.png",
     isPopular: false,
     defaultModifiers: ["Crispy", "Extra butter"],
   },
@@ -691,8 +680,7 @@ export const CATALOG_DISHES: CatalogDish[] = [
     displayCategory: "Mains",
     prepTime: "14 min",
     price: 15.9,
-    imageUrl:
-      "https://images.unsplash.com/photo-1567184109-22a894676527?w=600&auto=format&fit=crop&q=80",
+    imageUrl: "/images/dishes/paneer-tikka.png",
     isPopular: false,
     defaultModifiers: ["Bell peppers", "Smoky"],
   },
@@ -703,8 +691,7 @@ export const CATALOG_DISHES: CatalogDish[] = [
     displayCategory: "Mains",
     prepTime: "18 min",
     price: 24.9,
-    imageUrl:
-      "https://images.unsplash.com/photo-1552611052-33e04de081de?w=600&auto=format&fit=crop&q=80",
+    imageUrl: "/images/dishes/prawn-korma.png",
     isPopular: false,
     defaultModifiers: ["Rich gravy", "Fresh prawns"],
   },
@@ -715,8 +702,7 @@ export const CATALOG_DISHES: CatalogDish[] = [
     displayCategory: "Beverages",
     prepTime: "3 min",
     price: 4.5,
-    imageUrl:
-      "https://images.unsplash.com/photo-1543362906-acfc16c67564?w=600&auto=format&fit=crop&q=80",
+    imageUrl: "/images/dishes/mango-lassi.png",
     isPopular: false,
     defaultModifiers: ["Chilled", "Fresh mango"],
   },
@@ -727,8 +713,7 @@ export const CATALOG_DISHES: CatalogDish[] = [
     displayCategory: "Beverages",
     prepTime: "3 min",
     price: 3.9,
-    imageUrl:
-      "https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=600&auto=format&fit=crop&q=80",
+    imageUrl: "/images/dishes/masala-chai.png",
     isPopular: false,
     defaultModifiers: ["Hot", "Cardamom aroma"],
   },

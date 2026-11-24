@@ -34,20 +34,20 @@ export function OrderCatalogPanel({
   onAddDish,
 }: OrderCatalogPanelProps) {
   return (
-    <div className="flex flex-1 flex-col overflow-hidden p-6 pr-5">
+    <div className="flex flex-1 flex-col overflow-hidden p-6">
       {/* Search Input Bar + Reset Button */}
       <div className="flex items-center gap-3">
         <div className="relative flex flex-1 items-center">
-          <Search className="pointer-events-none absolute left-3.5 size-4 text-[#71717A]" />
+          <Search className="pointer-events-none absolute left-3.5 z-10 size-4 text-[#71717A]" />
           <input
             ref={searchInputRef}
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search dishes, drinks or modifiers"
-            className="border-specular-neutral h-10 w-full rounded-xl bg-white pr-14 pl-10 text-xs text-[#09090B] shadow-2xs outline-hidden placeholder:text-[#A1A1AA] focus-visible:ring-2 focus-visible:ring-[#2563EB]/25 dark:bg-zinc-950 dark:text-zinc-100"
+            className="border-specular-neutral h-10 w-full rounded-[10px] bg-[#F4F4F5] pr-16 pl-10 text-[length:var(--fs-pos-input)] text-[#09090B] shadow-2xs outline-hidden [--input-bg:#F4F4F5] placeholder:text-[#71717A] focus-visible:ring-2 focus-visible:ring-[#2563EB]/25 dark:bg-zinc-900 dark:text-zinc-100 dark:[--input-bg:#18181B]"
           />
-          <kbd className="border-specular-neutral pointer-events-none absolute right-3 rounded-[6px] bg-[#FAFAFA] px-1.5 py-0.5 font-sans text-[10.5px] font-medium text-[#71717A] shadow-2xs dark:bg-zinc-900 dark:text-zinc-400">
+          <kbd className="border-specular-neutral pointer-events-none absolute right-2.5 rounded-[6px] bg-white px-1.5 py-0.5 font-mono text-[length:var(--fs-pos-2xs)] font-semibold whitespace-nowrap text-[#71717A] shadow-2xs dark:bg-zinc-800 dark:text-zinc-300">
             ⌘ K
           </kbd>
         </div>
@@ -55,7 +55,7 @@ export function OrderCatalogPanel({
         <button
           type="button"
           onClick={onReset}
-          className="flex h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-[#71717A] transition hover:bg-[#F4F4F5] hover:text-[#09090B] active:scale-95 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+          className="flex h-10 items-center gap-1.5 rounded-xl px-3 text-[length:var(--fs-pos-sm)] font-semibold text-[#71717A] transition hover:bg-[#F4F4F5] hover:text-[#09090B] active:scale-95 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
         >
           <RotateCcw className="size-3.5" />
           <span>Reset</span>
@@ -71,10 +71,10 @@ export function OrderCatalogPanel({
               key={cat}
               type="button"
               onClick={() => onCategoryChange(cat)}
-              className={`rounded-full px-4 py-1.5 text-xs font-medium transition-all ${
+              className={`rounded-full px-4 py-1.5 text-[length:var(--fs-pos-md)] transition-all ${
                 isActive
                   ? "bg-[#09090B] font-semibold text-white shadow-2xs dark:bg-zinc-100 dark:text-zinc-900"
-                  : "text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#09090B] dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                  : "font-medium text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#09090B] dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
               }`}
             >
               {cat}
@@ -86,8 +86,10 @@ export function OrderCatalogPanel({
       {/* Subheader: All dishes + View Mode Toggle */}
       <div className="mt-5 mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <h3 className="text-base font-semibold text-[#09090B] dark:text-zinc-100">All dishes</h3>
-          <span className="rounded-md bg-[#F4F4F5] px-2 py-0.5 text-xs font-semibold text-[#71717A] tabular-nums dark:bg-zinc-800 dark:text-zinc-300">
+          <h3 className="text-[length:var(--fs-pos-section)] font-bold tracking-[-0.025em] text-[#09090B] dark:text-zinc-100">
+            All dishes
+          </h3>
+          <span className="rounded-md bg-[#F4F4F5] px-2 py-0.5 text-[length:var(--fs-pos-2xs)] font-semibold text-[#71717A] tabular-nums dark:bg-zinc-800 dark:text-zinc-300">
             {filteredDishes.length}
           </span>
         </div>
@@ -130,7 +132,7 @@ export function OrderCatalogPanel({
             className="h-64 border-none"
           />
         ) : viewMode === "grid" ? (
-          <div className="grid grid-cols-4 gap-3.5 pb-4">
+          <div className="grid grid-cols-4 gap-4 pb-4">
             {filteredDishes.map((dish) => (
               <DishCard
                 key={dish.id}
@@ -170,7 +172,7 @@ export function OrderCatalogPanel({
                         {dish.name}
                       </h4>
                       {dish.isPopular && (
-                        <span className="inline-flex shrink-0 items-center rounded-[4px] bg-[#09090B] px-1.5 py-0.5 text-[9px] font-semibold tracking-wide text-white uppercase">
+                        <span className="inline-flex shrink-0 items-center rounded-[4px] bg-[#09090B] px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-white uppercase">
                           POPULAR
                         </span>
                       )}

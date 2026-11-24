@@ -65,6 +65,7 @@ export const useUiStore = create<UiStore>()(
       storage: createJSONStorage(() => localStorage),
       // Only persist genuine preferences — never transient selections.
       partialize: (state) => ({
+        sidebarOpen: state.sidebarOpen,
         kitchenSoundEnabled: state.kitchenSoundEnabled,
         compactTables: state.compactTables,
       }),

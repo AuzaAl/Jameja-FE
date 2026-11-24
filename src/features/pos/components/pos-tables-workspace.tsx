@@ -4,7 +4,7 @@ import { useState, useMemo, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { FloorWindowHeader } from "./floor-window-header";
-import { PosSidebarNavigation } from "./pos-sidebar-navigation";
+import { useUiStore } from "@/stores/ui-store";
 import { FloorToolbar } from "./floor-toolbar";
 import { FloorLegend } from "./floor-legend";
 import { FloorPlanCanvas } from "./floor-plan-canvas";
@@ -54,7 +54,8 @@ function PosTablesWorkspaceInner({
 
   // When an overlay modal is open on initial load, mirror the Figcraft backdrop (collapsed sidebar + Table T-4 detail panel visible behind blur)
   const hasInitialOverlay = Boolean(queryOverlay);
-  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(!hasInitialOverlay);
+  const sidebarOpen = useUiStore((s) => s.sidebarOpen);
+  const toggleSidebar = useUiStore((s) => s.toggleSidebar);
   const [isInboxOpen, setIsInboxOpen] = useState<boolean>(false);
   const [selectedTableId, setSelectedTableId] = useState<string | null>(
     hasInitialOverlay ? "t-04" : null,
@@ -199,21 +200,13 @@ function PosTablesWorkspaceInner({
   }
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-white font-sans antialiased select-none dark:bg-zinc-950">
-      {/* Left Column: Updated 5-Item POS Sidebar Navigation (240px) */}
-      <PosSidebarNavigation
-        isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
-        activeItem="tables"
-        subtitle="Denah Meja"
-      />
-
-      {/* Right Column: Content Column */}
+    <div className="flex h-full w-full overflow-hidden bg-white font-sans antialiased select-none dark:bg-zinc-950">
+      {/* Content Column (Sidebar lives in persistent PosShell) */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-white dark:bg-zinc-950">
         {/* Header Title Bar (52px) */}
         <FloorWindowHeader
-          isSidebarOpen={isSidebarOpen}
-          onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
+          isSidebarOpen={sidebarOpen}
+          onToggleSidebar={toggleSidebar}
           activeFloor={activeFloor}
           occupiedCount={occupiedCount}
           totalCount={floorTables.length}

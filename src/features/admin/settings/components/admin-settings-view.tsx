@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Check } from "lucide-react";
-import { AdminSidebar } from "@/features/admin/components/admin-sidebar";
 import { AdminTopbar } from "@/features/admin/components/admin-topbar";
 import { ProfilStrukSection } from "./profil-struk-section";
 import { PrinterRoutingSection } from "./printer-routing-section";
@@ -69,16 +68,7 @@ export function AdminSettingsView() {
   };
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-[#EEF0F4] font-sans antialiased select-none">
-      {/* Sidebar: Settings is active */}
-      <AdminSidebar
-        activePath="/admin/settings"
-        variant="workspace"
-        brandSubtitle="Denah Meja"
-        userRole="Shift · Counter"
-        showLogout={true}
-      />
-
+    <div className="flex h-full min-w-0 flex-1 overflow-hidden bg-[#EEF0F4] font-sans antialiased select-none">
       {/* Main Content Column */}
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[#EEF0F4]">
         {/* Topbar Header */}

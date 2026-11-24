@@ -1,6 +1,14 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from "react";
 import { toast } from "sonner";
 import { INITIAL_BDS_ORDERS } from "./mock-data";
 import type { BdsOrder, BdsStatus } from "./types";
@@ -24,6 +32,7 @@ const BdsContext = createContext<BdsContextType | undefined>(undefined);
 export function BdsProvider({ children }: { children: React.ReactNode }) {
   const [orders, setOrders] = useState<BdsOrder[]>(INITIAL_BDS_ORDERS);
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
+  const nextOrderNumRef = useRef<number>(8501);
 
   const toggleSidebar = useCallback(() => {
     setIsSidebarOpen((prev) => !prev);
@@ -48,7 +57,7 @@ export function BdsProvider({ children }: { children: React.ReactNode }) {
         prev.map((order) => {
           if (order.status === "served") return order;
           const nextSeconds = order.elapsedSeconds + 1;
-          const isLate = order.status === "preparing" && nextSeconds >= 600;
+          const isLate = order.status === "preparing" && nextSeconds >= 300;
           return {
             ...order,
             elapsedSeconds: nextSeconds,
@@ -104,13 +113,13 @@ export function BdsProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const addNewOrder = useCallback(() => {
-    const randomId = Math.floor(8425 + Math.random() * 100).toString();
+    const randomId = String(nextOrderNumRef.current++);
     const newOrd: BdsOrder = {
       id: randomId,
       orderNumber: `Order #${randomId}`,
       type: "Dine-in",
       source: `Meja T-${Math.floor(1 + Math.random() * 12)} · Dine-in`,
-      station: "Hot Line",
+      station: "Bar",
       status: "new",
       elapsedSeconds: 0,
       createdAt: Date.now(),

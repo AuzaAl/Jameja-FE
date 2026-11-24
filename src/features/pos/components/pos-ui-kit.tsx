@@ -92,7 +92,7 @@ export function FulfilmentSegmentedControl({
             type="button"
             onClick={() => onChange(opt)}
             className={cn(
-              "flex h-[30px] flex-1 items-center justify-center rounded-[8px] text-xs transition-all",
+              "flex h-[30px] flex-1 items-center justify-center rounded-[8px] text-[length:var(--fs-pos-sm)] transition-all",
               isActive
                 ? "border-specular-neutral bg-white font-semibold text-[#09090B] shadow-xs dark:bg-card dark:text-zinc-100"
                 : "font-medium text-[#64748B] hover:text-[#09090B] dark:text-zinc-400 dark:hover:text-zinc-200",
@@ -213,17 +213,19 @@ export function KotAlertStrip({
   return (
     <div
       className={cn(
-        "border-specular-neutral flex h-9 w-full items-center justify-between rounded-[10px] bg-[#F1F5F9] px-3 text-xs select-none dark:bg-zinc-800/60",
+        "border-specular-neutral flex h-9 w-full items-center justify-between rounded-[10px] bg-[#F1F5F9] px-3 text-[length:var(--fs-pos-xs)] select-none dark:bg-zinc-800/60",
         className,
       )}
     >
       <div className="flex items-center gap-2">
         <ChefHat className="size-3.5 text-[#0F172A] dark:text-zinc-200" />
-        <span className="font-semibold text-[#0F172A] dark:text-zinc-200">
+        <span className="font-medium text-[#0F172A] dark:text-zinc-200">
           Not sent to kitchen yet
         </span>
       </div>
-      <span className="text-[11px] font-normal text-[#64748B] dark:text-zinc-400">{hint}</span>
+      <span className="text-[length:var(--fs-pos-2xs)] font-medium text-[#64748B] dark:text-zinc-400">
+        {hint}
+      </span>
     </div>
   );
 }

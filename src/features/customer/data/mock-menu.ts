@@ -190,8 +190,7 @@ export const MOCK_CUSTOMER_MENU: CustomerMenuItem[] = [
     description: "Bola susu manis lembut rendaman sirup mawar harum kapulaga disajikan hangat.",
     detailedStory:
       "Hidangan penutup klasik dari adonan padatan susu khoya murni yang digoreng perlahan lalu direndam dalam sirup gula wangi air mawar dan serpihan kapulaga.",
-    image:
-      "https://images.unsplash.com/photo-1605197148560-6bdfd807656d?w=600&auto=format&fit=crop&q=80",
+    image: "/images/dishes/admin-vegetable-pakoras.png",
   },
 
   // --- MINUMAN DINGIN ---

@@ -2,7 +2,6 @@
 
 import { useState, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-import { AdminSidebar } from "@/features/admin/components/admin-sidebar";
 import { AdminTopbar } from "@/features/admin/components/admin-topbar";
 import { MejaTabSwitcher } from "./meja-tab-switcher";
 import { MejaFilterToolbar } from "./meja-filter-toolbar";
@@ -121,10 +120,7 @@ export function AdminMejaView() {
   };
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-[#EEF0F4] font-sans antialiased select-none">
-      {/* Sidebar: Denah Meja is active */}
-      <AdminSidebar activePath="/admin/meja" variant="navigasi" />
-
+    <div className="flex h-full min-w-0 flex-1 overflow-hidden bg-[#EEF0F4] font-sans antialiased select-none">
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden pr-3.5 pb-3.5">
         {/* Topbar: Manajemen Meja & QR Self-Order */}

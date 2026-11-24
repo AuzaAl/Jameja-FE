@@ -48,7 +48,7 @@ export function BillSummaryBreakdown({
 }: BillSummaryBreakdownProps) {
   return (
     <div className={cn("flex flex-col", className)}>
-      <div className="flex flex-col gap-1.5 text-xs">
+      <div className="flex flex-col gap-1.5 text-[length:var(--fs-pos-bill)]">
         <div className="flex items-center justify-between text-[#64748B] dark:text-zinc-400">
           <span>{subtotalLabel}</span>
           <span className="font-medium text-[#09090B] tabular-nums dark:text-zinc-100">
@@ -112,15 +112,15 @@ export function BillSummaryBreakdown({
 
       <div className="flex items-baseline justify-between">
         <div className="flex flex-col">
-          <span className="text-[11px] font-medium text-[#71717A] dark:text-zinc-400">
+          <span className="text-[length:var(--fs-pos-xs)] font-normal text-[#71717A] dark:text-zinc-400">
             {totalLabel}
           </span>
-          <span className="text-[26px] leading-tight font-bold tracking-tight text-[#09090B] tabular-nums dark:text-zinc-100">
+          <span className="text-[length:var(--fs-pos-display)] leading-tight font-semibold tracking-[-0.03em] text-[#09090B] tabular-nums dark:text-zinc-100">
             {formatMoney(totalDue)}
           </span>
         </div>
         {taxIncludedHint && (
-          <span className="text-xs font-medium text-[#71717A] dark:text-zinc-400">
+          <span className="text-[length:var(--fs-pos-2xs)] font-normal text-[#71717A] dark:text-zinc-400">
             {taxIncludedHint}
           </span>
         )}

@@ -2,7 +2,6 @@
 
 import { useState, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-import { AdminSidebar } from "@/features/admin/components/admin-sidebar";
 import { AdminTopbar } from "@/features/admin/components/admin-topbar";
 import { MenuKpiCards } from "./menu-kpi-cards";
 import { MenuToolbar } from "./menu-toolbar";
@@ -117,11 +116,8 @@ export function AdminMenuView() {
   };
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-[#EEF0F4] font-sans antialiased select-none">
-      {/* Left Column: Admin Master Sidebar (Menu & Katalog active) */}
-      <AdminSidebar activePath="/admin/menu" />
-
-      {/* Right Column: Main Content Column */}
+    <div className="flex h-full min-w-0 flex-1 overflow-hidden bg-[#EEF0F4] font-sans antialiased select-none">
+      {/* Main Content Column */}
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[#EEF0F4]">
         {/* Topbar Header (68px) */}
         <AdminTopbar greeting="Menu & Katalog Produk" />

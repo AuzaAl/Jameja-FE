@@ -58,8 +58,8 @@ export function DishCard({
             sizes="80px"
           />
           {isPopular && !isSoldOut && (
-            <span className="border-specular-status absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-[#FEF9C3] px-1.5 py-0.5 text-[9px] font-bold text-[#92400E] [--specular-color:#F59E0B]">
-              Popular
+            <span className="border-specular-primary absolute top-1.5 left-1.5 inline-flex h-[22px] items-center justify-center rounded-[6px] bg-[#020202] px-2 text-[length:var(--fs-pos-2xs)] font-bold tracking-[0.02em] text-white uppercase">
+              POPULAR
             </span>
           )}
         </div>
@@ -129,9 +129,8 @@ export function DishCard({
 
         {isPopular && (
           <div className="absolute top-2.5 left-2.5 z-10">
-            <span className="border-specular-status inline-flex items-center gap-1 rounded-full bg-[#FEF9C3] px-2 py-0.5 text-[10px] font-bold text-[#92400E] shadow-xs [--specular-color:#F59E0B]">
-              <span className="size-1.5 rounded-full bg-amber-500" />
-              Popular
+            <span className="border-specular-primary inline-flex h-[22px] items-center justify-center rounded-[6px] bg-[#020202] px-2 text-[length:var(--fs-pos-2xs)] font-bold tracking-[0.02em] text-white uppercase shadow-xs">
+              POPULAR
             </span>
           </div>
         )}
@@ -155,17 +154,17 @@ export function DishCard({
       {/* Bottom Footer */}
       <div className="flex h-[72px] flex-col justify-between p-3">
         <div className="flex items-start justify-between gap-1">
-          <h4 className="truncate text-sm font-semibold text-[#09090B] dark:text-zinc-100">
+          <h4 className="truncate text-[length:var(--fs-pos-dish)] font-semibold tracking-[-0.01em] text-[#09090B] dark:text-zinc-100">
             {name}
           </h4>
         </div>
 
-        <div className="flex items-center justify-between text-xs">
-          <span className="text-[11px] text-[#64748B] dark:text-zinc-400">
+        <div className="flex items-center justify-between">
+          <span className="text-[length:var(--fs-pos-xs)] font-normal text-[#64748B] dark:text-zinc-400">
             {category}
             {prepTime ? ` · ${prepTime}` : ""}
           </span>
-          <span className="font-bold text-[#09090B] tabular-nums dark:text-zinc-100">
+          <span className="text-[length:var(--fs-pos-md)] font-semibold tracking-[-0.01em] text-[#09090B] tabular-nums dark:text-zinc-100">
             {formattedPrice}
           </span>
         </div>

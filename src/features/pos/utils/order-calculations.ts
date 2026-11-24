@@ -20,8 +20,7 @@ export const DEMO_ORDER_ITEMS: OrderItem[] = [
     category: "dessert",
     price: 6.9,
     qty: 1,
-    thumbnail:
-      "https://images.unsplash.com/photo-1605197148560-6bdfd807656d?w=600&auto=format&fit=crop&q=80",
+    thumbnail: "/images/dishes/admin-vegetable-pakoras.png",
     status: "PENDING",
     modifiers: [{ name: "Warm · 2 pieces" }],
   },

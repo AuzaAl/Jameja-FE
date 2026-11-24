@@ -54,31 +54,31 @@ JaMeja Mobile QR dirancang untuk memberikan pengalaman memesan hidangan (_dine-i
 
 Seluruh pengalaman pelanggan di kanvas FigCraft diuji menggunakan skenario konkret **Meja T-4** dengan 23 layar (resolusi standar viewport mobile modern **390 × 844 px**):
 
-|   No   | Nama Screen di Kanvas            |    Node ID    | Rute URL                      | Peran & Fungsi Bisnis                                                                      |
-| :----: | -------------------------------- | :-----------: | ----------------------------- | ------------------------------------------------------------------------------------------ |
-| **1**  | `1. Menu Utama`                  | `17179878779` | `/qr/T-4/menu`                | Katalog menu utama, pencarian, filter kategori, dan dock keranjang mengambang.             |
-| **2**  | `1b. Notification Center`        | `17179880847` | `/qr/T-4/notifications`       | Pusat notifikasi aktivitas meja: update masak, status panggilan, promo aktif.              |
-| **3**  | `1c. Menu Utama (Pesanan Aktif)` | `17179881143` | `/qr/T-4/menu`                | Tampilan katalog menu saat meja sudah memiliki pesanan yang sedang dimasak di dapur.       |
-| **4**  | `1d. State QR Expired`           | `17179882522` | `/qr/expired`                 | State keamanan saat sesi QR meja telah ditutup/diselesaikan kasir. Opsi scan ulang.        |
-| **5**  | `2. Detail Item`                 | `17179878885` | `/qr/T-4/menu/butter-chicken` | Tampilan hero item hidangan, foto menu, porsi, catatan alergi, dan penambahan cepat.       |
-| **6**  | `3. Kustomisasi & Modifier`      | `17179878943` | `/qr/T-4/custom`              | Bottom sheet modifier: level kepedasan, pilihan topping, ekstra nasi, minuman pendamping.  |
-| **7**  | `4. Keranjang Pesanan`           | `17179879005` | `/qr/T-4/cart`                | Rincian pesanan, ubah modifier/qty, kode voucher promo, dan kalkulasi subtotal + pajak.    |
-| **8**  | `4b. State Keranjang Kosong`     | `17179882555` | `/qr/cart/empty`              | Empty state ramah saat cart 0 item, rekomendasi hidangan cepat, dan CTA jelajah menu.      |
-| **9**  | `4c. Sold-Out Guard Checkout`    | `17179882589` | `/qr/cart/sold-out`           | Modal guard alert saat stok item habis di dapur tepat saat tombol checkout ditekan.        |
-| **10** | `5. Status Pesanan`              | `17179879093` | `/qr/T-4/status`              | Pelacakan real-time 3 tahap dapur (_Diterima_ → _Dimasak_ → _Disajikan_) + estimasi waktu. |
-| **11** | `6. Tagihan / Bill (Varian A)`   | `17179879510` | `/qr/T-4/bill`                | Rincian tagihan akumulatif meja (Putaran 1 + Putaran 2), rincian PB1 10% & Service 5%.     |
-| **12** | `6. Tagihan / Bill (Varian B)`   | `17179880228` | `/qr/T-4/bill`                | Varian alternatif layout tagihan dengan penataan footer action yang lebih padat.           |
-| **13** | `6b. Drawer Pilih Pembayaran`    | `17179879792` | `/qr/T-4/bill/drawer`         | Bottom sheet drawer pemilihan metode: QRIS, Kasir Tunai, EDC Kartu, E-Wallet.              |
-| **14** | `6c. Drawer (State Terpilih)`    | `17179879943` | `/qr/T-4/bill/drawer`         | State visual aktif saat salah satu metode pembayaran diklik oleh pelanggan.                |
-| **15** | `7. Bayar Mandiri (QRIS)`        | `17179879235` | `/qr/T-4/bayar`               | Layar bayar QRIS Standar Bank Indonesia dinamis dengan countdown batas kedaluwarsa.        |
-| **16** | `7.1. Bayar Tunai`               | `17179881858` | `/qr/T-4/bayar/cash`          | Menampilkan barcode ID transaksi dan petunjuk pembayaran tunai di kasir depan.             |
-| **17** | `7.2. Bayar Kartu EDC`           | `17179881986` | `/qr/T-4/bayar/card`          | Permintaan mesin EDC keliling dengan pilihan bank (BCA, Mandiri, BRI, BNI).                |
-| **18** | `7.3. Bayar E-Wallet`            | `17179882073` | `/qr/T-4/bayar/ewallet`       | Deep-link langsung ke aplikasi dompet digital (GoPay, OVO, Dana, ShopeePay).               |
-| **19** | `7b. Berhasil Dibayar`           | `17179880940` | `/qr/T-4/bayar/success`       | Tanda bukti pembayaran sukses, rincian nomor invoice, dan tombol unduh e-struk PDF.        |
-| **20** | `7c. Gagal Membayar`             | `17179880986` | `/qr/T-4/bayar/failed`        | Penanganan gagal bayar (timeout/limit), opsi ganti kanal bayar, dan bantuan pelayan.       |
-| **21** | `7d. Menunggu Verifikasi QRIS`   | `17179882638` | `/qr/bayar/qris-waiting`      | State polling otomatis verifikasi status pembayaran gateway QRIS + countdown timer.        |
-| **22** | `8. Panggil Pelayan`             | `17179879357` | `/qr/T-4/panggil`             | Permintaan bantuan cepat 4 tombol sentuh: Refill Air, Alat Makan, Panggil Kasir/Bill.      |
-| **23** | `8b. Feedback Panggil Pelayan`   | `17179882681` | `/qr/T-4/panggil/feedback`    | Bottom sheet feedback konfirmasi panggilan waiter: nama staf, ETA, dan tombol batalkan.    |
+|   No   | Nama Screen di Kanvas            |    Node ID    | Rute URL                      | Peran & Fungsi Bisnis                                                                                                                            |
+| :----: | -------------------------------- | :-----------: | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **1**  | `1. Menu Utama`                  | `17179878779` | `/qr/T-4/menu`                | Katalog menu utama, pencarian, filter kategori, dan dock keranjang mengambang.                                                                   |
+| **2**  | `1b. Notification Center`        | `17179880847` | `/qr/T-4/notifications`       | Pusat notifikasi aktivitas meja: update masak, status panggilan, promo aktif.                                                                    |
+| **3**  | `1c. Menu Utama (Pesanan Aktif)` | `17179881143` | `/qr/T-4/menu`                | Tampilan katalog menu saat meja sudah memiliki pesanan yang sedang dimasak di dapur.                                                             |
+| **4**  | `1d. State QR Expired`           | `17179882799` | `/qr/expired`                 | State keamanan saat sesi QR meja telah ditutup/diselesaikan kasir. Opsi scan ulang.                                                              |
+| **5**  | `2. Detail Item`                 | `17179878885` | `/qr/T-4/menu/butter-chicken` | Tampilan hero item hidangan, foto menu, porsi, catatan alergi, dan penambahan cepat.                                                             |
+| **6**  | `3. Kustomisasi & Modifier`      | `17179878943` | `/qr/T-4/custom`              | Bottom sheet modifier: level kepedasan, pilihan topping, ekstra nasi, minuman pendamping.                                                        |
+| **7**  | `4. Keranjang Pesanan`           | `17179879005` | `/qr/T-4/cart`                | Rincian pesanan, ubah modifier/qty, kode voucher promo, dan Ticket Breakdown Card dengan side notch cutouts.                                     |
+| **8**  | `4b. State Keranjang Kosong`     | `17179882733` | `/qr/cart/empty`              | Empty state ramah saat cart 0 item, rekomendasi hidangan cepat, dan CTA jelajah menu.                                                            |
+| **9**  | `4c. Sold-Out Guard Checkout`    | `17179882754` | `/qr/cart/sold-out`           | Modal guard alert saat stok item habis di dapur tepat saat tombol checkout ditekan.                                                              |
+| **10** | `5. Status Pesanan`              | `17179879093` | `/qr/T-4/status`              | Pelacakan real-time 3 tahap dapur (_Diterima_ → _Dimasak_ → _Disajikan_) + estimasi waktu.                                                       |
+| **11** | `6. Tagihan / Bill (Varian A)`   | `17179879510` | `/qr/T-4/bill`                | Rincian tagihan akumulatif meja dalam format Dine-In Ticket Receipt (side notch cutouts, tabel rincian tabular, flat rounded).                   |
+| **12** | `6. Tagihan / Bill (Varian B)`   | `17179880228` | `/qr/T-4/bill`                | Varian alternatif tagihan meja dengan format Dine-In Ticket Receipt yang selaras.                                                                |
+| **13** | `6b. Drawer Pilih Pembayaran`    | `17179879792` | `/qr/T-4/bill/drawer`         | Bottom sheet drawer pemilihan metode: QRIS, Kasir Tunai, EDC Kartu, E-Wallet.                                                                    |
+| **14** | `6c. Drawer (State Terpilih)`    | `17179879943` | `/qr/T-4/bill/drawer`         | State visual aktif saat salah satu metode pembayaran diklik oleh pelanggan.                                                                      |
+| **15** | `7. Bayar Mandiri (QRIS)`        | `17179879235` | `/qr/T-4/bayar`               | Layar bayar QRIS Standar Bank Indonesia dinamis dengan countdown batas kedaluwarsa.                                                              |
+| **16** | `7.1. Bayar Tunai`               | `17179882949` | `/qr/T-4/bayar/cash`          | Tanda terima bayar kasir fisik berbentuk tiket thermal struk (side notch cutouts, barcode thermal kasir, dan scalloped wavy tear edge).          |
+| **17** | `7.2. Bayar Kartu EDC`           | `17179881986` | `/qr/T-4/bayar/card`          | Permintaan mesin EDC keliling dengan pilihan bank (BCA, Mandiri, BRI, BNI).                                                                      |
+| **18** | `7.3. Bayar E-Wallet`            | `17179882073` | `/qr/T-4/bayar/ewallet`       | Deep-link langsung ke aplikasi dompet digital (GoPay, OVO, Dana, ShopeePay).                                                                     |
+| **19** | `7b. Berhasil Dibayar`           | `17179882820` | `/qr/T-4/bayar/success`       | Tanda bukti lunas berbentuk E-Struk digital (side notch cutouts, tabel rincian transaksi, tombol unduh struk PDF, dan scalloped wavy tear edge). |
+| **20** | `7c. Gagal Membayar`             | `17179882847` | `/qr/T-4/bayar/failed`        | Penanganan tenang gagal bayar dengan maskot Cat Chef dompet kosong, opsi coba lagi, dan link alternatif.                                         |
+| **21** | `7d. Menunggu Verifikasi QRIS`   | `17179882874` | `/qr/bayar/qris-waiting`      | State sinkronisasi tenang dengan maskot Cat Chef menatap jam pasir, timer halus, dan tombol cek status 36px.                                     |
+| **22** | `8. Panggil Pelayan`             | `17179879357` | `/qr/T-4/panggil`             | Permintaan bantuan cepat 4 tombol sentuh: Refill Air, Alat Makan, Panggil Kasir/Bill.                                                            |
+| **23** | `8b. Feedback Panggil Pelayan`   | `17179882915` | `/qr/T-4/panggil/feedback`    | Layar feedback panggilan waiter tenang dengan maskot Cat Chef membunyikan bel meja dan tombol ghost batalkan.                                    |
 
 ---
 
@@ -248,11 +248,23 @@ flowchart TD
   - Kartu Terpilih / Highlight Amber: `#F59E0B` (Top: `rgba(245, 158, 11, 1.0)` $\rightarrow$ Bottom: `rgba(245, 158, 11, 0.15)`).
   - Status Hijau Sukses: `#10B981` (Top: `rgba(16, 185, 129, 0.70)` $\rightarrow$ Bottom: `rgba(16, 185, 129, 0.15)`).
 
-### 2. Standar Kontainer Gelap (`Header Dark Card`)
+### 2. Standar Kontainer Gelap (`Header Dark Card`) vs `Header Simple White`
 
-- **Tipe**: Radial Specular Highlight atau Linear Top Highlight.
-- **Stop 0%**: `rgba(255, 255, 255, 0.18)` (pantulan cahaya specular tipis di bibir atas kartu hitam).
-- **Stop 100%**: `rgba(255, 255, 255, 0.02)` (membaur ke obsidian `#09090B`).
+- **Kebijakan Header Dark Card (Eksklusif Screen Awal)**:
+  - `Header Dark Card` ($112\text{px}$, box obsidian `#09090B`, pill `Meja T-04`, avatar restoran) **HANYA diizinkan pada layar awal**:
+    1. `1. Menu Utama · /qr/T-4/menu` (`17179878779`)
+    2. `1c. Menu Utama (Pesanan Aktif) · /qr/T-4/menu` (`17179881143`)
+  - **Alasan**: Memberikan penegasan identitas meja (`Meja T-04`) dan brand resto saat tamu pertama kali mendarat di aplikasi.
+
+- **Standar Header Simple White (100% Seluruh Layar Sekunder)**:
+  - Seluruh sub-screen (Keranjang, Status Pesanan, Tagihan, Pembayaran QRIS/Tunai/EDC/E-Wallet, Detail Item, Panggil Pelayan, Notifikasi, Expired) **DILARANG memakai Header Dark Card atau Nav Row 3-item ber-pill**.
+  - Seluruhnya wajib menggunakan **`Header Simple White`**:
+    - **Container Frame**: Lebar $390\text{px}$, tinggi $92\text{px}$, `layout="vertical"`, padding `[0, 20, 10, 20]`, gap 6, `fills=None`, `strokes=None`.
+    - **iOS Status Bar**: $350\times44\text{px}$, teks warna gelap `#09090B` (`9:41` SemiBold 14px, `Signal • Wifi • Bat` Regular 12px).
+    - **Nav Row Simple**: $350\times36\text{px}$, `layout="horizontal"`, `mainAlign="spaceBetween"`, `crossAlign="center"`:
+      - **Kiri**: `Btn Back` ($36\times36\text{px}$, `fills=None`, ikon vektor bare chevron `<` `20x20px`, stroke `#09090B`, `strokeWidth: 1.5`, tanpa kotak/lingkaran container).
+      - **Tengah**: Judul screen (Inter SemiBold 16.5px `#09090B`, `align="center"`, `sizingH="hug"`).
+      - **Kanan**: `Right Spacer` ($36\times36\text{px}` frame kosong transparan) untuk menjaga posisi judul tepat di tengah sumbu layar secara matematis tanpa pill table badge.
 
 ---
 
@@ -314,6 +326,10 @@ Untuk menjaga reputasi produk restoran kelas profesional dan mencegah kesan UI h
 3. **Copywriting yang Nyata & Membumi**:
    - Hindari jargon marketing klise (_seamless, supercharge, elevate, revolutionize_).
    - Gunakan instruksi operasional yang jelas bagi tamu: _"Pilih tingkat kepedasan sebelum memasukkan ke keranjang"_, _"Tunjukkan barcode ini ke kasir untuk membayar tunai"_.
+4. **Anti-AI Slop pada Status Pill & Badge**:
+   - Dilarang menempelkan pill kapsul lonjong (`cornerRadius: 999`) warna pastel mencolok (kuning mentega `#FEF3C7`, hijau toska `#D1FAE5`, pink `#FFE4E6`) secara berulang di atas judul layar.
+   - Gunakan **Flat Subtle Monochrome Badge** (latar `#F4F4F5`, border 1px `#E4E4E7`, radius $6\text{px}$, teks graphite `#3F3F46` Title Case).
+   - Pill kapsul warna-warni hanya diizinkan pada status alur masak dapur Screen 5 (`Sedang Dimasak`, `Siap Saji`, `Sudah Disajikan`) dan chip selector ukuran/modifier Screen 2 & 3.
 
 ---
 
@@ -435,9 +451,10 @@ Tabel acuan resmi tipografi JaMeja Mobile QR. Seluruh hierarki tegas menggunakan
 
 ## 3.4 Anatomi & Spesifikasi Komponen Reusable
 
-### Komponen 1: `Header Dark Card`
+### Komponen 1: `Header Dark Card` (Katalog Utama Only)
 
-- **Peran**: Identitas outlet, nomor meja aktif, dan integrasi iOS status bar di setiap screen.
+- **Peran**: Identitas outlet, nomor meja aktif, dan integrasi iOS status bar.
+- **Kebijakan Penggunaan**: **HANYA DIGUNAKAN DI SCREEN 1 (`1. Menu Utama`) DAN SCREEN 1c (`1c. Menu Pesanan Aktif`)**. Dilarang keras digunakan pada sub-halaman transaksional.
 - **Ukuran**: Lebar 390px, Tinggi variatif (120px–180px tergantung keberadaan search bar).
 - **Fill**: Solid Zinc-950 `#09090B`.
 - **Border Bawah**: Radius $24\text{px}$ dengan top specular stroke `rgba(255, 255, 255, 0.15)`.
@@ -445,6 +462,39 @@ Tabel acuan resmi tipografi JaMeja Mobile QR. Seluruh hierarki tegas menggunakan
   1. _iOS Status Bar_: Jam `9:41` (kiri), Ikon Sinyal + Wifi + Baterai (kanan).
   2. _Location Row_: Ikon pin resto, teks `"JaMeja Resto · Meja T-4"` (`SemiBold`), tombol notifikasi lonceng dengan dot amber.
   3. _Search + QR Input Box_: Kotak pencarian rounded 12px latar `#18181B` dengan ikon barcode scanner.
+
+### Komponen 1b: `Header Simple White` (Standar Seluruh Layar Sekunder)
+
+- **Peran**: Header minimalis, tenang, dan fokus konten untuk seluruh layar alur transaksi (Screen 2 sampai 8b).
+- **Ukuran**: Lebar 390px, Tinggi tetap **92px** (iOS Status Bar 44px + Nav Row Simple 36px + padding bawah 12px).
+- **Fill**: Putih bersih solid `#FFFFFF` atau transparan.
+- **Sub-elemen**:
+  1. _iOS Status Bar_: Standar iOS (44px) dengan teks hitam/zinc-900.
+  2. _Nav Row Simple_:
+     - Sisi Kiri: `Btn Back` unboxed chevron ($36\times36\text{px}$).
+     - Tengah: Judul halaman eksplisit ($17\text{px}$–$18\text{px}$ `Inter Semi Bold` `#09090B`).
+     - Sisi Kanan: Spacer simetris $36\text{px}$ (tanpa pill ganda/tiga yang sesak).
+
+### Komponen 1c: `Unboxed Chevron Back Button` (ID Master: `17179883115`)
+
+- **Peran**: Tombol kembali standar sistem yang konsisten di seluruh 19 sub-layar.
+- **Ukuran Target Sentuh**: Fixed $36\times36\text{px}$ (WCAG Operable Touch Area).
+- **Vektor Stroke**: Ikon chevron-left $14\text{px}$, stroke `$1.6\text{px}$`, warna solid zinc-900 `#18181B`.
+- **Filosofi Visual**: _Unboxed_ — Tanpa background kotak pembungkus dan tanpa border lingkaran kaku (_anti-clutter_).
+
+### Komponen 2: `Physical Ticket Receipt Container`
+
+- **Peran**: Kontainer tanda terima, tagihan, dan bukti pembayaran yang mengadopsi metafora fisik tiket/struk kasir.
+- **Ukuran**: Lebar $342\text{px}$ (pada layar maskot ber-padding 24px) atau $358\text{px}$ (pada layar standar ber-padding 16px). Sizing: `sizingH: fill`, `sizingV: hug`.
+- **Permukaan & Border**: Putih `#FFFFFF` dengan _Fav Border Styles_ ($1\text{px}$ directional linear gradient $1.0 \rightarrow 0.10$).
+- **Anatomi Tiket**:
+  1. _Ticket Header_: Brand metadata, nomor order tagihan (`#JM-9021-T04`), dan nominal utama berbobot SemiBold.
+  2. _Notch Divider Row_: Baris pemisah dengan dua lekukan setengah lingkaran (_side notch cutouts_ diameter $16\text{px}$) di kiri dan kanan, dihubungkan garis hairline $1\text{px}$ di tengah.
+  3. _Ticket Body_: Tabel rincian menu / rincian biaya / metadata transaksi dengan format angka tabular.
+  4. _Bottom Edge_:
+     - **Flat Rounded ($16\text{px}$)**: Untuk tagihan aktif (Screen 4 & Screen 6).
+     - **Scalloped Wavy Tear Edge**: Vektor gerigi sobekan kertas kasir termal presisi ($18$ lengkungan kurva berkedalaman $6\text{px}$) untuk tanda terima tunai (Screen 7.1) dan bukti lunas (Screen 7b).
+  5. _Thermal Barcode_: Barcode vektor realistis dengan variasi ketebalan garis vertikal dan label monospace di bawahnya.
 
 ### Komponen 2: `Floating Cart Dock`
 
@@ -1069,5 +1119,55 @@ Berikut adalah audit teknis, analisis anatomi, hierarki layer, data nyata, serta
 ## 🔒 Ringkasan Eksekutif & Kunci Konsistensi
 
 1. **Bobot Font SemiBold**: Seluruh 23 screen mengunci bobot `SemiBold` untuk hierarki judul, tombol CTA, nominal harga, dan label penting; membebaskan UI dari kesan berat font `Bold` generik.
-2. **Pola Arsitektur Tripartit Konsisten**: Semua screen dibangun dengan formula 3 blok vertikal: **`Header Dark Card`** (identitas & status) $\rightarrow$ **`Scrollable Content Sheet`** (informasi utama) $\rightarrow$ **`Floating Dock CTA`** (aksi konfirmasi di area jangkauan jempol).
-3. **Penyelarasan Desain Sistem**: Dokumen ini menjadi referensi tunggal penguncian kode warna, aturan border gradient vertikal ($1\text{px}$ $1.0 \rightarrow 0.10$), dan integrasi operasional restoran JaMeja.
+2. **Pola Header Hirarkis Bersih**: `Header Dark Card` hanya dipakai pada katalog utama (Screen 1 & 1c). Sub-layar lainnya memakai `Header Simple White` (92px) yang tenang dan membebaskan mata dari kejenuhan visual.
+3. **Penyelarasan Desain Sistem**: Dokumen ini menjadi referensi tunggal penguncian kode warna, aturan border gradient vertikal ($1\text{px}$ $1.0 \rightarrow 0.10$), wadah tiket receipt dengan lekukan side notch cutouts, dan integrasi operasional restoran JaMeja.
+
+---
+
+# BAGIAN 4: ARSITEKTUR NATIVE PROTOTYPING FIGCRAFT
+
+Pengalaman interaktif pelanggan JaMeja Mobile QR tidak hanya tersedia dalam bentuk web HTML prototipe, tetapi juga terkonfigurasi secara **Native di dalam Engine FigCraft Desktop**.
+
+## 4.1 Konfigurasi Flow & Device Presenter
+
+- **Starting Flow**: _"JaMeja Mobile QR Experience"_ pada frame [1. Menu Utama](../exports/1_Menu_Utama.png) (ID: `17179878779`).
+- **Device Emulation**: `iPhone 14` ($390 \times 844\text{px}$), mode `responsive: true`.
+- **Presenter Options**: `scale: "fit"`, `deviceFrame: true`, `hotspotHints: true` (layar akan mengedipkan area klik saat pointer menekan bagian non-interaktif).
+
+## 4.2 Matriks Navigasi & Transisi Antar Layar
+
+| Layar Asal          | Elemen Pemicu (Trigger)               | Layar Tujuan                   | Jenis Transisi |  Arah  |
+| ------------------- | ------------------------------------- | ------------------------------ | :------------: | :----: |
+| `1. Menu Utama`     | `Card Butter Chicken`                 | `2. Detail Item`               |   `slideIn`    |  Left  |
+| `1. Menu Utama`     | `Card Garlic Naan`                    | `2. Detail Item`               |   `slideIn`    |  Left  |
+| `1. Menu Utama`     | `Floating Cart Dock`                  | `4. Keranjang Pesanan`         |   `slideIn`    |  Left  |
+| `1. Menu Utama`     | `Btn Add 1` / `Btn Add 2`             | `4. Keranjang Pesanan`         |   `instant`    |   —    |
+| `2. Detail Item`    | `Amber Button` (_Tambah ke Cart_)     | `3. Kustomisasi & Modifier`    |   `slideIn`    | Bottom |
+| `3. Kustomisasi`    | `Amber Button` (_Simpan Modifier_)    | `4. Keranjang Pesanan`         |   `slideIn`    |  Left  |
+| `4. Keranjang`      | `Amber Button` (_Kirim ke Dapur_)     | `5. Status Pesanan`            |   `slideIn`    |  Left  |
+| `5. Status Pesanan` | `Amber Button` (_Lihat Tagihan Meja_) | `6. Tagihan / Bill A`          |   `slideIn`    |  Left  |
+| `5. Status Pesanan` | `Btn Call Waiter`                     | `8. Panggil Pelayan`           |   `slideIn`    |  Left  |
+| `6. Tagihan A & B`  | `Pilih Metode Pembayaran`             | `6b. Drawer Pilih Pembayaran`  |   `slideIn`    | Bottom |
+| `6. Tagihan A & B`  | `Amber Button` (_Bayar Mandiri_)      | `7. Bayar Mandiri (QRIS)`      |   `slideIn`    |  Left  |
+| `6b. Drawer`        | `Amber Button` (_Lanjut Bayar_)       | `7. Bayar Mandiri (QRIS)`      |   `slideIn`    |  Left  |
+| `6b. Drawer`        | `Close Btn` (_Silang Tutup_)          | `6. Tagihan / Bill A`          |   `slideOut`   | Bottom |
+| `7. Bayar QRIS`     | `Amber Button` (_Cek Status Bayar_)   | `7b. Berhasil Dibayar`         |   `slideIn`    |  Left  |
+| `7.1. Bayar Tunai`  | `Bottom Link` (_Ganti Metode Lain_)   | `6. Tagihan / Bill A`          |   `slideIn`    | Right  |
+| `7b. Berhasil`      | `Ghost Button` (_Lihat Status Dapur_) | `5. Status Pesanan`            |   `slideIn`    |  Left  |
+| `7b. Berhasil`      | `Bottom Link` (_Kembali ke Menu_)     | `1. Menu Utama`                |   `slideIn`    | Right  |
+| `7c. Gagal Bayar`   | `Ghost Button` (_Coba Bayar Lagi_)    | `7. Bayar Mandiri (QRIS)`      |   `instant`    |   —    |
+| `7c. Gagal Bayar`   | `Bottom Link` (_Pilih Metode Lain_)   | `6. Tagihan / Bill A`          |   `slideIn`    | Right  |
+| `7d. Tunggu QRIS`   | `Ghost Button` (_Cek Status_)         | `7b. Berhasil Dibayar`         |   `slideIn`    |  Left  |
+| `8. Panggil Waiter` | `Amber Button` (_Panggil_)            | `8b. Feedback Panggil Pelayan` |   `slideIn`    |  Left  |
+| `8b. Feedback`      | `Ghost Button` (_Batalkan Panggilan_) | `1. Menu Utama`                |   `slideIn`    | Right  |
+| `8b. Feedback`      | `Bottom Link` (_Kembali ke Menu_)     | `1. Menu Utama`                |   `slideIn`    | Right  |
+
+## 4.3 Navigation Stack & 16 Back Buttons
+
+Sebanyak **16 tombol kembali (`Btn Back`)** unboxed chevron di seluruh layar flow sekunder telah dikonfigurasi dengan aksi native `{type: "back"}`. Ini menjamin pengguna dapat menelusuri alur mundur secara alami tanpa melompat ke root canvas.
+
+## 4.4 Cara Menguji Prototype di FigCraft Desktop
+
+- **Floating Live Preview**: Tekan **`Shift + Space`** di aplikasi FigCraft untuk membuka popup preview interaktif yang mengikuti perubahan kanvas secara _live_.
+- **Full Presentation Mode**: Tekan **`Alt + Ctrl + Enter`** (atau tombol Play di pojok kanan atas window FigCraft) untuk membuka kanvas presentasi layar penuh.
+- **Audit Otomatis**: Jalankan `python scripts/audit_prototype_links.py` untuk memverifikasi integritas link interaksi secara berkala.

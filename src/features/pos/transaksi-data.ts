@@ -16,6 +16,7 @@ export interface PosOrderRecord {
   paymentShort: string;
   staffName: string;
   guestName: string;
+  guestCount?: number;
   isMyTable: boolean;
   totalRp: number;
   subtotalRp: number;
