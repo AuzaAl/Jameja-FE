@@ -53,7 +53,7 @@ export function BdsTicketCard({ order }: BdsTicketCardProps) {
 
   return (
     <div
-      className="flex h-full w-full max-w-[320.5px] flex-col justify-between rounded-[16px] border border-[#E4E4E6] p-[10px] shadow-2xs select-none dark:border-zinc-800"
+      className="flex h-full w-[320px] shrink-0 flex-col justify-between rounded-[16px] border border-[#E4E4E6] p-[10px] shadow-2xs select-none dark:border-zinc-800"
       style={{
         background: "linear-gradient(180deg, #FFFFFF 0%, #EAEAEE 100%)",
       }}
