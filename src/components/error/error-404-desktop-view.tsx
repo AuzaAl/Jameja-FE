@@ -4,14 +4,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { useRoleHomeRoute } from "./use-role-home";
+
 export function Error404DesktopView() {
   const router = useRouter();
+  const homeHref = useRoleHomeRoute();
 
   const handleGoBack = () => {
     if (typeof window !== "undefined" && window.history.length > 1) {
       router.back();
     } else {
-      router.push("/admin");
+      router.push(homeHref);
     }
   };
 
@@ -44,15 +47,15 @@ export function Error404DesktopView() {
 
         {/* CTA Row */}
         <div className="mt-1 flex w-full max-w-[400px] flex-col items-center justify-center gap-3 sm:flex-row">
-          {/* Primary CTA · Kembali ke Dashboard */}
+          {/* Primary CTA · Kembali ke Beranda */}
           <Link
-            href="/admin"
+            href={homeHref}
             className="border-specular-primary flex h-[41px] w-full cursor-pointer items-center justify-center rounded-[12px] px-6 text-center text-[14px] font-semibold text-white shadow-xs transition-opacity hover:opacity-90 active:scale-98 sm:w-[200px]"
             style={{
               background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
             }}
           >
-            Kembali ke Dashboard
+            Kembali ke Beranda
           </Link>
 
           {/* Secondary CTA · Halaman Sebelumnya */}

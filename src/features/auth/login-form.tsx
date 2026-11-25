@@ -7,6 +7,8 @@ import { z } from "zod";
 import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
+import { toast } from "sonner";
 
 import { PinPad } from "@/components/shared/pin-pad";
 import { SegmentedControl } from "@/components/shared/segmented-control";
@@ -29,11 +31,7 @@ const emailSchema = z.object({
 
 type EmailValues = z.infer<typeof emailSchema>;
 
-/* ─────────────────────────── Segmented Tab ──────────────────── */
-
 type TabType = "email" | "pin";
-
-/* ─────────────────────────── Email Form ─────────────────────── */
 
 const DEMO_ROLES = [
   { label: "Kasir", id: "KSR-01" },
@@ -43,9 +41,12 @@ const DEMO_ROLES = [
   { label: "Admin", id: "ADM-01" },
 ] as const;
 
-function EmailForm() {
+/* ─────────────────────────── Email Form ─────────────────────── */
+
+function EmailForm({ onSwitchToPin }: { onSwitchToPin: () => void }) {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
+  const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
 
   const form = useForm<EmailValues>({
     resolver: zodResolver(emailSchema),
@@ -79,10 +80,10 @@ function EmailForm() {
           placeholder="STF-01 atau nama@jameja.id"
           aria-invalid={!!errors.identifier}
           className={cn(
-            "h-10 rounded-lg bg-white px-3 text-sm text-[#09090B] placeholder:text-[#A1A1AA]",
+            "h-10 rounded-lg px-3 text-sm text-[#09090B] transition-all placeholder:text-[#71717A]",
             errors.identifier
-              ? "border-urgent-solid focus-visible:ring-red-500/30"
-              : "border-specular-neutral",
+              ? "border-[#F43F5E] bg-rose-50/30 focus-visible:border-[#F43F5E] focus-visible:ring-2 focus-visible:ring-rose-500/20"
+              : "border border-[#D4D4D8] bg-[#F8F8FA] focus-visible:border-[#71717A] focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-[#09090B]/10",
           )}
           {...register("identifier")}
         />
@@ -91,19 +92,29 @@ function EmailForm() {
         {/* Quick test role helper */}
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[#71717A]">
           <span>Cepat pilih role:</span>
-          {DEMO_ROLES.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              onClick={() => {
-                setValue("identifier", r.id, { shouldValidate: true });
-                setValue("password", "password123", { shouldValidate: true });
-              }}
-              className="border-specular-neutral rounded bg-zinc-50 px-1.5 py-0.5 font-mono text-[11px] text-zinc-700 transition hover:bg-zinc-100"
-            >
-              {r.label}
-            </button>
-          ))}
+          {DEMO_ROLES.map((r) => {
+            const isSelected = selectedRoleId === r.id;
+            return (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => {
+                  setSelectedRoleId(r.id);
+                  setValue("identifier", r.id, { shouldValidate: true });
+                  setValue("password", "password123", { shouldValidate: true });
+                  toast.info(`Kredensial demo ${r.label} (${r.id}) diisi`);
+                }}
+                className={cn(
+                  "cursor-pointer rounded-md border px-2 py-0.5 font-mono text-[11px] transition-all active:scale-95",
+                  isSelected
+                    ? "border-[#2563EB] bg-[#EFF6FF] font-semibold text-[#1D4ED8]"
+                    : "border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B] hover:border-[#D4D4D8] hover:text-[#09090B]",
+                )}
+              >
+                {r.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -127,17 +138,17 @@ function EmailForm() {
             autoComplete="current-password"
             aria-invalid={!!errors.password}
             className={cn(
-              "h-10 rounded-lg bg-white px-3 pr-10 text-sm text-[#09090B]",
+              "h-10 rounded-lg px-3 pr-10 text-sm text-[#09090B] transition-all placeholder:text-[#71717A]",
               errors.password
-                ? "border-urgent-solid focus-visible:ring-red-500/30"
-                : "border-specular-neutral",
+                ? "border-[#F43F5E] bg-rose-50/30 focus-visible:border-[#F43F5E] focus-visible:ring-2 focus-visible:ring-rose-500/20"
+                : "border border-[#D4D4D8] bg-[#F8F8FA] focus-visible:border-[#71717A] focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-[#09090B]/10",
             )}
             {...register("password")}
           />
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
-            className="absolute top-1/2 right-3 -translate-y-1/2 text-[#71717A] hover:text-[#09090B]"
+            className="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[#71717A] transition-colors hover:bg-zinc-200/60 hover:text-[#09090B]"
             aria-label={showPassword ? "Sembunyikan sandi" : "Tampilkan sandi"}
           >
             {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -150,16 +161,23 @@ function EmailForm() {
       <Button
         type="submit"
         disabled={isSubmitting}
-        className="border-specular-primary mt-2 h-10 w-full rounded-lg bg-[#09090B] text-sm font-semibold text-white hover:bg-[#09090B]/90 disabled:opacity-50"
+        style={{
+          background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
+        }}
+        className="border-specular-primary mt-2 h-10 w-full cursor-pointer rounded-[10px] text-sm font-semibold text-white shadow-xs transition-all hover:opacity-95 active:scale-[0.98] disabled:opacity-50"
       >
         {isSubmitting ? "Memproses..." : "Masuk POS"}
       </Button>
 
       {/* Switch to PIN */}
       <p className="text-center text-sm">
-        <Link href="/auth/pin" className="text-[#09090B] underline-offset-2 hover:underline">
-          Beralih ke PIN Angka
-        </Link>
+        <button
+          type="button"
+          onClick={onSwitchToPin}
+          className="cursor-pointer text-xs font-medium text-[#52525B] underline-offset-2 transition-colors hover:text-[#09090B] hover:underline"
+        >
+          Beralih ke PIN Cepat (Numpad)
+        </button>
       </p>
     </form>
   );
@@ -167,7 +185,7 @@ function EmailForm() {
 
 /* ─────────────────────────── PIN Numpad Form ────────────────── */
 
-function PinForm() {
+function PinForm({ onSwitchToEmail }: { onSwitchToEmail: () => void }) {
   const router = useRouter();
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
@@ -194,33 +212,38 @@ function PinForm() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* PIN Pad */}
       <PinPad
         value={pin}
         onChange={(next) => {
           setError("");
           setPin(next);
         }}
+        onSubmit={handleSubmit}
         error={error || undefined}
         disabled={isSubmitting}
         className="mx-auto max-w-none"
       />
 
-      {/* Submit */}
       <Button
         type="button"
         onClick={handleSubmit}
         disabled={isSubmitting || pin.length < 4}
-        className="border-specular-primary h-10 w-full rounded-lg bg-[#09090B] text-sm font-semibold text-white hover:bg-[#09090B]/90"
+        style={{
+          background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
+        }}
+        className="border-specular-primary h-10 w-full cursor-pointer rounded-[10px] text-sm font-semibold text-white shadow-xs transition-all hover:opacity-95 active:scale-[0.98] disabled:opacity-45"
       >
         {isSubmitting ? "Memproses..." : "Masuk POS"}
       </Button>
 
-      {/* Switch link */}
       <p className="text-center text-sm">
-        <Link href="/auth/pin" className="text-[#09090B] underline-offset-2 hover:underline">
-          Beralih ke ID &amp; Sandi
-        </Link>
+        <button
+          type="button"
+          onClick={onSwitchToEmail}
+          className="cursor-pointer text-xs font-medium text-[#52525B] underline-offset-2 transition-colors hover:text-[#09090B] hover:underline"
+        >
+          Beralih ke ID Staff &amp; Kata Sandi
+        </button>
       </p>
     </div>
   );
@@ -242,7 +265,29 @@ export function LoginForm({ defaultTab = "email" }: { defaultTab?: TabType }) {
           { value: "pin", label: "PIN Cepat (Numpad)" },
         ]}
       />
-      {tab === "email" ? <EmailForm /> : <PinForm />}
+      <AnimatePresence mode="wait">
+        {tab === "email" ? (
+          <motion.div
+            key="email-tab"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <EmailForm onSwitchToPin={() => setTab("pin")} />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="pin-tab"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <PinForm onSwitchToEmail={() => setTab("email")} />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

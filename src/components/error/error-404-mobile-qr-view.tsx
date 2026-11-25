@@ -1,16 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import Image from "next/image";
+import { toast } from "sonner";
 
 export function Error404MobileQrView() {
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
   const handlePanggilPelayan = () => {
-    setToastMessage("✓ Pelayan telah dipanggil ke meja Anda!");
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 3200);
+    toast.success("Pelayan telah dipanggil ke meja Anda!");
   };
 
   const handleReload = () => {
@@ -21,13 +16,6 @@ export function Error404MobileQrView() {
 
   return (
     <div className="relative flex min-h-dvh w-full flex-col items-center justify-between bg-white px-4 font-sans antialiased select-none">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="border-specular-status fixed top-4 z-50 animate-in rounded-[10px] bg-[#18181B] px-4 py-2.5 text-[12.5px] font-medium text-white shadow-lg [--specular-color:#3F3F46] fade-in slide-in-from-top-2">
-          {toastMessage}
-        </div>
-      )}
-
       {/* Error Hero Area (388x783) */}
       <div className="flex w-full max-w-[390px] flex-1 flex-col items-center justify-center gap-6 py-6">
         {/* Cat Illustration (320x240) */}

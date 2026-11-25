@@ -3,7 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { useRoleHomeRoute } from "./use-role-home";
+
 export function Error403DesktopView() {
+  const homeHref = useRoleHomeRoute();
+
   return (
     <div className="flex min-h-dvh w-full flex-col items-center justify-between bg-white px-4 font-sans antialiased select-none">
       {/* Error Hero Area */}
@@ -34,7 +38,7 @@ export function Error403DesktopView() {
         {/* CTA Row (Single Centered Button: Kembali ke Beranda) */}
         <div className="mt-1 flex w-full max-w-[400px] items-center justify-center">
           <Link
-            href="/"
+            href={homeHref}
             className="border-specular-primary flex h-[41px] min-w-[182px] cursor-pointer items-center justify-center rounded-[12px] px-6 text-center text-[14px] font-semibold text-white shadow-xs transition-opacity hover:opacity-90 active:scale-98"
             style={{
               background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",

@@ -7,7 +7,7 @@ export interface StatKpiCardProps {
   /** Metric label */
   label: string;
   /** Primary metric value (rendered with tabular-nums) */
-  value: string | number;
+  value: ReactNode;
   /** Optional subtitle or comparison context */
   hint?: string;
   /** Optional delta badge text (e.g. "+12.4%") */

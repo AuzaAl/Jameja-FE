@@ -1,5 +1,8 @@
-import { Error410MobileQrView } from "@/components/error/error-410-mobile-qr-view";
+import { redirect } from "next/navigation";
 
+/**
+ * Alias route kept as a redirect to the canonical HTTP 410 Gone page (`/error/410`).
+ */
 export default function QrExpiredPage() {
-  return <Error410MobileQrView />;
+  redirect("/error/410");
 }

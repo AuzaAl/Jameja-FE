@@ -18,7 +18,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <QueryProvider>
         <TooltipProvider delayDuration={200}>
           {children}
-          <Toaster position="top-center" richColors closeButton />
+          <Toaster
+            position="top-right"
+            offset={{ top: 16, right: 16 }}
+            visibleToasts={3}
+            gap={8}
+            closeButton
+          />
         </TooltipProvider>
       </QueryProvider>
     </ThemeProvider>

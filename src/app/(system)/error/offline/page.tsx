@@ -1,13 +1,12 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+import type { Metadata } from "next";
 
-export default function Page() {
-  return (
-    <PagePlaceholder
-      title="Koneksi terputus"
-      route="/error/offline"
-      description="Scaffold page. Build the real UI from the design tasks (03.x)."
-      device="Semua role"
-      tags={[]}
-    />
-  );
+import { ErrorOfflineView } from "@/components/error/error-offline-view";
+
+export const metadata: Metadata = {
+  title: "Koneksi Terputus",
+  description: "Perangkat sedang offline. Periksa koneksi jaringan Anda.",
+};
+
+export default function ErrorOfflinePage() {
+  return <ErrorOfflineView />;
 }

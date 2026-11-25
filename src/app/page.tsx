@@ -113,10 +113,10 @@ const authPages: {
     description: "Layar lock screen saat kasir meninggalkan terminal POS.",
   },
   {
-    href: "/auth/403",
+    href: "/auth/otorisasi",
     icon: ShieldAlert,
     num: "Auth / 7",
-    title: "403 Permission Denied",
+    title: "Otorisasi Supervisor",
     description: "Otorisasi PIN supervisor untuk tindakan khusus (Void/Diskon).",
   },
   {

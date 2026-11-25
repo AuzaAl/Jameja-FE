@@ -4,7 +4,6 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import { env } from "@/config/env";
 import { cn } from "@/lib/utils";
 import { Providers } from "./providers";
-import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
@@ -39,7 +38,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="id" suppressHydrationWarning className={cn(inter.variable, jetbrainsMono.variable)}>
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
         <Providers>{children}</Providers>
-        <Toaster position="top-right" richColors />
       </body>
     </html>
   );
