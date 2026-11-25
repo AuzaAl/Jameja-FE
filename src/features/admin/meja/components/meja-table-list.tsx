@@ -1,6 +1,8 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import type { AdminTableItem } from "../types";
+import { TABLE_STATUS_THEMES, getTableVisualStatus } from "../status-themes";
 
 interface MejaTableListProps {
   tables: AdminTableItem[];
@@ -46,6 +48,8 @@ export function MejaTableList({
         ) : (
           tables.map((table) => {
             const isActive = table.status === "QR Aktif";
+            const visualStatus = getTableVisualStatus(table);
+            const theme = TABLE_STATUS_THEMES[visualStatus];
 
             return (
               <div
@@ -54,7 +58,17 @@ export function MejaTableList({
               >
                 {/* Col Meja (Figcraft: width 220px, badge 34x34, text 14px SemiBold) */}
                 <div className="flex w-[220px] min-w-0 items-center gap-2.5">
-                  <div className="border-specular-neutral flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[8px] bg-[#F4F4F5] text-[11px] font-semibold text-[#09090B]">
+                  <div
+                    title={`Status Denah: ${visualStatus}`}
+                    style={
+                      {
+                        backgroundColor: theme.bodyBg,
+                        color: theme.codeColor,
+                        "--specular-color": theme.strokeTop,
+                      } as CSSProperties
+                    }
+                    className="border-specular-status flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[8px] text-[11px] font-semibold transition-colors"
+                  >
                     {table.code}
                   </div>
                   <span className="truncate text-[14px] font-semibold text-[#09090B]">
