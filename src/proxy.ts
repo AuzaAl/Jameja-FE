@@ -77,9 +77,9 @@ function isRoleAllowed(role: string | undefined, pathname: string): boolean {
     return effectiveRole === "supervisor";
   }
 
-  // Akses admin (/admin, /admin/menu, /admin/laporan, dll) diizinkan untuk staf yang login
+  // Cek akses /admin (khusus owner, admin, supervisor)
   if (pathname.startsWith("/admin")) {
-    return true;
+    return effectiveRole === "admin" || effectiveRole === "owner" || effectiveRole === "supervisor";
   }
 
   return true;

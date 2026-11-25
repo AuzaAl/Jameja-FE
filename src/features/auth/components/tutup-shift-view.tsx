@@ -91,9 +91,18 @@ export function TutupShiftView() {
       <form onSubmit={handleCloseShift} className="flex flex-col gap-3.5">
         {/* Input Kas Fisik Aktual */}
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="actualCash" className="text-[13px] font-medium text-[#09090B]">
-            Uang Kas Fisik Dihitung
-          </Label>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="actualCash" className="text-[13px] font-medium text-[#09090B]">
+              Uang Kas Fisik Dihitung
+            </Label>
+            <button
+              type="button"
+              onClick={() => setActualCash(EXPECTED_CASH)}
+              className="cursor-pointer text-[11px] font-medium text-[#2563EB] hover:underline"
+            >
+              Samakan Ekspektasi
+            </button>
+          </div>
           <div className="relative">
             <span className="absolute top-1/2 left-3 -translate-y-1/2 text-sm font-semibold text-[#71717A]">
               Rp
@@ -106,7 +115,7 @@ export function TutupShiftView() {
                 const num = parseInt(e.target.value.replace(/\D/g, "") || "0", 10);
                 setActualCash(num);
               }}
-              className="h-10 rounded-lg bg-white pr-3 pl-10 text-right text-base font-bold text-[#09090B] tabular-nums"
+              className="h-10 rounded-lg border border-[#D4D4D8] bg-[#F8F8FA] pr-3 pl-10 text-right text-base font-bold text-[#09090B] tabular-nums transition-all focus-visible:border-[#71717A] focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-[#09090B]/10"
               required
             />
           </div>

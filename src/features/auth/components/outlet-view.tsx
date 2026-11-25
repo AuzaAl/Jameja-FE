@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, MapPin } from "lucide-react";
+import { motion } from "motion/react";
 
 import { Button } from "@/components/ui/button";
 import { setSessionMarker, getSessionRole } from "@/lib/auth-cookie";
@@ -16,6 +17,7 @@ interface Outlet {
   id: string;
   name: string;
   address: string;
+  meta: string;
   isAvailable: boolean;
 }
 
@@ -24,18 +26,21 @@ const OUTLETS: Outlet[] = [
     id: "sudirman",
     name: "Sudirman Central",
     address: "Jl. Jend. Sudirman Kav. 52-53, Jakarta Selatan",
+    meta: "14 Meja · Shift Pagi",
     isAvailable: true,
   },
   {
     id: "senopati",
     name: "Senopati Garden Bistro",
     address: "Jl. Senopati No. 84, Jakarta Selatan",
+    meta: "18 Meja · Shift Pagi",
     isAvailable: true,
   },
   {
     id: "dharmawangsa",
     name: "Dharmawangsa Lounge",
     address: "Jl. Dharmawangsa Raya No. 12, Jakarta Selatan",
+    meta: "10 Meja · Standby",
     isAvailable: true,
   },
 ];
@@ -108,37 +113,43 @@ export function OutletView() {
         {OUTLETS.map((outlet) => {
           const isSelected = selectedOutlet === outlet.id;
           return (
-            <button
+            <motion.button
               key={outlet.id}
               type="button"
+              whileTap={{ scale: 0.985 }}
               onClick={() => setSelectedOutlet(outlet.id)}
               className={cn(
-                "flex w-full items-center justify-between rounded-xl p-3.5 text-left transition-all",
+                "flex w-full cursor-pointer items-center justify-between rounded-xl border p-3.5 text-left transition-all",
                 isSelected
-                  ? "border-specular-status bg-[#F0F6FE] shadow-sm [--specular-color:#2563EB]"
-                  : "border-specular-neutral bg-white hover:bg-zinc-50/60",
+                  ? "border-[#2563EB] bg-[#EFF6FF] shadow-xs"
+                  : "border-[#D4D4D8] bg-white hover:border-[#A1A1AA] hover:bg-zinc-50/70",
               )}
             >
               <div className="flex items-start gap-3">
                 <div
                   className={cn(
-                    "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg",
+                    "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors",
                     isSelected ? "bg-[#09090B] text-white" : "bg-zinc-100 text-zinc-500",
                   )}
                 >
                   <MapPin className="size-4" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-[#09090B]">{outlet.name}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-semibold text-[#09090B]">{outlet.name}</p>
+                    <span className="rounded-full bg-white/80 px-2 py-0.5 font-mono text-[10px] font-medium text-[#52525B] ring-1 ring-[#E4E4E7]">
+                      {outlet.meta}
+                    </span>
+                  </div>
                   <p className="mt-0.5 text-xs text-[#71717A]">{outlet.address}</p>
                 </div>
               </div>
               {isSelected && (
-                <div className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#09090B] text-white">
+                <div className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-white">
                   <Check className="size-3 stroke-[2.5]" />
                 </div>
               )}
-            </button>
+            </motion.button>
           );
         })}
       </div>
@@ -149,7 +160,10 @@ export function OutletView() {
           type="button"
           onClick={handleSelect}
           disabled={isSubmitting || !selectedOutlet}
-          className="border-specular-primary h-10 w-full rounded-lg bg-[#09090B] text-sm font-semibold text-white hover:bg-[#09090B]/90"
+          style={{
+            background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
+          }}
+          className="border-specular-primary h-10 w-full cursor-pointer rounded-[10px] text-sm font-semibold text-white shadow-xs transition-all hover:opacity-95 active:scale-[0.98]"
         >
           {getButtonLabel()}
         </Button>

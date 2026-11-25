@@ -73,6 +73,7 @@ export function KunciSesiView() {
           setError("");
           setPin(next);
         }}
+        onSubmit={handleUnlock}
         error={error || undefined}
         disabled={isSubmitting}
         className="mx-auto max-w-none"
@@ -84,7 +85,10 @@ export function KunciSesiView() {
           type="button"
           onClick={handleUnlock}
           disabled={isSubmitting || pin.length < 4}
-          className="border-specular-primary h-10 w-full rounded-lg bg-[#09090B] text-sm font-semibold text-white hover:bg-[#09090B]/90"
+          style={{
+            background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
+          }}
+          className="border-specular-primary h-10 w-full cursor-pointer rounded-[10px] text-sm font-semibold text-white shadow-xs transition-all hover:opacity-95 active:scale-[0.98]"
         >
           {isSubmitting ? "Membuka..." : "Buka Kunci Sesi"}
         </Button>

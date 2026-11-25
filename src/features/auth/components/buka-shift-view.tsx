@@ -91,7 +91,7 @@ export function BukaShiftView() {
                 const num = parseInt(e.target.value.replace(/\D/g, "") || "0", 10);
                 setModalKas(num);
               }}
-              className="h-10 rounded-lg bg-white pr-3 pl-10 text-right text-base font-bold text-[#09090B] tabular-nums"
+              className="h-10 rounded-lg border border-[#D4D4D8] bg-[#F8F8FA] pr-3 pl-10 text-right text-base font-bold text-[#09090B] tabular-nums transition-all focus-visible:border-[#71717A] focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-[#09090B]/10"
               required
             />
           </div>
@@ -99,16 +99,23 @@ export function BukaShiftView() {
 
         {/* Quick Denom Buttons */}
         <div className="flex gap-1.5">
-          {QUICK_DENOMS.map((amount) => (
-            <button
-              key={amount}
-              type="button"
-              onClick={() => setModalKas(amount)}
-              className="border-specular-neutral flex-1 rounded-md bg-white py-1.5 text-center text-[11px] font-medium text-[#71717A] tabular-nums hover:text-[#09090B]"
-            >
-              {(amount / 1000).toLocaleString("id-ID")}k
-            </button>
-          ))}
+          {QUICK_DENOMS.map((amount) => {
+            const isActive = modalKas === amount;
+            return (
+              <button
+                key={amount}
+                type="button"
+                onClick={() => setModalKas(amount)}
+                className={`flex-1 cursor-pointer rounded-md border py-1.5 text-center text-[11px] font-medium tabular-nums transition-all active:scale-95 ${
+                  isActive
+                    ? "border-[#2563EB] bg-[#EFF6FF] font-semibold text-[#1D4ED8]"
+                    : "border-[#D4D4D8] bg-white text-[#52525B] hover:border-[#A1A1AA] hover:text-[#09090B]"
+                }`}
+              >
+                {(amount / 1000).toLocaleString("id-ID")}k
+              </button>
+            );
+          })}
         </div>
 
         {/* Catatan / Keterangan */}
@@ -118,7 +125,7 @@ export function BukaShiftView() {
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Misal: Uang pecahan 10rb terbatas"
-          inputClassName="h-10 bg-white px-3 text-xs text-[#09090B] placeholder:text-[#A1A1AA]"
+          inputClassName="h-10 border border-[#D4D4D8] bg-[#F8F8FA] px-3 text-xs text-[#09090B] placeholder:text-[#71717A] focus-visible:border-[#71717A] focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-[#09090B]/10"
         />
 
         {/* Actions */}
@@ -126,7 +133,10 @@ export function BukaShiftView() {
           <Button
             type="submit"
             disabled={isSubmitting || modalKas <= 0}
-            className="border-specular-primary h-10 w-full rounded-lg bg-[#09090B] text-sm font-semibold text-white hover:bg-[#09090B]/90"
+            style={{
+              background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
+            }}
+            className="border-specular-primary h-10 w-full cursor-pointer rounded-[10px] text-sm font-semibold text-white shadow-xs transition-all hover:opacity-95 active:scale-[0.98]"
           >
             {isSubmitting ? "Membuka Shift..." : "Buka Sesi Shift Kasir"}
           </Button>

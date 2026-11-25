@@ -1,27 +1,9 @@
-import { Suspense } from "react";
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { AuthSplitLayout } from "@/features/auth/components/auth-split-layout";
-import { ForbiddenView } from "@/features/auth/components/forbidden-view";
-
-export const metadata: Metadata = {
-  title: "Hak Akses Ditolak (403)",
-  description:
-    "Otorisasi supervisor diperlukan untuk melanjutkan tindakan terbatas pada JaMeja POS.",
-};
-
-export default function ForbiddenAuthPage() {
-  return (
-    <AuthSplitLayout footerLeft="Butuh Bantuan? Panggil Manager">
-      <Suspense
-        fallback={
-          <div className="flex h-64 w-full items-center justify-center text-xs text-muted-foreground">
-            Memuat otorisasi...
-          </div>
-        }
-      >
-        <ForbiddenView />
-      </Suspense>
-    </AuthSplitLayout>
-  );
+/**
+ * Legacy route kept as a permanent redirect to `/auth/otorisasi`.
+ * General HTTP 403 errors live at `/error/403`.
+ */
+export default function LegacyAuthForbiddenRedirect() {
+  redirect("/auth/otorisasi");
 }

@@ -1,4 +1,4 @@
-import type { Role } from "@/lib/constants";
+import { ROLE_HOME, type Role } from "@/lib/constants";
 
 /**
  * Client-side helper for managing the session and role marker cookies.
@@ -21,6 +21,12 @@ export function getSessionRole(): Role | null {
   if (typeof document === "undefined") return null;
   const match = document.cookie.match(new RegExp(`(?:^|; )${ROLE_COOKIE_NAME}=([^;]*)`));
   return (match ? decodeURIComponent(match[1]) : null) as Role | null;
+}
+
+/** Resolve the default home route for the active session role, falling back to `/`. */
+export function getRoleHomeRoute(role: Role | null | undefined): string {
+  if (!role) return "/";
+  return ROLE_HOME[role] ?? "/";
 }
 
 export function clearSessionMarker() {
