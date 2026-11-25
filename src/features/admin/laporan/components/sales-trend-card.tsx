@@ -1,7 +1,20 @@
 "use client";
 
-import { useMemo } from "react";
+import { useState } from "react";
 import { ArrowUp } from "lucide-react";
+import { motion } from "motion/react";
+import { AnimatedCounter } from "@/components/shared/animated-counter";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+} from "recharts";
 import type { DailyRevenuePoint, DailyVolumeBar, CategoryDistributionItem } from "../types";
 
 interface SalesTrendCardProps {
@@ -12,6 +25,46 @@ interface SalesTrendCardProps {
   revenueChangeText?: string;
 }
 
+function formatRupiah(amount: number): string {
+  return "Rp " + amount.toLocaleString("id-ID");
+}
+
+function RevenueTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload: DailyRevenuePoint }>;
+}) {
+  if (!active || !payload?.length) return null;
+  const item = payload[0].payload;
+
+  return (
+    <div className="border-specular-neutral flex flex-col gap-0.5 rounded-[10px] bg-white px-3 py-1.5 shadow-[0_8px_20px_rgba(15,23,42,0.08)]">
+      <span className="text-[11px] font-medium text-[#6B7280]">{item.label} Nov 2026</span>
+      <span className="text-[13px] font-semibold text-[#09090B]">{formatRupiah(item.amount)}</span>
+    </div>
+  );
+}
+
+function VolumeTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload: DailyVolumeBar }>;
+}) {
+  if (!active || !payload?.length) return null;
+  const item = payload[0].payload;
+
+  return (
+    <div className="border-specular-neutral flex flex-col gap-0.5 rounded-[10px] bg-white px-3 py-1.5 shadow-[0_8px_20px_rgba(15,23,42,0.08)]">
+      <span className="text-[11px] font-medium text-[#6B7280]">{item.dayName}</span>
+      <span className="text-[13px] font-semibold text-[#09090B]">{item.orderCount} Order</span>
+    </div>
+  );
+}
+
 export function SalesTrendCard({
   revenuePoints,
   volumeBars,
@@ -19,46 +72,11 @@ export function SalesTrendCard({
   totalRevenueText = "Rp 84.520.000",
   revenueChangeText = "+12.4%",
 }: SalesTrendCardProps) {
-  // Compute SVG coordinates for the smooth curved area chart
-  const { pathData, areaData, peakCoords } = useMemo(() => {
-    const width = 800;
-    const height = 140;
-    const paddingX = 20;
-    const paddingY = 20;
-
-    const maxAmount = Math.max(...revenuePoints.map((p) => p.amount));
-    const minAmount = Math.min(...revenuePoints.map((p) => p.amount)) * 0.7;
-
-    const coords = revenuePoints.map((p, i) => {
-      const x = paddingX + (i / (revenuePoints.length - 1)) * (width - 2 * paddingX);
-      const normalizedY = (p.amount - minAmount) / (maxAmount - minAmount);
-      const y = height - paddingY - normalizedY * (height - 2 * paddingY);
-      return { x, y, point: p };
-    });
-
-    // Build smooth bezier curve
-    let d = `M ${coords[0].x} ${coords[0].y}`;
-    for (let i = 0; i < coords.length - 1; i++) {
-      const p0 = coords[i];
-      const p1 = coords[i + 1];
-      const mx = (p0.x + p1.x) / 2;
-      d += ` C ${mx} ${p0.y}, ${mx} ${p1.y}, ${p1.x} ${p1.y}`;
-    }
-
-    // Area closed path
-    const area = `${d} L ${coords[coords.length - 1].x} ${height} L ${coords[0].x} ${height} Z`;
-
-    const peak = coords.find((c) => c.point.isPeak) || coords[4];
-
-    return {
-      pathData: d,
-      areaData: area,
-      peakCoords: peak,
-    };
-  }, [revenuePoints]);
+  const [hoveredBarIdx, setHoveredBarIdx] = useState<number | null>(null);
+  const [hoveredCat, setHoveredCat] = useState<string | null>(null);
 
   return (
-    <div className="border-specular-neutral flex flex-col gap-6 rounded-[16px] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none lg:p-5">
+    <div className="border-specular-neutral flex flex-col gap-4 rounded-[16px] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none lg:p-5">
       {/* Header */}
       <div>
         <h2 className="text-[15px] font-semibold text-[#111827]">
@@ -70,12 +88,15 @@ export function SalesTrendCard({
       </div>
 
       {/* SECTION 1: Line Chart (Tren Omset Harian) */}
-      <div className="border-specular-neutral flex flex-col gap-3 rounded-[12px] bg-[#FAFAFA] p-4">
+      <div className="border-specular-neutral flex flex-col gap-2 rounded-[12px] bg-[#FAFAFA] p-4">
         {/* Metric Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-baseline gap-3">
             <span className="text-[12px] font-normal text-[#475569]">Tren Omset Harian</span>
-            <span className="text-[20px] font-semibold text-[#09090B]">{totalRevenueText}</span>
+            <AnimatedCounter
+              value={totalRevenueText}
+              className="text-[20px] font-semibold text-[#09090B]"
+            />
           </div>
           <div className="flex h-[23px] items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 text-[12px] font-semibold text-[#065F46]">
             <span>{revenueChangeText}</span>
@@ -83,79 +104,72 @@ export function SalesTrendCard({
           </div>
         </div>
 
-        {/* SVG Curve Chart */}
-        <div className="relative h-[112px] w-full overflow-hidden">
-          <svg
-            viewBox="0 0 800 112"
-            preserveAspectRatio="none"
-            className="h-full w-full overflow-visible"
-          >
-            <defs>
-              <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.25" />
-                <stop offset="100%" stopColor="#3B82F6" stopOpacity="0.0" />
-              </linearGradient>
-            </defs>
+        {/* Interactive Recharts Area Chart */}
+        <div className="h-[136px] w-full">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+            <AreaChart data={revenuePoints} margin={{ top: 8, right: 6, left: 6, bottom: 0 }}>
+              <defs>
+                <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#3B82F6" stopOpacity={0.25} />
+                  <stop offset="100%" stopColor="#3B82F6" stopOpacity={0.0} />
+                </linearGradient>
+              </defs>
 
-            {/* Gradient Area Fill */}
-            <path d={areaData} fill="url(#revenueGradient)" />
+              <CartesianGrid vertical={false} stroke="#ECEFF3" />
 
-            {/* Guide line down from peak */}
-            {peakCoords && (
-              <line
-                x1={peakCoords.x}
-                y1={peakCoords.y}
-                x2={peakCoords.x}
-                y2={112}
-                stroke="#BFDBFE"
-                strokeWidth="1.5"
+              <XAxis
+                dataKey="label"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: "#475569", fontSize: 12 }}
+                dy={4}
               />
-            )}
 
-            {/* Smooth Stroke Line */}
-            <path
-              d={pathData}
-              fill="none"
-              stroke="#2563EB"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-
-            {/* Peak Node Marker */}
-            {peakCoords && (
-              <circle
-                cx={peakCoords.x}
-                cy={peakCoords.y}
-                r="5"
-                fill="#2563EB"
-                stroke="#FFFFFF"
-                strokeWidth="2"
-                className="drop-shadow-xs"
+              <Tooltip
+                cursor={{ stroke: "#BFDBFE", strokeWidth: 1.5 }}
+                content={<RevenueTooltip />}
               />
-            )}
-          </svg>
-        </div>
 
-        {/* X-axis date labels */}
-        <div className="flex items-center justify-between px-1 text-[12px] text-[#475569]">
-          {revenuePoints.map((p) => {
-            const isPeak = p.isPeak;
-            return (
-              <span
-                key={p.label}
-                className={isPeak ? "font-semibold text-[#2563EB]" : "font-normal"}
-              >
-                {p.label}
-              </span>
-            );
-          })}
+              <Area
+                type="monotone"
+                dataKey="amount"
+                stroke="#2563EB"
+                strokeWidth={2.5}
+                fill="url(#revenueGradient)"
+                isAnimationActive
+                animationDuration={800}
+                animationEasing="ease-out"
+                dot={(props) => {
+                  const point = props.payload as DailyRevenuePoint;
+                  if (!point.isPeak) return <g key={props.key} />;
+                  return (
+                    <circle
+                      key={props.key}
+                      cx={props.cx}
+                      cy={props.cy}
+                      r={5}
+                      fill="#2563EB"
+                      stroke="#FFFFFF"
+                      strokeWidth={2}
+                    />
+                  );
+                }}
+                activeDot={{
+                  r: 5.5,
+                  fill: "#2563EB",
+                  stroke: "#FFFFFF",
+                  strokeWidth: 2,
+                }}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
         </div>
       </div>
 
       {/* SECTION 2: Bar Chart (Volume Transaksi Harian) */}
-      <div className="border-specular-neutral flex flex-col gap-4 rounded-[12px] bg-[#FAFAFA] p-4">
+      <div className="border-specular-neutral flex flex-col gap-3 rounded-[12px] bg-[#FAFAFA] p-4">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-baseline gap-2">
             <span className="text-[14px] font-semibold text-[#09090B]">
               Volume Transaksi Harian
@@ -169,44 +183,60 @@ export function SalesTrendCard({
           </div>
         </div>
 
-        {/* Bars Container */}
-        <div className="flex h-[176px] items-end justify-between gap-1.5 px-2 pt-4 sm:gap-3">
-          {volumeBars.map((bar, index) => {
-            const maxOrder = 240;
-            const barHeightPercent = Math.max(20, Math.round((bar.orderCount / maxOrder) * 100));
-            const isPeak = bar.isPeak;
+        {/* Interactive Recharts Bar Chart */}
+        <div className="h-[164px] w-full">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+            <BarChart
+              data={volumeBars}
+              margin={{ top: 8, right: 4, left: 4, bottom: 0 }}
+              barCategoryGap="20%"
+              onMouseLeave={() => setHoveredBarIdx(null)}
+            >
+              <defs>
+                <linearGradient id="volumeBarPeak" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#2054DB" />
+                  <stop offset="100%" stopColor="#5697F8" />
+                </linearGradient>
+              </defs>
 
-            return (
-              <div
-                key={`bar-${index}`}
-                className="group flex h-full flex-1 cursor-pointer flex-col items-center justify-end gap-2"
-                title={`${bar.dayName}: ${bar.orderCount} Order`}
+              <CartesianGrid vertical={false} stroke="#ECEFF3" />
+
+              <XAxis
+                dataKey="dayName"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: "#475569", fontSize: 12 }}
+                dy={4}
+              />
+
+              <Tooltip
+                cursor={{ fill: "rgba(37, 99, 235, 0.05)", radius: 6 }}
+                content={<VolumeTooltip />}
+              />
+
+              <Bar
+                dataKey="orderCount"
+                radius={[6, 6, 4, 4]}
+                maxBarSize={44}
+                isAnimationActive
+                animationDuration={750}
+                animationEasing="ease-out"
+                onMouseEnter={(_, idx) => setHoveredBarIdx(idx)}
               >
-                {/* Bar */}
-                <div
-                  style={{ height: `${barHeightPercent}%` }}
-                  className={`relative flex w-full max-w-[44px] justify-center rounded-[6px] pt-2 transition-all ${
-                    isPeak
-                      ? "bg-gradient-to-b from-[#2054DB] to-[#5697F8] shadow-xs"
-                      : "bg-[#EEF2F6] hover:bg-zinc-200"
-                  }`}
-                >
-                  {isPeak && <div className="h-2.5 w-2.5 rounded-full bg-white shadow-xs" />}
-                </div>
-
-                {/* Day label */}
-                <span
-                  className={`text-[12px] transition-colors ${
-                    isPeak
-                      ? "font-semibold text-[#2563EB]"
-                      : "font-normal text-[#475569] group-hover:text-zinc-900"
-                  }`}
-                >
-                  {bar.dayName}
-                </span>
-              </div>
-            );
-          })}
+                {volumeBars.map((bar, index) => {
+                  const isHighlighted =
+                    hoveredBarIdx !== null ? hoveredBarIdx === index : Boolean(bar.isPeak);
+                  return (
+                    <Cell
+                      key={`${bar.dayName}-${index}`}
+                      cursor="pointer"
+                      fill={isHighlighted ? "url(#volumeBarPeak)" : "#EEF2F6"}
+                    />
+                  );
+                })}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
         </div>
       </div>
 
@@ -216,33 +246,50 @@ export function SalesTrendCard({
           Distribusi Penjualan Kategori Menu
         </h3>
 
-        {/* Horizontal Segmented Progress Bar (Figcraft exact height: 28px, gap: 4px, rounded: 8px) */}
+        {/* Horizontal Segmented Progress Bar (animated on mount + interactive hover) */}
         <div className="flex h-[28px] w-full items-center gap-1 overflow-hidden rounded-[8px]">
-          {categoryDistribution.map((cat) => (
-            <div
-              key={cat.name}
-              style={{
-                width: `${cat.percentage}%`,
-                background: cat.gradient ?? cat.color,
-              }}
-              className="h-full rounded-[6px] transition-all hover:opacity-95"
-              title={`${cat.name}: ${cat.percentage}%`}
-            />
-          ))}
+          {categoryDistribution.map((cat, idx) => {
+            const isDimmed = hoveredCat !== null && hoveredCat !== cat.name;
+            return (
+              <motion.div
+                key={cat.name}
+                initial={{ width: 0 }}
+                animate={{ width: `${cat.percentage}%` }}
+                transition={{ duration: 0.65, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                onMouseEnter={() => setHoveredCat(cat.name)}
+                onMouseLeave={() => setHoveredCat(null)}
+                style={{ background: cat.gradient ?? cat.color }}
+                className={`h-full cursor-pointer rounded-[6px] transition-opacity duration-150 ${
+                  isDimmed ? "opacity-45" : "opacity-100"
+                }`}
+                title={`${cat.name}: ${cat.amountText} (${cat.percentage}%)`}
+              />
+            );
+          })}
         </div>
 
         {/* Legend */}
-        <div className="flex flex-wrap items-center gap-4 pt-1 text-[12px]">
-          {categoryDistribution.map((cat) => (
-            <div key={cat.name} className="flex items-center gap-2">
-              <span
-                style={{ background: cat.gradient ?? cat.color }}
-                className="h-2 w-2 shrink-0 rounded-full"
-              />
-              <span className="font-semibold text-[#09090B]">{cat.name}</span>
-              <span className="font-normal text-[#475569]">{cat.amountText}</span>
-            </div>
-          ))}
+        <div className="flex flex-wrap items-center gap-4 pt-0.5 text-[12px]">
+          {categoryDistribution.map((cat) => {
+            const isDimmed = hoveredCat !== null && hoveredCat !== cat.name;
+            return (
+              <div
+                key={cat.name}
+                onMouseEnter={() => setHoveredCat(cat.name)}
+                onMouseLeave={() => setHoveredCat(null)}
+                className={`flex cursor-pointer items-center gap-2 transition-opacity duration-150 ${
+                  isDimmed ? "opacity-45" : "opacity-100"
+                }`}
+              >
+                <span
+                  style={{ background: cat.gradient ?? cat.color }}
+                  className="h-2 w-2 shrink-0 rounded-full"
+                />
+                <span className="font-semibold text-[#09090B]">{cat.name}</span>
+                <span className="font-normal text-[#475569]">{cat.amountText}</span>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

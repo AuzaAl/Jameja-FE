@@ -19,6 +19,9 @@ interface MenuToolbarProps {
   onStationChange: (station: string) => void;
   onAddMenuClick: () => void;
   onManageCategoriesClick: () => void;
+  categories?: string[];
+  itemCountsByCategory?: Record<string, number>;
+  totalMenuCount?: number;
   isCategoryOpen?: boolean;
   onToggleCategoryOpen?: () => void;
 }
@@ -53,9 +56,22 @@ export function MenuToolbar({
   onStationChange,
   onAddMenuClick,
   onManageCategoriesClick,
+  categories,
+  itemCountsByCategory,
+  totalMenuCount,
   isCategoryOpen: controlledCategoryOpen,
   onToggleCategoryOpen,
 }: MenuToolbarProps) {
+  const dynamicCategoryItems = categories
+    ? [
+        { name: "Semua Kategori", count: totalMenuCount ?? 0 },
+        { isDivider: true as const },
+        ...categories.map((cat) => ({
+          name: cat,
+          count: itemCountsByCategory?.[cat] ?? 0,
+        })),
+      ]
+    : CATEGORY_ITEMS;
   return (
     <div className="border-specular-neutral relative z-20 flex min-h-[62px] shrink-0 flex-col items-stretch justify-between gap-3 rounded-[14px] bg-white p-3 px-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none md:flex-row md:items-center">
       {/* Toolbar Left: Search Input + Kategori Dropdown + Station Dropdown */}
@@ -89,7 +105,7 @@ export function MenuToolbar({
             align="start"
             className="w-[220px] rounded-[12px] bg-white p-1.5 shadow-[0_10px_24px_-4px_rgba(0,0,0,0.12),0_2px_6px_rgba(0,0,0,0.04)]"
           >
-            {CATEGORY_ITEMS.map((item, idx) => {
+            {dynamicCategoryItems.map((item, idx) => {
               if (item.isDivider) {
                 return <DropdownMenuSeparator key={`div-${idx}`} className="my-1 bg-[#F4F4F5]" />;
               }

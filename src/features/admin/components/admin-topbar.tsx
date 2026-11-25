@@ -1,6 +1,26 @@
 "use client";
 
-import { HelpCircle, Mail, Bell, ChevronsUpDown } from "lucide-react";
+import Link from "next/link";
+import type { Route } from "next";
+import {
+  HelpCircle,
+  Mail,
+  Bell,
+  ChevronsUpDown,
+  Settings,
+  ShieldCheck,
+  KeyRound,
+  LogOut,
+} from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useSessionProfile } from "./use-session-profile";
 
 interface AdminTopbarProps {
   greeting?: string;
@@ -8,57 +28,100 @@ interface AdminTopbarProps {
   userRole?: string;
 }
 
-export function AdminTopbar({
-  greeting = "Good afternoon, Ana",
-  userName = "Ana R.",
-  userRole = "Shift · Counter",
-}: AdminTopbarProps) {
+export function AdminTopbar({ greeting, userName, userRole }: AdminTopbarProps) {
+  const profile = useSessionProfile();
+  const displayName = userName ?? profile.name;
+  const displayRole = userRole ?? profile.roleLabel;
+  const displayGreeting = greeting ?? `Selamat datang, ${displayName}`;
+
   return (
     <header className="flex h-[68px] w-full shrink-0 items-center justify-between px-4 py-2.5 select-none lg:px-6">
       {/* Left Title */}
-      <h1 className="text-[20px] font-semibold tracking-[-0.5px] text-[#111827]">{greeting}</h1>
+      <h1 className="truncate text-[20px] font-semibold tracking-[-0.5px] text-[#111827]">
+        {displayGreeting}
+      </h1>
 
       {/* Right Actions & Profile */}
       <div className="flex items-center gap-3.5">
         {/* Icon Actions */}
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            title="Bantuan / Help"
+          <Link
+            href={"/admin/settings" as Route}
+            title="Bantuan & Pengaturan"
+            aria-label="Bantuan & Pengaturan"
             className="border-specular-neutral flex h-[32px] w-[32px] items-center justify-center rounded-full bg-white text-zinc-600 shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
           >
             <HelpCircle className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            title="Pesan / Messages"
+          </Link>
+          <Link
+            href={"/admin/laporan" as Route}
+            title="Ringkasan Laporan"
+            aria-label="Ringkasan Laporan"
             className="border-specular-neutral flex h-[32px] w-[32px] items-center justify-center rounded-full bg-white text-zinc-600 shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
           >
             <Mail className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            title="Notifikasi / Notifications"
+          </Link>
+          <Link
+            href={"/admin/settings/notifikasi" as Route}
+            title="Preferensi Notifikasi"
+            aria-label="Preferensi Notifikasi"
             className="border-specular-neutral relative flex h-[32px] w-[32px] items-center justify-center rounded-full bg-white text-zinc-600 shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
           >
             <Bell className="h-3.5 w-3.5" />
             <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#EF4444] ring-2 ring-white" />
-          </button>
+          </Link>
         </div>
 
-        {/* Profile Pill */}
-        <div className="flex h-[36px] cursor-pointer items-center gap-2.5 rounded-full py-0.5 pr-1.5 pl-1 transition-colors hover:bg-black/[0.03]">
-          <div className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-full bg-[#18181B] text-[12px] font-semibold text-white">
-            AR
-          </div>
-          <div className="flex flex-col text-left">
-            <span className="text-[13px] leading-[15px] font-semibold text-[#111827]">
-              {userName}
-            </span>
-            <span className="text-[11px] leading-[13px] text-[#8C929E]">{userRole}</span>
-          </div>
-          <ChevronsUpDown className="ml-0.5 h-3.5 w-3.5 text-zinc-400" />
-        </div>
+        {/* Profile Pill Dropdown */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="flex h-[36px] cursor-pointer items-center gap-2.5 rounded-full py-0.5 pr-1.5 pl-1 transition-colors hover:bg-black/[0.03] focus:outline-none"
+            >
+              <div className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-full bg-[#18181B] text-[12px] font-semibold text-white">
+                {profile.initials}
+              </div>
+              <div className="hidden flex-col text-left sm:flex">
+                <span className="text-[13px] leading-[15px] font-semibold text-[#111827]">
+                  {displayName}
+                </span>
+                <span className="text-[11px] leading-[13px] text-[#8C929E]">{displayRole}</span>
+              </div>
+              <ChevronsUpDown className="ml-0.5 h-3.5 w-3.5 text-zinc-400" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+              Akun &amp; Outlet
+            </DropdownMenuLabel>
+            <DropdownMenuItem asChild>
+              <Link href={"/admin/settings" as Route} className="cursor-pointer">
+                <Settings className="mr-2 size-4" />
+                Pengaturan Sistem
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href={"/admin/settings/roles" as Route} className="cursor-pointer">
+                <ShieldCheck className="mr-2 size-4" />
+                Matriks Hak Akses
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href={"/auth/ganti-password" as Route} className="cursor-pointer">
+                <KeyRound className="mr-2 size-4" />
+                Ganti Password
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild className="text-rose-600 focus:text-rose-600">
+              <Link href={"/auth/login?logout=1" as Route} className="cursor-pointer">
+                <LogOut className="mr-2 size-4" />
+                Keluar
+              </Link>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );

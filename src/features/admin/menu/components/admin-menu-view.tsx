@@ -1,12 +1,21 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { AdminTopbar } from "@/features/admin/components/admin-topbar";
 import { MenuKpiCards } from "./menu-kpi-cards";
 import { MenuToolbar } from "./menu-toolbar";
 import { MenuCatalogTable } from "./menu-catalog-table";
-import { AddMenuModal } from "./add-menu-modal";
+
+const AddMenuModal = dynamic(() => import("./add-menu-modal").then((m) => m.AddMenuModal), {
+  ssr: false,
+});
+
+const KelolaKategoriDrawer = dynamic(
+  () => import("./kelola-kategori-drawer").then((m) => m.KelolaKategoriDrawer),
+  { ssr: false },
+);
 import { INITIAL_MENU_ITEMS, INITIAL_MENU_KPIS } from "../data";
 import type { AdminMenuItem, MenuKpiSummary } from "../types";
 
@@ -16,14 +25,23 @@ export function AdminMenuView() {
   const initialFilterOpen = searchParams?.get("filter") === "open";
 
   const [items, setItems] = useState<AdminMenuItem[]>(INITIAL_MENU_ITEMS);
+  const [categories, setCategories] = useState<string[]>([
+    "Curries & Mains",
+    "Tandoor & Grill",
+    "Breads & Naan",
+    "Beverages",
+    "Appetizers & Snacks",
+    "Desserts",
+  ]);
   const [searchQuery, setSearchQuery] = useState(initialQ);
   const [selectedCategory, setSelectedCategory] = useState("Semua Kategori");
   const [selectedStation, setSelectedStation] = useState("Semua Station");
   const [kpiFilter, setKpiFilter] = useState<"all" | "active" | "sold_out">("all");
   const [isCategoryOpen, setIsCategoryOpen] = useState(initialFilterOpen);
 
-  // Modal State
+  // Drawer State
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isCategoryDrawerOpen, setIsCategoryDrawerOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<AdminMenuItem | null>(null);
 
   // Dynamic KPI Summary calculated from current items
@@ -47,6 +65,24 @@ export function AdminMenuView() {
       marginChangePercent: INITIAL_MENU_KPIS.marginChangePercent,
     };
   }, [items]);
+
+  const itemCountsByCategory = useMemo(() => {
+    return categories.reduce<Record<string, number>>((acc, cat) => {
+      acc[cat] = items.filter((item) => item.category === cat).length;
+      return acc;
+    }, {});
+  }, [categories, items]);
+
+  const handleAddCategory = (categoryName: string) => {
+    setCategories((prev) => [...prev, categoryName]);
+  };
+
+  const handleDeleteCategory = (categoryName: string) => {
+    setCategories((prev) => prev.filter((c) => c !== categoryName));
+    if (selectedCategory === categoryName) {
+      setSelectedCategory("Semua Kategori");
+    }
+  };
 
   // Filtered Items for Catalog Table
   const filteredItems = useMemo(() => {
@@ -137,12 +173,10 @@ export function AdminMenuView() {
               selectedStation={selectedStation}
               onStationChange={setSelectedStation}
               onAddMenuClick={handleOpenAddModal}
-              onManageCategoriesClick={() => {
-                const cat = prompt("Tambah Kategori Baru:", "");
-                if (cat) {
-                  setSelectedCategory(cat);
-                }
-              }}
+              onManageCategoriesClick={() => setIsCategoryDrawerOpen(true)}
+              categories={categories}
+              itemCountsByCategory={itemCountsByCategory}
+              totalMenuCount={items.length}
               isCategoryOpen={isCategoryOpen}
               onToggleCategoryOpen={() => setIsCategoryOpen((prev) => !prev)}
             />
@@ -161,13 +195,29 @@ export function AdminMenuView() {
         </div>
       </div>
 
-      {/* Add / Edit Menu Modal */}
-      <AddMenuModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSave={handleSaveItem}
-        editItem={editingItem}
-      />
+      {/* Add / Edit Menu Right Drawer */}
+      {isModalOpen && (
+        <AddMenuModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          onSave={handleSaveItem}
+          editItem={editingItem}
+          categories={categories}
+        />
+      )}
+
+      {/* Kelola Kategori Right Drawer */}
+      {isCategoryDrawerOpen && (
+        <KelolaKategoriDrawer
+          isOpen={isCategoryDrawerOpen}
+          onClose={() => setIsCategoryDrawerOpen(false)}
+          categories={categories}
+          items={items}
+          onAddCategory={handleAddCategory}
+          onDeleteCategory={handleDeleteCategory}
+          onSelectCategoryFilter={setSelectedCategory}
+        />
+      )}
     </div>
   );
 }

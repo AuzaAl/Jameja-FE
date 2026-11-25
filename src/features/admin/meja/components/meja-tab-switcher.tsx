@@ -4,19 +4,19 @@ import { Printer, Plus, Check } from "lucide-react";
 
 interface MejaTabSwitcherProps {
   activeTab: "daftar" | "denah";
+  totalTables: number;
   onTabChange: (tab: "daftar" | "denah") => void;
   onPrintAllQr?: () => void;
   onAddTable?: () => void;
-  onAddArea?: () => void;
   onSaveLayout?: () => void;
 }
 
 export function MejaTabSwitcher({
   activeTab,
+  totalTables,
   onTabChange,
   onPrintAllQr,
   onAddTable,
-  onAddArea,
   onSaveLayout,
 }: MejaTabSwitcherProps) {
   const darkBtnStyle = {
@@ -36,7 +36,7 @@ export function MejaTabSwitcher({
               : "font-medium text-[#52525B] hover:text-zinc-900"
           }`}
         >
-          Daftar Meja &amp; QR (14)
+          Daftar Meja &amp; QR ({totalTables})
         </button>
         <button
           type="button"
@@ -78,21 +78,21 @@ export function MejaTabSwitcher({
           </>
         ) : (
           <>
-            {/* Tambah Area (Figcraft Tab 2: size 137x38, bg #FFFFFF) */}
+            {/* Tambah Meja langsung dari tab Denah */}
             <button
               type="button"
-              onClick={onAddArea}
-              className="border-specular-neutral flex h-[38px] items-center gap-2 rounded-[10px] bg-white px-4 text-[13px] font-medium text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
+              onClick={onAddTable}
+              className="border-specular-neutral flex h-[38px] cursor-pointer items-center gap-2 rounded-[10px] bg-white px-4 text-[13px] font-medium text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
             >
               <Plus className="h-3.5 w-3.5 text-[#18181B]" />
-              <span>Tambah Area</span>
+              <span>Tambah Meja</span>
             </button>
 
-            {/* Simpan Tata Letak (Figcraft Tab 2: size 168x36, linear gradient) */}
+            {/* Simpan Tata Letak */}
             <button
               type="button"
               onClick={onSaveLayout}
-              className="border-specular-primary flex h-[36px] items-center gap-2 rounded-[10px] px-4 text-[13px] font-semibold text-white shadow-[0_2px_4px_rgba(0,0,0,0.25)] transition-all hover:brightness-110 active:scale-95"
+              className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-2 rounded-[10px] px-4 text-[13px] font-semibold text-white shadow-[0_2px_4px_rgba(0,0,0,0.25)] transition-all hover:brightness-110 active:scale-95"
               style={darkBtnStyle}
             >
               <Check className="h-4 w-4 text-white" />

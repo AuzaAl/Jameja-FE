@@ -1,13 +1,5 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+import { redirect } from "next/navigation";
 
-export default function Page() {
-  return (
-    <PagePlaceholder
-      title="Printer struk dan dapur"
-      route="/admin/settings/print"
-      description="Scaffold page. Build the real UI from the design tasks (03.x)."
-      device="Desktop"
-      tags={[]}
-    />
-  );
+export default function AdminSettingsPrintRedirect() {
+  redirect("/admin/settings#printer");
 }

@@ -1,5 +1,11 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { AdminUserView } from "@/features/admin/user/components/admin-user-view";
+
+export const metadata: Metadata = {
+  title: "User & Hak Akses | JaMeja POS",
+  description: "Kelola akun staf, shift operasional, dan matriks hak akses pengguna JaMeja.",
+};
 
 export default function AdminUserPage() {
   return (

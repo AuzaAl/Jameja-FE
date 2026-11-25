@@ -10,6 +10,9 @@ export const ADMIN_TABLES_DATA: AdminTableItem[] = [
     capacity: 4,
     status: "QR Aktif",
     todayScans: 24,
+    floorStatus: "Terisi",
+    x: 48,
+    y: 96,
   },
   {
     id: "table-t02",
@@ -20,6 +23,9 @@ export const ADMIN_TABLES_DATA: AdminTableItem[] = [
     capacity: 2,
     status: "QR Aktif",
     todayScans: 12,
+    floorStatus: "Tersedia",
+    x: 224,
+    y: 96,
   },
   {
     id: "table-t03",
@@ -30,6 +36,9 @@ export const ADMIN_TABLES_DATA: AdminTableItem[] = [
     capacity: 4,
     status: "QR Aktif",
     todayScans: 19,
+    floorStatus: "Billing",
+    x: 400,
+    y: 96,
   },
   {
     id: "table-t04",
@@ -40,6 +49,9 @@ export const ADMIN_TABLES_DATA: AdminTableItem[] = [
     capacity: 4,
     status: "QR Aktif",
     todayScans: 18,
+    floorStatus: "Terisi",
+    x: 576,
+    y: 96,
   },
   {
     id: "table-t05",
@@ -50,6 +62,9 @@ export const ADMIN_TABLES_DATA: AdminTableItem[] = [
     capacity: 6,
     status: "QR Aktif",
     todayScans: 15,
+    floorStatus: "Reserved",
+    x: 752,
+    y: 96,
   },
   {
     id: "table-t06",
@@ -60,6 +75,9 @@ export const ADMIN_TABLES_DATA: AdminTableItem[] = [
     capacity: 2,
     status: "QR Aktif",
     todayScans: 8,
+    floorStatus: "Tersedia",
+    x: 928,
+    y: 96,
   },
   {
     id: "table-t07",
@@ -70,6 +88,9 @@ export const ADMIN_TABLES_DATA: AdminTableItem[] = [
     capacity: 4,
     status: "QR Aktif",
     todayScans: 11,
+    floorStatus: "Terisi",
+    x: 48,
+    y: 256,
   },
   {
     id: "table-t08",
@@ -80,6 +101,9 @@ export const ADMIN_TABLES_DATA: AdminTableItem[] = [
     capacity: 6,
     status: "QR Aktif",
     todayScans: 6,
+    floorStatus: "Terisi",
+    x: 224,
+    y: 256,
   },
   {
     id: "table-t09",
@@ -90,6 +114,9 @@ export const ADMIN_TABLES_DATA: AdminTableItem[] = [
     capacity: 4,
     status: "QR Aktif",
     todayScans: 14,
+    floorStatus: "Tersedia",
+    x: 400,
+    y: 256,
   },
   {
     id: "table-t10",
@@ -100,6 +127,9 @@ export const ADMIN_TABLES_DATA: AdminTableItem[] = [
     capacity: 4,
     status: "Nonaktif",
     todayScans: 0,
+    floorStatus: "Tersedia",
+    x: 576,
+    y: 256,
   },
   {
     id: "table-t11",
@@ -110,6 +140,9 @@ export const ADMIN_TABLES_DATA: AdminTableItem[] = [
     capacity: 4,
     status: "QR Aktif",
     todayScans: 9,
+    floorStatus: "Terisi",
+    x: 752,
+    y: 256,
   },
   {
     id: "table-t12",
@@ -120,6 +153,9 @@ export const ADMIN_TABLES_DATA: AdminTableItem[] = [
     capacity: 2,
     status: "QR Aktif",
     todayScans: 16,
+    floorStatus: "Reserved",
+    x: 928,
+    y: 256,
   },
   {
     id: "table-t13",
@@ -130,6 +166,9 @@ export const ADMIN_TABLES_DATA: AdminTableItem[] = [
     capacity: 4,
     status: "QR Aktif",
     todayScans: 21,
+    floorStatus: "Tersedia",
+    x: 48,
+    y: 416,
   },
   {
     id: "table-t14",
@@ -140,5 +179,8 @@ export const ADMIN_TABLES_DATA: AdminTableItem[] = [
     capacity: 8,
     status: "QR Aktif",
     todayScans: 30,
+    floorStatus: "Tersedia",
+    x: 224,
+    y: 416,
   },
 ];

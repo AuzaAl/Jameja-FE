@@ -1,13 +1,11 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+import type { Metadata } from "next";
+import { ShiftKasirSettingsView } from "@/features/admin/settings/components/shift-kasir-settings-view";
 
-export default function Page() {
-  return (
-    <PagePlaceholder
-      title="Buka dan tutup shift, hitung uang"
-      route="/admin/settings/shift-kasir"
-      description="Scaffold page. Build the real UI from the design tasks (03.x)."
-      device="Desktop"
-      tags={["Celah"]}
-    />
-  );
+export const metadata: Metadata = {
+  title: "Aturan Shift & Kasir | JaMeja POS",
+  description: "Konfigurasi modal kas awal, toleransi selisih kas, dan blind count tutup shift.",
+};
+
+export default function AdminShiftKasirSettingsPage() {
+  return <ShiftKasirSettingsView />;
 }

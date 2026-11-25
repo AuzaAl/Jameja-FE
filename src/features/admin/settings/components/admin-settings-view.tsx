@@ -1,12 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { Check } from "lucide-react";
+import { toast } from "sonner";
 import { AdminTopbar } from "@/features/admin/components/admin-topbar";
 import { ProfilStrukSection } from "./profil-struk-section";
 import { PrinterRoutingSection } from "./printer-routing-section";
 import { AturanSystemSection } from "./aturan-system-section";
-import { ResetConfirmationModal } from "./reset-confirmation-modal";
+
+const ResetConfirmationModal = dynamic(
+  () => import("./reset-confirmation-modal").then((m) => m.ResetConfirmationModal),
+  { ssr: false },
+);
 import { DEFAULT_SETTINGS_DATA } from "../data";
 import type {
   AdminSettingsData,
@@ -18,13 +24,9 @@ import type {
 export function AdminSettingsView() {
   const [settings, setSettings] = useState<AdminSettingsData>(DEFAULT_SETTINGS_DATA);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 3200);
+    toast.success(msg.replace(/^✓\s*/, ""));
   };
 
   const handleProfileChange = (field: keyof OutletProfileSettings, value: string) => {
@@ -81,13 +83,6 @@ export function AdminSettingsView() {
         {/* Dashboard Well / Content Scroll Area */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3.5 pb-3.5">
           <main className="border-specular-neutral relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-[16px] bg-[#F5F6F8] p-4 lg:p-5">
-            {/* Toast Notification */}
-            {toastMessage && (
-              <div className="border-specular-neutral sticky top-0 z-50 animate-in self-end rounded-[10px] bg-[#18181B] px-4 py-2 text-[12.5px] font-medium text-white shadow-lg fade-in slide-in-from-top-2">
-                {toastMessage}
-              </div>
-            )}
-
             {/* Top Action Strip */}
             <div className="flex min-h-[38px] shrink-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
               {/* Left Status Line */}
@@ -122,27 +117,35 @@ export function AdminSettingsView() {
             </div>
 
             {/* Section 1: Profil Outlet & Format Struk */}
-            <ProfilStrukSection data={settings.outletProfile} onChange={handleProfileChange} />
+            <div id="profil">
+              <ProfilStrukSection data={settings.outletProfile} onChange={handleProfileChange} />
+            </div>
 
             {/* Section 2: Printer & Routing Station (Kitchen / Bar) */}
-            <PrinterRoutingSection
-              printers={settings.printers}
-              onTestAll={handleTestAllPrinters}
-              onTestPrinter={handleTestSinglePrinter}
-            />
+            <div id="printer">
+              <PrinterRoutingSection
+                printers={settings.printers}
+                onTestAll={handleTestAllPrinters}
+                onTestPrinter={handleTestSinglePrinter}
+              />
+            </div>
 
             {/* Section 3: Aturan Table Session, Shift & Kas */}
-            <AturanSystemSection rules={settings.rules} onChangeRule={handleRuleChange} />
+            <div id="aturan">
+              <AturanSystemSection rules={settings.rules} onChangeRule={handleRuleChange} />
+            </div>
           </main>
         </div>
       </div>
 
       {/* Modal · Konfirmasi Reset */}
-      <ResetConfirmationModal
-        isOpen={isResetModalOpen}
-        onClose={() => setIsResetModalOpen(false)}
-        onConfirm={handleResetToDefault}
-      />
+      {isResetModalOpen && (
+        <ResetConfirmationModal
+          isOpen={isResetModalOpen}
+          onClose={() => setIsResetModalOpen(false)}
+          onConfirm={handleResetToDefault}
+        />
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { BarChart3, Banknote, ShoppingBag, TrendingUp } from "lucide-react";
+import { AnimatedCounter } from "@/components/shared/animated-counter";
 import { StatKpiCard } from "@/components/shared/stat-kpi-card";
 import type { ReportKpiItem } from "../types";
 
@@ -29,7 +30,7 @@ export function ReportsKpiCards({ items }: ReportsKpiCardsProps) {
         <StatKpiCard
           key={kpi.id}
           label={kpi.title}
-          value={kpi.value}
+          value={<AnimatedCounter value={kpi.value} />}
           delta={kpi.changeText}
           deltaTone={kpi.changeText.startsWith("-") ? "negative" : "positive"}
           hint={`${kpi.subText} · ${kpi.actionText}`}

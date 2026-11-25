@@ -1,5 +1,11 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { AdminPembayaranView } from "@/features/admin/pembayaran/components/admin-pembayaran-view";
+
+export const metadata: Metadata = {
+  title: "Pembayaran & Pajak | JaMeja POS",
+  description: "Atur metode pembayaran, tarif pajak/service charge, dan kredensial gateway.",
+};
 
 export default function AdminPembayaranPage() {
   return (

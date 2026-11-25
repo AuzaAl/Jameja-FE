@@ -1,8 +1,76 @@
 "use client";
 
+import { useState } from "react";
 import { Info, ChevronDown } from "lucide-react";
+import { AnimatedCounter } from "@/components/shared/animated-counter";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis } from "recharts";
+
+type RevenuePeriod = "This Month" | "Last 6 Months";
+
+interface RevenuePoint {
+  label: string;
+  fullLabel: string;
+  value: number;
+}
+
+const REVENUE_DATA: Record<
+  RevenuePeriod,
+  { total: string; badge: string; points: RevenuePoint[] }
+> = {
+  "This Month": {
+    total: "$20,520.32",
+    badge: "+12.4% ↑",
+    points: [
+      { label: "Jan", fullLabel: "January", value: 4200 },
+      { label: "Feb", fullLabel: "February", value: 5800 },
+      { label: "Mar", fullLabel: "March", value: 5300 },
+      { label: "Apr", fullLabel: "April", value: 8689.2 },
+      { label: "May", fullLabel: "May", value: 7450 },
+      { label: "Jun", fullLabel: "June", value: 6950 },
+    ],
+  },
+  "Last 6 Months": {
+    total: "$48,910.80",
+    badge: "+18.2% ↑",
+    points: [
+      { label: "Jul", fullLabel: "July", value: 6400 },
+      { label: "Aug", fullLabel: "August", value: 8689.2 },
+      { label: "Sep", fullLabel: "September", value: 7900 },
+      { label: "Oct", fullLabel: "October", value: 9120 },
+      { label: "Nov", fullLabel: "November", value: 8150 },
+      { label: "Dec", fullLabel: "December", value: 9850 },
+    ],
+  },
+};
+
+function formatCurrency(value: number): string {
+  return `$${value.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+interface CustomTooltipProps {
+  active?: boolean;
+  payload?: Array<{ payload: RevenuePoint }>;
+}
+
+function RevenueTooltip({ active, payload }: CustomTooltipProps) {
+  if (!active || !payload?.length) return null;
+  const item = payload[0].payload;
+
+  return (
+    <div className="border-specular-neutral flex items-center gap-1.5 rounded-[10px] bg-white px-3 py-1 shadow-[0_6px_16px_rgba(15,23,42,0.06)]">
+      <span className="text-[12px] text-[#6B7280]">{item.fullLabel} :</span>
+      <span className="text-[13px] font-semibold text-[#111827]">{formatCurrency(item.value)}</span>
+    </div>
+  );
+}
 
 export function EarningOverviewCard() {
+  const [period, setPeriod] = useState<RevenuePeriod>("This Month");
+  const current = REVENUE_DATA[period];
+
   return (
     <div className="border-specular-neutral flex min-w-0 flex-1 flex-col justify-between rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.02)] select-none">
       {/* Card Header */}
@@ -13,93 +81,75 @@ export function EarningOverviewCard() {
         </div>
         <button
           type="button"
-          className="border-specular-neutral flex h-[30px] items-center gap-1.5 rounded-[8px] bg-white px-2.5 text-[12.5px] font-medium text-[#1F2937] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
+          onClick={() =>
+            setPeriod((prev) => (prev === "This Month" ? "Last 6 Months" : "This Month"))
+          }
+          className="border-specular-neutral flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[8px] bg-white px-2.5 text-[12.5px] font-medium text-[#1F2937] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
         >
-          <span>This Month</span>
+          <span>{period}</span>
           <ChevronDown className="h-3.5 w-3.5 text-zinc-500" />
         </button>
       </div>
 
       {/* Metric Row */}
-      <div className="mt-2 flex items-center gap-2.5">
-        <span className="text-[27px] leading-tight font-medium tracking-[-0.54px] text-[#111827]">
-          $20,520.32
-        </span>
+      <div className="mt-1.5 flex items-center gap-2.5">
+        <AnimatedCounter
+          value={current.total}
+          className="text-[27px] leading-tight font-medium tracking-[-0.54px] text-[#111827]"
+        />
         <span className="flex h-[23px] shrink-0 items-center rounded-full bg-[#161922] px-[9px] text-[11px] font-medium text-white">
-          +12.4% ↑
+          {current.badge}
         </span>
       </div>
 
-      {/* Chart Wrap */}
-      <div className="relative mt-2 pt-6 pb-1">
-        {/* Tooltip positioned over August */}
-        <div className="border-specular-neutral absolute top-0 left-[55%] z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-[10px] bg-white px-3 py-1 shadow-[0_6px_16px_rgba(15,23,42,0.06)]">
-          <span className="text-[12px] text-[#6B7280]">August :</span>
-          <span className="text-[13px] font-semibold text-[#111827]">$8,689.20</span>
-        </div>
-
-        {/* SVG Area Line Chart */}
-        <div className="relative h-[86px] w-full">
-          <svg
-            className="h-full w-full overflow-visible"
-            viewBox="0 0 447 86"
-            preserveAspectRatio="none"
-            fill="none"
+      {/* Interactive Recharts Area Chart */}
+      <div className="mt-2.5 h-[116px] w-full">
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+          <AreaChart
+            key={period}
+            data={current.points}
+            margin={{ top: 8, right: 6, left: 6, bottom: 0 }}
           >
             <defs>
               <linearGradient id="revenueAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#1B6EF3" stopOpacity="0.22" />
-                <stop offset="100%" stopColor="#1B6EF3" stopOpacity="0" />
+                <stop offset="0%" stopColor="#1B6EF3" stopOpacity={0.22} />
+                <stop offset="100%" stopColor="#1B6EF3" stopOpacity={0} />
               </linearGradient>
             </defs>
 
-            {/* Horizontal Grid lines */}
-            <line x1="0" y1="15" x2="447" y2="15" stroke="#F3F4F6" strokeWidth="1" />
-            <line x1="0" y1="45" x2="447" y2="45" stroke="#F3F4F6" strokeWidth="1" />
-            <line x1="0" y1="78" x2="447" y2="78" stroke="#F3F4F6" strokeWidth="1" />
+            <CartesianGrid stroke="#F3F4F6" strokeDasharray="0" />
 
-            {/* Vertical grid lines */}
-            <line x1="89.4" y1="10" x2="89.4" y2="78" stroke="#F3F4F6" strokeWidth="1" />
-            <line x1="178.8" y1="10" x2="178.8" y2="78" stroke="#F3F4F6" strokeWidth="1" />
-            <line
-              x1="266.2"
-              y1="15"
-              x2="266.2"
-              y2="78"
-              stroke="#3B82F6"
-              strokeWidth="1"
-              strokeDasharray="2 2"
-            />
-            <line x1="357.6" y1="10" x2="357.6" y2="78" stroke="#F3F4F6" strokeWidth="1" />
-
-            {/* Area Fill */}
-            <path
-              d="M 0 70 C 45 65, 80 50, 120 54 C 160 58, 200 25, 240 20 C 262 14, 280 18, 320 28 C 360 38, 400 48, 447 38 L 447 86 L 0 86 Z"
-              fill="url(#revenueAreaGrad)"
+            <XAxis
+              dataKey="label"
+              axisLine={false}
+              tickLine={false}
+              tick={{ fill: "#9CA3AF", fontSize: 11 }}
+              dy={4}
             />
 
-            {/* Curved Line */}
-            <path
-              d="M 0 70 C 45 65, 80 50, 120 54 C 160 58, 200 25, 240 20 C 262 14, 280 18, 320 28 C 360 38, 400 48, 447 38"
+            <Tooltip
+              cursor={{ stroke: "#3B82F6", strokeWidth: 1, strokeDasharray: "3 3" }}
+              content={<RevenueTooltip />}
+            />
+
+            <Area
+              type="monotone"
+              dataKey="value"
               stroke="#1B6EF3"
-              strokeWidth="1.83"
-              strokeLinecap="round"
+              strokeWidth={1.85}
+              fill="url(#revenueAreaGrad)"
+              isAnimationActive
+              animationDuration={800}
+              animationEasing="ease-out"
+              activeDot={{
+                r: 4.5,
+                fill: "#1B6EF3",
+                stroke: "#FFFFFF",
+                strokeWidth: 2,
+              }}
             />
-
-            {/* Active Marker Point at August */}
-            <circle cx="266.2" cy="16.5" r="4.5" fill="#1B6EF3" stroke="#FFFFFF" strokeWidth="2" />
-          </svg>
-        </div>
-
-        {/* Axis Labels */}
-        <div className="flex items-center justify-between px-1 pt-1.5 text-[11px] text-[#9CA3AF]">
-          <span>Jan</span>
-          <span>Feb</span>
-          <span>Mar</span>
-          <span>Apr</span>
-          <span>May</span>
-          <span>Jun</span>
-        </div>
+          </AreaChart>
+        </ResponsiveContainer>
       </div>
     </div>
   );

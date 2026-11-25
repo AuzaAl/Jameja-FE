@@ -1,11 +1,25 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AdminTopbar } from "@/features/admin/components/admin-topbar";
 import { ReportsKpiCards } from "./reports-kpi-cards";
 import { ReportsToolbar } from "./reports-toolbar";
-import { SalesTrendCard } from "./sales-trend-card";
-import { ProductsAndPaymentsCard } from "./products-and-payments-card";
+
+const SalesTrendCard = dynamic(() => import("./sales-trend-card").then((m) => m.SalesTrendCard), {
+  loading: () => <Skeleton className="h-[580px] w-full rounded-[16px] bg-white/80" />,
+});
+
+const ProductsAndPaymentsCard = dynamic(
+  () => import("./products-and-payments-card").then((m) => m.ProductsAndPaymentsCard),
+  { loading: () => <Skeleton className="h-[640px] w-full rounded-[16px] bg-white/80" /> },
+);
+
+const ExportLaporanModal = dynamic(
+  () => import("./export-laporan-modal").then((m) => m.ExportLaporanModal),
+  { ssr: false },
+);
 import {
   REPORT_KPIS,
   DAILY_REVENUE_POINTS,
@@ -19,9 +33,10 @@ export function AdminReportsView() {
   const [selectedPeriod, setSelectedPeriod] = useState("Bulan Ini");
   const [dateRange, setDateRange] = useState("1 Nov - 11 Nov 2026");
   const [selectedOutlet, setSelectedOutlet] = useState("Semua Outlet");
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
   const handleExport = () => {
-    alert("Mengekspor laporan keuangan & analitik format .xlsx / .pdf...");
+    setIsExportModalOpen(true);
   };
 
   return (
@@ -63,6 +78,23 @@ export function AdminReportsView() {
           </main>
         </div>
       </div>
+
+      {isExportModalOpen && (
+        <ExportLaporanModal
+          isOpen={isExportModalOpen}
+          onClose={() => setIsExportModalOpen(false)}
+          period={selectedPeriod}
+          dateRange={dateRange}
+          outlet={selectedOutlet}
+          reportData={{
+            kpis: REPORT_KPIS,
+            dailyRevenue: DAILY_REVENUE_POINTS,
+            categories: CATEGORY_DISTRIBUTION,
+            topMenus: TOP_5_BESTSELLERS,
+            paymentChannels: PAYMENT_CHANNELS,
+          }}
+        />
+      )}
     </div>
   );
 }

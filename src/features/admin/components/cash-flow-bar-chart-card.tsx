@@ -1,31 +1,118 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Info, ChevronDown } from "lucide-react";
+import { AnimatedCounter } from "@/components/shared/animated-counter";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
-const MONTHS_DATA = [
-  { month: "Jan", height: 36, isHovered: false },
-  { month: "Feb", height: 52, isHovered: false },
-  { month: "Mar", height: 44, isHovered: false },
-  { month: "Apr", height: 60, isHovered: false },
-  { month: "May", height: 48, isHovered: false },
-  { month: "Jun", height: 68, isHovered: false },
-  { month: "Jul", height: 54, isHovered: false },
-  {
-    month: "Aug",
-    height: 86,
-    isHovered: true,
-    tooltipDate: "August 2025 :",
-    tooltipVal: "$8,689.20",
+type OrderTab = "all" | "dine_in" | "takeaway";
+type PeriodMode = "Yearly" | "H2";
+
+interface CashFlowPoint {
+  month: string;
+  fullLabel: string;
+  value: number;
+  isDefaultPeak?: boolean;
+}
+
+const DATA_BY_TAB: Record<OrderTab, { total: string; points: CashFlowPoint[] }> = {
+  all: {
+    total: "$342,323.44",
+    points: [
+      { month: "Jan", fullLabel: "January 2025", value: 12400 },
+      { month: "Feb", fullLabel: "February 2025", value: 18200 },
+      { month: "Mar", fullLabel: "March 2025", value: 15100 },
+      { month: "Apr", fullLabel: "April 2025", value: 21400 },
+      { month: "May", fullLabel: "May 2025", value: 16800 },
+      { month: "Jun", fullLabel: "June 2025", value: 23900 },
+      { month: "Jul", fullLabel: "July 2025", value: 19100 },
+      { month: "Aug", fullLabel: "August 2025", value: 28689.2, isDefaultPeak: true },
+      { month: "Sep", fullLabel: "September 2025", value: 20500 },
+      { month: "Oct", fullLabel: "October 2025", value: 22400 },
+      { month: "Nov", fullLabel: "November 2025", value: 17600 },
+      { month: "Dec", fullLabel: "December 2025", value: 25300 },
+    ],
   },
-  { month: "Sep", height: 58, isHovered: false },
-  { month: "Oct", height: 64, isHovered: false },
-  { month: "Nov", height: 50, isHovered: false },
-  { month: "Dec", height: 72, isHovered: false },
-];
+  dine_in: {
+    total: "$248,910.20",
+    points: [
+      { month: "Jan", fullLabel: "January 2025", value: 9100 },
+      { month: "Feb", fullLabel: "February 2025", value: 13400 },
+      { month: "Mar", fullLabel: "March 2025", value: 11200 },
+      { month: "Apr", fullLabel: "April 2025", value: 15900 },
+      { month: "May", fullLabel: "May 2025", value: 12500 },
+      { month: "Jun", fullLabel: "June 2025", value: 17800 },
+      { month: "Jul", fullLabel: "July 2025", value: 14100 },
+      { month: "Aug", fullLabel: "August 2025", value: 21450.5, isDefaultPeak: true },
+      { month: "Sep", fullLabel: "September 2025", value: 15200 },
+      { month: "Oct", fullLabel: "October 2025", value: 16800 },
+      { month: "Nov", fullLabel: "November 2025", value: 13100 },
+      { month: "Dec", fullLabel: "December 2025", value: 18900 },
+    ],
+  },
+  takeaway: {
+    total: "$93,413.24",
+    points: [
+      { month: "Jan", fullLabel: "January 2025", value: 3300 },
+      { month: "Feb", fullLabel: "February 2025", value: 4800 },
+      { month: "Mar", fullLabel: "March 2025", value: 3900 },
+      { month: "Apr", fullLabel: "April 2025", value: 5500 },
+      { month: "May", fullLabel: "May 2025", value: 4300 },
+      { month: "Jun", fullLabel: "June 2025", value: 6100 },
+      { month: "Jul", fullLabel: "July 2025", value: 5000 },
+      { month: "Aug", fullLabel: "August 2025", value: 7238.7, isDefaultPeak: true },
+      { month: "Sep", fullLabel: "September 2025", value: 5300 },
+      { month: "Oct", fullLabel: "October 2025", value: 5600 },
+      { month: "Nov", fullLabel: "November 2025", value: 4500 },
+      { month: "Dec", fullLabel: "December 2025", value: 6400 },
+    ],
+  },
+};
+
+function formatCurrency(value: number): string {
+  return `$${value.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+interface CustomTooltipProps {
+  active?: boolean;
+  payload?: Array<{ payload: CashFlowPoint }>;
+}
+
+function CashFlowTooltip({ active, payload }: CustomTooltipProps) {
+  if (!active || !payload?.length) return null;
+  const item = payload[0].payload;
+
+  return (
+    <div className="border-specular-neutral flex flex-col items-center gap-0.5 rounded-[10px] bg-white px-3.5 py-1.5 whitespace-nowrap shadow-[0_8px_20px_rgba(15,23,42,0.08)]">
+      <span className="text-[11.5px] text-[#6B7280]">{item.fullLabel} :</span>
+      <span className="text-[14.5px] font-semibold text-[#111827]">
+        {formatCurrency(item.value)}
+      </span>
+    </div>
+  );
+}
 
 export function CashFlowBarChartCard() {
-  const [activeTab, setActiveTab] = useState<"all" | "dine_in" | "takeaway">("all");
+  const [activeTab, setActiveTab] = useState<OrderTab>("all");
+  const [period, setPeriod] = useState<PeriodMode>("Yearly");
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+
+  const currentData = DATA_BY_TAB[activeTab];
+  const chartData = useMemo(() => {
+    return period === "Yearly" ? currentData.points : currentData.points.slice(6);
+  }, [currentData.points, period]);
 
   return (
     <div className="border-specular-neutral flex w-full flex-col justify-between rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.02)] select-none">
@@ -37,117 +124,115 @@ export function CashFlowBarChartCard() {
         </div>
         <button
           type="button"
-          className="border-specular-neutral flex h-[30px] items-center gap-1.5 rounded-[8px] bg-white px-2.5 text-[12.5px] font-medium text-[#1F2937] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
+          onClick={() => setPeriod((prev) => (prev === "Yearly" ? "H2" : "Yearly"))}
+          className="border-specular-neutral flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[8px] bg-white px-2.5 text-[12.5px] font-medium text-[#1F2937] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
         >
-          <span>Yearly</span>
+          <span>{period === "Yearly" ? "Yearly" : "Jul – Dec"}</span>
           <ChevronDown className="h-3.5 w-3.5 text-zinc-500" />
         </button>
       </div>
 
       {/* Metric Row */}
-      <div className="mt-2">
-        <span className="text-[27px] leading-tight font-medium tracking-[-0.54px] text-[#111827]">
-          $342,323.44
-        </span>
+      <div className="mt-1.5">
+        <AnimatedCounter
+          value={currentData.total}
+          className="text-[27px] leading-tight font-medium tracking-[-0.54px] text-[#111827]"
+        />
       </div>
 
       {/* Tabs Row */}
-      <div className="mt-3 flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setActiveTab("all")}
-          className={`h-[26px] rounded-full px-[13px] text-[12px] font-medium transition-all ${
-            activeTab === "all" ? "bg-[#161922] text-white" : "text-[#4B5563] hover:text-[#111827]"
-          }`}
-        >
-          All Orders
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("dine_in")}
-          className={`h-[26px] rounded-full px-[13px] text-[12px] font-medium transition-all ${
-            activeTab === "dine_in"
-              ? "bg-[#161922] text-white"
-              : "text-[#4B5563] hover:text-[#111827]"
-          }`}
-        >
-          Dine-in
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("takeaway")}
-          className={`h-[26px] rounded-full px-[13px] text-[12px] font-medium transition-all ${
-            activeTab === "takeaway"
-              ? "bg-[#161922] text-white"
-              : "text-[#4B5563] hover:text-[#111827]"
-          }`}
-        >
-          Takeaway
-        </button>
+      <div className="mt-2.5 flex items-center gap-2">
+        {(
+          [
+            { key: "all", label: "All Orders" },
+            { key: "dine_in", label: "Dine-in" },
+            { key: "takeaway", label: "Takeaway" },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() => setActiveTab(tab.key)}
+            className={`h-[26px] cursor-pointer rounded-full px-[13px] text-[12px] font-medium transition-all ${
+              activeTab === tab.key
+                ? "bg-[#161922] text-white"
+                : "text-[#4B5563] hover:text-[#111827]"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
-      {/* Cash Flow Chart Widget */}
-      <div className="relative mt-4 flex items-end gap-2.5 pt-8 pb-1">
-        {/* Y-Axis */}
-        <div className="flex h-[112px] w-[28px] shrink-0 flex-col items-end justify-between pb-6 text-[11px] text-[#9CA3AF]">
-          <span>30k</span>
-          <span>20k</span>
-          <span>10k</span>
-          <span>0k</span>
-        </div>
+      {/* Interactive Recharts Bar Chart */}
+      <div className="mt-3 h-[148px] w-full">
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+          <BarChart
+            key={`${activeTab}-${period}`}
+            data={chartData}
+            margin={{ top: 8, right: 4, left: -20, bottom: 0 }}
+            barCategoryGap="22%"
+            onMouseLeave={() => setHoveredIndex(null)}
+          >
+            <defs>
+              <linearGradient id="cashFlowBarActive" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#0D5BE0" />
+                <stop offset="85%" stopColor="#76A9FF" />
+                <stop offset="100%" stopColor="#D9E7FF" />
+              </linearGradient>
+              <linearGradient id="cashFlowBarIdle" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#E5E7EB" />
+                <stop offset="100%" stopColor="#F3F4F6" />
+              </linearGradient>
+            </defs>
 
-        {/* Bars Container with Grid Lines */}
-        <div className="relative h-[112px] flex-1">
-          {/* Horizontal Grid lines */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 flex h-[88px] flex-col justify-between">
-            <div className="w-full border-b border-[#F3F4F6]" />
-            <div className="w-full border-b border-[#F3F4F6]" />
-            <div className="w-full border-b border-[#F3F4F6]" />
-            <div className="w-full border-b border-[#F3F4F6]" />
-          </div>
+            <CartesianGrid vertical={false} stroke="#F3F4F6" />
 
-          {/* 12 Bars */}
-          <div className="relative z-10 flex h-full w-full items-end justify-between px-2">
-            {MONTHS_DATA.map((item) => (
-              <div
-                key={item.month}
-                className="group relative flex cursor-pointer flex-col items-center"
-              >
-                {/* Tooltip for August (or hover) */}
-                {item.isHovered && item.tooltipVal && (
-                  <div className="border-specular-neutral absolute -top-[62px] left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-0.5 rounded-[10px] bg-white px-3.5 py-1.5 whitespace-nowrap shadow-[0_8px_20px_rgba(15,23,42,0.08)]">
-                    <span className="text-[11.5px] text-[#6B7280]">{item.tooltipDate}</span>
-                    <span className="text-[14.5px] font-semibold text-[#111827]">
-                      {item.tooltipVal}
-                    </span>
-                    {/* Downward triangle arrow */}
-                    <div className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-r border-b border-[#E6E8EC] bg-white" />
-                  </div>
-                )}
+            <XAxis
+              dataKey="month"
+              axisLine={false}
+              tickLine={false}
+              tick={{ fill: "#9CA3AF", fontSize: 11, fontWeight: 500 }}
+              dy={4}
+            />
 
-                {/* Bar Pill */}
-                <div
-                  className="w-[34px] rounded-t-[7px] rounded-b-[3px] transition-all"
-                  style={{
-                    height: `${item.height}px`,
-                    background: item.isHovered
-                      ? "linear-gradient(to bottom, #0D5BE0 0%, #76A9FF 85%, #D9E7FF 100%)"
-                      : "linear-gradient(to bottom, #E5E7EB 0%, #F3F4F6 100%)",
-                  }}
-                />
+            <YAxis
+              axisLine={false}
+              tickLine={false}
+              tick={{ fill: "#9CA3AF", fontSize: 11 }}
+              tickFormatter={(v: number) => `${Math.round(v / 1000)}k`}
+              domain={[0, 30000]}
+              ticks={[0, 10000, 20000, 30000]}
+            />
 
-                {/* Month Label */}
-                <span
-                  className={`pt-1.5 text-[11px] transition-colors ${
-                    item.isHovered ? "font-semibold text-[#111827]" : "font-medium text-[#9CA3AF]"
-                  }`}
-                >
-                  {item.month}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+            <Tooltip
+              cursor={{ fill: "rgba(27, 110, 243, 0.04)", radius: 8 }}
+              content={<CashFlowTooltip />}
+            />
+
+            <Bar
+              dataKey="value"
+              radius={[7, 7, 3, 3]}
+              maxBarSize={38}
+              isAnimationActive
+              animationDuration={750}
+              animationEasing="ease-out"
+              onMouseEnter={(_, index) => setHoveredIndex(index)}
+            >
+              {chartData.map((entry, index) => {
+                const isHighlighted =
+                  hoveredIndex !== null ? hoveredIndex === index : Boolean(entry.isDefaultPeak);
+                return (
+                  <Cell
+                    key={entry.month}
+                    cursor="pointer"
+                    fill={isHighlighted ? "url(#cashFlowBarActive)" : "url(#cashFlowBarIdle)"}
+                  />
+                );
+              })}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
       </div>
     </div>
   );

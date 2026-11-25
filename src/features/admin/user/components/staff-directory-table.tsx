@@ -102,11 +102,11 @@ export function StaffDirectoryTable({
                   </td>
 
                   {/* AKSI Column */}
-                  <td className="px-5 py-2.5 text-right">
+                  <td className="px-5 py-2.5 text-right whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => onEditStaff(staff)}
-                      className="border-specular-neutral inline-flex h-[30px] cursor-pointer items-center justify-center rounded-[8px] bg-white px-3.5 text-[12px] font-medium text-[#09090B] shadow-2xs transition-colors hover:bg-zinc-50"
+                      className="border-specular-neutral inline-flex h-[30px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] bg-white px-3.5 text-[12px] font-medium whitespace-nowrap text-[#09090B] shadow-2xs transition-colors hover:bg-zinc-50"
                     >
                       Kelola
                     </button>

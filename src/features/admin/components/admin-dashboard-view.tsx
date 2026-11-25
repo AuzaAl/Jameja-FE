@@ -1,11 +1,31 @@
-"use client";
-
+import dynamic from "next/dynamic";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AdminTopbar } from "./admin-topbar";
-import { EarningOverviewCard } from "./earning-overview-card";
-import { SpendingOverviewCard } from "./spending-overview-card";
-import { CashFlowBarChartCard } from "./cash-flow-bar-chart-card";
-import { FloorOccupancyMapCard } from "./floor-occupancy-map-card";
-import { RecentTransactionsTableCard } from "./recent-transactions-table-card";
+
+const EarningOverviewCard = dynamic(
+  () => import("./earning-overview-card").then((m) => m.EarningOverviewCard),
+  { loading: () => <Skeleton className="h-[234px] flex-1 rounded-2xl bg-white/80" /> },
+);
+
+const SpendingOverviewCard = dynamic(
+  () => import("./spending-overview-card").then((m) => m.SpendingOverviewCard),
+  { loading: () => <Skeleton className="h-[234px] flex-1 rounded-2xl bg-white/80" /> },
+);
+
+const CashFlowBarChartCard = dynamic(
+  () => import("./cash-flow-bar-chart-card").then((m) => m.CashFlowBarChartCard),
+  { loading: () => <Skeleton className="h-[282px] w-full rounded-2xl bg-white/80" /> },
+);
+
+const FloorOccupancyMapCard = dynamic(
+  () => import("./floor-occupancy-map-card").then((m) => m.FloorOccupancyMapCard),
+  { loading: () => <Skeleton className="h-[320px] w-full rounded-2xl bg-white/80" /> },
+);
+
+const RecentTransactionsTableCard = dynamic(
+  () => import("./recent-transactions-table-card").then((m) => m.RecentTransactionsTableCard),
+  { loading: () => <Skeleton className="h-[360px] w-full rounded-2xl bg-white/80" /> },
+);
 
 export function AdminDashboardView() {
   return (

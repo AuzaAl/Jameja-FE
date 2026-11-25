@@ -1,15 +1,28 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { Check } from "lucide-react";
+import { toast } from "sonner";
 import { AdminTopbar } from "@/features/admin/components/admin-topbar";
 import { MetodePembayaranSection } from "./metode-pembayaran-section";
 import { PajakAturanSection } from "./pajak-aturan-section";
 import { RekeningGatewaySection } from "./rekening-gateway-section";
-import { UbahRekeningModal } from "./ubah-rekening-modal";
-import { KelolaKeyModal } from "./kelola-key-modal";
-import { TambahMetodeModal } from "./tambah-metode-modal";
+
+const UbahRekeningModal = dynamic(
+  () => import("./ubah-rekening-modal").then((m) => m.UbahRekeningModal),
+  { ssr: false },
+);
+
+const KelolaKeyModal = dynamic(() => import("./kelola-key-modal").then((m) => m.KelolaKeyModal), {
+  ssr: false,
+});
+
+const TambahMetodeModal = dynamic(
+  () => import("./tambah-metode-modal").then((m) => m.TambahMetodeModal),
+  { ssr: false },
+);
 import { DEFAULT_PEMBAYARAN_DATA } from "../data";
 import type {
   PembayaranSettingsData,
@@ -31,13 +44,9 @@ export function AdminPembayaranView() {
     initialModal === "kelola-key" || initialModal === "key",
   );
   const [isTambahMetodeOpen, setIsTambahMetodeOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 3200);
+    toast.success(msg.replace(/^✓\s*/, ""));
   };
 
   const handleToggleMethod = (id: string) => {
@@ -114,13 +123,6 @@ export function AdminPembayaranView() {
         {/* Dashboard Well / Content Scroll Area */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3.5 pb-3.5">
           <main className="border-specular-neutral relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-[16px] bg-[#F5F6F8] p-4 lg:p-5">
-            {/* Toast Notification */}
-            {toastMessage && (
-              <div className="border-specular-neutral sticky top-0 z-50 animate-in self-end rounded-[10px] bg-[#18181B] px-4 py-2 text-[12.5px] font-medium text-white shadow-lg fade-in slide-in-from-top-2">
-                {toastMessage}
-              </div>
-            )}
-
             {/* Top Action Strip */}
             <div className="flex min-h-[38px] shrink-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
               {/* Left Status Line */}

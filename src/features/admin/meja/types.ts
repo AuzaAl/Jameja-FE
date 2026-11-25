@@ -2,6 +2,8 @@ export type TableArea = "Semua" | "Lantai 1" | "Lantai 2" | "Terrace";
 
 export type TableStatus = "QR Aktif" | "Nonaktif";
 
+export type TableFloorStatus = "Terisi" | "Tersedia" | "Billing" | "Reserved";
+
 export interface AdminTableItem {
   id: string;
   code: string; // e.g. "T-01"
@@ -11,5 +13,8 @@ export interface AdminTableItem {
   capacity: number; // e.g. 4
   status: TableStatus;
   todayScans: number; // e.g. 24
+  floorStatus: TableFloorStatus;
+  x: number;
+  y: number;
   qrCodeUrl?: string;
 }

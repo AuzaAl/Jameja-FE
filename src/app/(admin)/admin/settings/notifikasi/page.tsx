@@ -1,13 +1,11 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+import type { Metadata } from "next";
+import { NotifikasiSettingsView } from "@/features/admin/settings/components/notifikasi-settings-view";
 
-export default function Page() {
-  return (
-    <PagePlaceholder
-      title="Preferensi notif dan suara"
-      route="/admin/settings/notifikasi"
-      description="Scaffold page. Build the real UI from the design tasks (03.x)."
-      device="Desktop"
-      tags={[]}
-    />
-  );
+export const metadata: Metadata = {
+  title: "Preferensi Notifikasi | JaMeja POS",
+  description: "Kelola suara pesanan KDS, alert stok menipis, dan notifikasi supervisor.",
+};
+
+export default function AdminNotifikasiSettingsPage() {
+  return <NotifikasiSettingsView />;
 }

@@ -1,14 +1,29 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
+import { toast } from "sonner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AdminTopbar } from "@/features/admin/components/admin-topbar";
 import { UserTabSwitcher } from "./user-tab-switcher";
 import { StaffFilterToolbar } from "./staff-filter-toolbar";
 import { StaffDirectoryTable } from "./staff-directory-table";
-import { PermissionMatrixCard } from "./permission-matrix-card";
-import { KelolaStaffDrawer } from "./kelola-staff-drawer";
-import { TambahStaffModal } from "./tambah-staff-modal";
+
+const PermissionMatrixCard = dynamic(
+  () => import("./permission-matrix-card").then((m) => m.PermissionMatrixCard),
+  { loading: () => <Skeleton className="h-[540px] w-full rounded-[16px] bg-white/80" /> },
+);
+
+const KelolaStaffDrawer = dynamic(
+  () => import("./kelola-staff-drawer").then((m) => m.KelolaStaffDrawer),
+  { ssr: false },
+);
+
+const TambahStaffModal = dynamic(
+  () => import("./tambah-staff-modal").then((m) => m.TambahStaffModal),
+  { ssr: false },
+);
 import { INITIAL_STAFF_DATA, INITIAL_PERMISSIONS_DATA } from "../data";
 import type { StaffItem, StaffFilterTab, PermissionRow, RoleType } from "../types";
 
@@ -27,11 +42,9 @@ export function AdminUserView() {
   const [selectedStaffForEdit, setSelectedStaffForEdit] = useState<StaffItem | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [notificationMsg, setNotificationMsg] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
-    setNotificationMsg(msg);
-    setTimeout(() => setNotificationMsg(null), 3000);
+    toast.success(msg.replace(/^✓\s*/, ""));
   };
 
   // Dynamic counts for filter pills
@@ -148,13 +161,6 @@ export function AdminUserView() {
 
         {/* Dashboard Well (Figcraft: size 1026x919, bg #F5F6F8, rounded 16px, pad 16px 20px) */}
         <main className="border-specular-neutral relative flex min-h-0 flex-1 flex-col gap-4 overflow-hidden rounded-[16px] bg-[#F8F8FA] p-4 lg:p-5">
-          {/* Toast Notification */}
-          {notificationMsg && (
-            <div className="border-specular-neutral absolute top-4 right-6 z-50 animate-in rounded-[10px] bg-[#18181B] px-4 py-2 text-[12.5px] font-medium text-white shadow-lg fade-in slide-in-from-top-2">
-              {notificationMsg}
-            </div>
-          )}
-
           {/* Top Tab & Action Row (Tab Switcher + Header Actions) */}
           <UserTabSwitcher
             activeTab={activeTab}
@@ -208,21 +214,25 @@ export function AdminUserView() {
       </div>
 
       {/* Kelola Staff Modal / Drawer */}
-      <KelolaStaffDrawer
-        staff={selectedStaffForEdit}
-        isOpen={isDrawerOpen}
-        onClose={() => setIsDrawerOpen(false)}
-        onSave={handleSaveStaff}
-        onDeactivate={handleDeactivateStaff}
-      />
+      {isDrawerOpen && (
+        <KelolaStaffDrawer
+          staff={selectedStaffForEdit}
+          isOpen={isDrawerOpen}
+          onClose={() => setIsDrawerOpen(false)}
+          onSave={handleSaveStaff}
+          onDeactivate={handleDeactivateStaff}
+        />
+      )}
 
       {/* Tambah Staff Modal */}
-      <TambahStaffModal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-        onAdd={handleAddStaff}
-        staffCount={staffList.length}
-      />
+      {isAddModalOpen && (
+        <TambahStaffModal
+          isOpen={isAddModalOpen}
+          onClose={() => setIsAddModalOpen(false)}
+          onAdd={handleAddStaff}
+          staffCount={staffList.length}
+        />
+      )}
     </div>
   );
 }

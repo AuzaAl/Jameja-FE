@@ -1,13 +1,11 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+import type { Metadata } from "next";
+import { OutletSettingsView } from "@/features/admin/settings/components/outlet-settings-view";
 
-export default function Page() {
-  return (
-    <PagePlaceholder
-      title="Info cabang dan jam operasional"
-      route="/admin/settings/outlet"
-      description="Scaffold page. Build the real UI from the design tasks (03.x)."
-      device="Desktop"
-      tags={[]}
-    />
-  );
+export const metadata: Metadata = {
+  title: "Manajemen Outlet | JaMeja POS",
+  description: "Kelola cabang outlet, status operasional, dan jam buka restoran JaMeja.",
+};
+
+export default function AdminOutletSettingsPage() {
+  return <OutletSettingsView />;
 }

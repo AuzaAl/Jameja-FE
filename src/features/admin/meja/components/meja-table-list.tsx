@@ -31,7 +31,7 @@ export function MejaTableList({
         <div className="w-[130px]">KAPASITAS</div>
         <div className="w-[140px]">STATUS QR</div>
         <div className="w-[120px]">SCAN HARI INI</div>
-        <div className="w-[90px] text-right">AKSI</div>
+        <div className="w-[104px] shrink-0 text-right">AKSI</div>
       </div>
 
       {/* Table Rows */}
@@ -92,12 +92,12 @@ export function MejaTableList({
                   {table.todayScans}&times;
                 </div>
 
-                {/* Col Action (Figcraft: width 90px text-right, btn 90x29 rounded 8px) */}
-                <div className="w-[90px] text-right">
+                {/* Col Action (Figcraft: width 104px shrink-0 text-right, btn rounded 8px) */}
+                <div className="w-[104px] shrink-0 text-right whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => onSelectTableQr(table)}
-                    className="border-specular-neutral h-[29px] rounded-[8px] bg-white px-3 text-[12px] font-medium text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
+                    className="border-specular-neutral inline-flex h-[29px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] bg-white px-3 text-[12px] font-medium whitespace-nowrap text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
                   >
                     QR &amp; Detail
                   </button>

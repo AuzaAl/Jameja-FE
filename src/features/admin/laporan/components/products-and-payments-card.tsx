@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
 import { ArrowUp } from "lucide-react";
+import { motion } from "motion/react";
+import { AnimatedCounter } from "@/components/shared/animated-counter";
 import type { TopMenuItem, PaymentChannelItem } from "../types";
 
 interface ProductsAndPaymentsCardProps {
@@ -23,10 +26,12 @@ export function ProductsAndPaymentsCard({
   totalRevenueText = "Rp 84.520.000",
   revenueChangeText = "+12.4%",
 }: ProductsAndPaymentsCardProps) {
+  const [hoveredChannel, setHoveredChannel] = useState<string | null>(null);
+
   return (
     <div className="border-specular-neutral flex flex-col gap-5 rounded-[16px] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none">
       {/* SECTION 1: Top 5 Menu Terlaris (Leaderboard) */}
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3.5">
         {/* Sec 1 Header */}
         <div className="flex items-center justify-between">
           <h2 className="text-[16px] font-semibold text-[#09090B]">
@@ -99,7 +104,7 @@ export function ProductsAndPaymentsCard({
       </div>
 
       {/* SECTION 2: Metode Pembayaran & Saluran */}
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3.5">
         {/* Sec 2 Header */}
         <div className="flex items-center justify-between">
           <h2 className="text-[16px] font-semibold text-[#09090B]">
@@ -110,13 +115,14 @@ export function ProductsAndPaymentsCard({
           </span>
         </div>
 
-        {/* Payment Channel Breakdown Card (Figcraft size: 952x201, bg: #FAFAFA, pad: 20px, gap: 16px) */}
-        <div className="border-specular-neutral flex flex-col gap-4 rounded-[12px] bg-[#FAFAFA] p-5">
+        {/* Payment Channel Breakdown Card */}
+        <div className="border-specular-neutral flex flex-col gap-3.5 rounded-[12px] bg-[#FAFAFA] p-5">
           {/* Metric Row */}
           <div className="flex items-center gap-2.5">
-            <span className="text-[24px] font-semibold tracking-tight text-[#09090B]">
-              {totalRevenueText}
-            </span>
+            <AnimatedCounter
+              value={totalRevenueText}
+              className="text-[24px] font-semibold tracking-tight text-[#09090B]"
+            />
             <div className="flex h-[23px] items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 text-[12px] font-semibold text-[#065F46]">
               <span>{revenueChangeText}</span>
               <ArrowUp className="h-3 w-3 stroke-[2.5]" />
@@ -130,35 +136,52 @@ export function ProductsAndPaymentsCard({
 
           {/* Legend Grid */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {paymentChannels.map((ch) => (
-              <div key={ch.name} className="flex flex-col gap-0.5">
-                <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#09090B]">
-                  <span
-                    style={{ background: ch.gradient ?? ch.color }}
-                    className="h-2 w-2 shrink-0 rounded-full"
-                  />
-                  <span>{ch.name}</span>
+            {paymentChannels.map((ch) => {
+              const isDimmed = hoveredChannel !== null && hoveredChannel !== ch.name;
+              return (
+                <div
+                  key={ch.name}
+                  onMouseEnter={() => setHoveredChannel(ch.name)}
+                  onMouseLeave={() => setHoveredChannel(null)}
+                  className={`flex cursor-pointer flex-col gap-0.5 transition-opacity duration-150 ${
+                    isDimmed ? "opacity-45" : "opacity-100"
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#09090B]">
+                    <span
+                      style={{ background: ch.gradient ?? ch.color }}
+                      className="h-2 w-2 shrink-0 rounded-full"
+                    />
+                    <span>{ch.name}</span>
+                  </div>
+                  <div className="pl-3.5 text-[12px] font-normal text-[#475569]">
+                    {formatRupiah(ch.amount)} ({ch.percentage}%)
+                  </div>
                 </div>
-                <div className="pl-3.5 text-[12px] font-normal text-[#475569]">
-                  {formatRupiah(ch.amount)} ({ch.percentage}%)
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
-          {/* Horizontal Multi-Segment Progress Bar (Figcraft exact height: 32px, gap: 4px, rounded: 8px) */}
-          <div className="mt-1 flex h-[32px] w-full items-center gap-1 overflow-hidden rounded-[8px]">
-            {paymentChannels.map((ch) => (
-              <div
-                key={ch.name}
-                style={{
-                  width: `${ch.percentage}%`,
-                  background: ch.gradient ?? ch.color,
-                }}
-                className="h-full rounded-[6px] transition-all hover:opacity-95"
-                title={`${ch.name}: ${ch.percentage}%`}
-              />
-            ))}
+          {/* Horizontal Multi-Segment Progress Bar */}
+          <div className="mt-0.5 flex h-[32px] w-full items-center gap-1 overflow-hidden rounded-[8px]">
+            {paymentChannels.map((ch, idx) => {
+              const isDimmed = hoveredChannel !== null && hoveredChannel !== ch.name;
+              return (
+                <motion.div
+                  key={ch.name}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${ch.percentage}%` }}
+                  transition={{ duration: 0.65, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                  onMouseEnter={() => setHoveredChannel(ch.name)}
+                  onMouseLeave={() => setHoveredChannel(null)}
+                  style={{ background: ch.gradient ?? ch.color }}
+                  className={`h-full cursor-pointer rounded-[6px] transition-opacity duration-150 ${
+                    isDimmed ? "opacity-45" : "opacity-100"
+                  }`}
+                  title={`${ch.name}: ${formatRupiah(ch.amount)} (${ch.percentage}%)`}
+                />
+              );
+            })}
           </div>
         </div>
       </div>

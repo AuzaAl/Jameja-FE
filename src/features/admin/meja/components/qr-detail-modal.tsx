@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Printer, Download, QrCode, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
 import type { AdminTableItem } from "../types";
 
 interface QrDetailModalProps {
@@ -13,6 +14,15 @@ interface QrDetailModalProps {
 
 export function QrDetailModal({ table, isOpen, onClose, onToggleStatus }: QrDetailModalProps) {
   const [isCopied, setIsCopied] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen || !table) return null;
 
@@ -29,15 +39,20 @@ export function QrDetailModal({ table, isOpen, onClose, onToggleStatus }: QrDeta
   };
 
   const handleDownload = () => {
-    alert(`Mengunduh QR Code Meja ${table.code} format PNG...`);
+    toast.success(`Kartu QR Meja ${table.code} siap diunduh`);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex animate-in items-center justify-center bg-black/40 p-4 backdrop-blur-xs duration-150 select-none fade-in">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex animate-in items-center justify-center bg-black/40 p-4 backdrop-blur-xs duration-150 select-none fade-in"
+    >
       <div
+        onClick={(e) => e.stopPropagation()}
         className="border-specular-neutral flex w-full max-w-[420px] animate-in flex-col gap-4 rounded-[16px] bg-white p-5 shadow-xl duration-150 zoom-in-95"
         role="dialog"
         aria-modal="true"
+        aria-label={`Detail QR ${table.name}`}
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#F4F4F5] pb-1">
@@ -57,7 +72,8 @@ export function QrDetailModal({ table, isOpen, onClose, onToggleStatus }: QrDeta
           <button
             type="button"
             onClick={onClose}
-            className="flex h-7 w-7 items-center justify-center rounded-[8px] text-[#71717A] transition-colors hover:bg-zinc-100"
+            aria-label="Tutup modal detail QR"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-[8px] text-[#71717A] transition-colors hover:bg-zinc-100"
           >
             <X className="h-4 w-4" />
           </button>

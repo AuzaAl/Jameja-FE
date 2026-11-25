@@ -1,11 +1,8 @@
-import { AdminDashboardView } from "@/features/admin/components/admin-dashboard-view";
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Admin Dashboard · JaMeja",
-  description: "JaMeja Restobar Master Admin Dashboard",
-};
-
-export default function AdminDashboardPage() {
-  return <AdminDashboardView />;
+/**
+ * Legacy dashboard alias kept as a redirect to the canonical `/admin` route.
+ */
+export default function AdminDashboardRedirect() {
+  redirect("/admin");
 }

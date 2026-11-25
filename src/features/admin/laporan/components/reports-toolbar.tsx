@@ -144,11 +144,13 @@ export function ReportsToolbar({
         <button
           type="button"
           onClick={onExport}
-          className="border-specular-primary flex h-[36px] items-center gap-2 rounded-[8px] bg-gradient-to-r from-[#18181B] to-[#09090B] px-4 text-[12px] font-semibold text-white shadow-sm transition-all hover:bg-black active:scale-95"
+          style={{
+            background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
+          }}
+          className="border-specular-primary flex h-[36px] shrink-0 cursor-pointer items-center gap-2 rounded-[10px] px-4 text-[13px] font-semibold whitespace-nowrap text-white shadow-xs transition-all hover:opacity-95 active:scale-[0.98]"
         >
           <Download className="h-3.5 w-3.5 text-white" />
           <span>Export Laporan</span>
-          <ChevronDown className="h-3 w-3 text-zinc-400" />
         </button>
       </div>
     </div>
