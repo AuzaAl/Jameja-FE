@@ -20,6 +20,7 @@ import {
   PanelLeft,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSessionProfile } from "./use-session-profile";
 
 interface AdminSidebarProps {
   activePath?: string;
@@ -60,9 +61,9 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   },
   {
     name: "Transaksi & Sesi",
-    href: "/pos/transaksi" as Route,
+    href: "/admin/transaksi" as Route,
     icon: ReceiptText,
-    match: (p) => p.includes("transaksi"),
+    match: (p) => p.startsWith("/admin/transaksi"),
   },
   {
     name: "Laporan & Analitik",
@@ -93,6 +94,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
 function getSubtitleForPath(pathname: string): string {
   if (pathname.startsWith("/admin/meja")) return "Denah Meja";
   if (pathname.startsWith("/admin/menu")) return "Menu & Katalog";
+  if (pathname.startsWith("/admin/transaksi")) return "Transaksi & Sesi";
   if (pathname.startsWith("/admin/laporan")) return "Laporan & Analitik";
   if (pathname.startsWith("/admin/pembayaran")) return "Pembayaran & Pajak";
   if (pathname.startsWith("/admin/user")) return "User & Akses";
@@ -105,13 +107,17 @@ export function AdminSidebar({
   brandSubtitle,
   searchPlaceholder = "Search",
   sectionLabel = "NAVIGASI",
-  userName = "Ana R.",
-  userInitials = "AR",
-  userRole = "Shift · Counter",
+  userName,
+  userInitials,
+  userRole,
   showLogout = true,
 }: AdminSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const profile = useSessionProfile();
+  const effectiveUserName = userName ?? profile.name;
+  const effectiveInitials = userInitials ?? profile.initials;
+  const effectiveUserRole = userRole ?? profile.roleLabel;
   const currentPath = activePath ?? pathname;
 
   const [collapsed, setCollapsed] = useState(false);
@@ -307,15 +313,15 @@ export function AdminSidebar({
         >
           <div className="flex min-w-0 items-center gap-[9px]">
             <div className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-[#18181B] text-[11px] font-bold text-white">
-              {userInitials}
+              {effectiveInitials}
             </div>
             {!collapsed && (
               <div className="flex min-w-0 flex-col gap-[1px]">
                 <span className="truncate text-[12.5px] leading-[15px] font-semibold text-[#09090B]">
-                  {userName}
+                  {effectiveUserName}
                 </span>
                 <span className="truncate text-[10.5px] leading-[13px] font-medium text-[#71717A]">
-                  {userRole}
+                  {effectiveUserRole}
                 </span>
               </div>
             )}
