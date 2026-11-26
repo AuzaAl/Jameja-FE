@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { LayoutGroup, motion } from "motion/react";
 import { Inbox, X, CornerDownLeft } from "lucide-react";
 import type { InboxNotification } from "../types";
 import { cn } from "@/lib/utils";
 
 interface InboxSidePanelProps {
   notifications: InboxNotification[];
-  isOpen: boolean;
   onClose: () => void;
   onDismiss: (id: string) => void;
   onSelectTableFromInbox: (tableNumber: string) => void;
@@ -15,7 +15,6 @@ interface InboxSidePanelProps {
 
 export function InboxSidePanel({
   notifications,
-  isOpen,
   onClose,
   onDismiss,
   onSelectTableFromInbox,
@@ -23,8 +22,6 @@ export function InboxSidePanel({
   const [activeTab, setActiveTab] = useState<"semua" | "panggilan" | "pesanan" | "billing">(
     "semua",
   );
-
-  if (!isOpen) return null;
 
   const TABS = [
     { id: "semua", label: "Semua" },
@@ -54,14 +51,14 @@ export function InboxSidePanel({
           cardBorder: "border-specular-status [--specular-color:#93C5FD]",
           tablePill:
             "bg-[#DBEAFE] border-specular-status [--specular-color:#3B82F6] text-[#1D4ED8]",
-          titleColor: "text-[#2563EB]",
+          titleColor: "text-[#1E40AF]",
         };
       case "panggilan":
       case "call":
         return {
           cardBorder: "border-urgent-solid",
-          tablePill: "bg-[#FFE4E6] border-urgent-solid text-[#BE123C]",
-          titleColor: "text-[#DC2626]",
+          tablePill: "bg-[#FFE4E6] border-urgent-solid text-[#9F1239]",
+          titleColor: "text-[#9F1239]",
         };
       case "pesanan":
       case "ready":
@@ -69,15 +66,15 @@ export function InboxSidePanel({
           cardBorder: "border-specular-neutral",
           tablePill:
             "bg-[#FEF3C7] border-specular-status [--specular-color:#F59E0B] text-[#92400E]",
-          titleColor: "text-[#D97706]",
+          titleColor: "text-[#92400E]",
         };
       case "billing":
       case "bill":
         return {
           cardBorder: "border-specular-status [--specular-color:#8B5CF6]",
           tablePill:
-            "bg-[#EDE9FE] border-specular-status [--specular-color:#8B5CF6] text-[#6D28D9]",
-          titleColor: "text-[#7C3AED]",
+            "bg-[#EDE9FE] border-specular-status [--specular-color:#8B5CF6] text-[#5B21B6]",
+          titleColor: "text-[#5B21B6]",
         };
       default:
         return {
@@ -90,51 +87,84 @@ export function InboxSidePanel({
   }
 
   return (
-    <aside className="relative flex h-full w-full shrink-0 flex-col border-l border-[#E4E4E7] bg-white select-none sm:w-[400px]">
+    <aside className="relative mt-1 flex h-[calc(100%-4px)] w-[380px] shrink-0 flex-col overflow-hidden rounded-tl-[16px] border-t border-l border-[#E4E4E7] bg-white select-none lg:w-[400px] dark:border-zinc-800 dark:bg-card">
       {/* Top Header Row */}
       <div className="flex items-center justify-between px-5 pt-5 pb-3">
         <div className="flex items-center gap-2.5">
-          <Inbox className="size-6 text-[#09090B]" />
-          <h2 className="text-[20px] font-semibold tracking-tight text-[#09090B]">Inbox</h2>
+          <Inbox className="size-5 text-[#09090B] dark:text-zinc-100" />
+          <h2 className="text-[22px] leading-tight font-bold tracking-tight text-[#09090B] dark:text-zinc-100">
+            Inbox
+          </h2>
+          {notifications.length > 0 && (
+            <span className="rounded-full bg-[#F4F4F6] px-2 py-0.5 text-[11px] font-semibold text-[#18181B] tabular-nums">
+              {notifications.length}
+            </span>
+          )}
         </div>
 
         {/* Circular Close Button */}
         <button
           type="button"
           onClick={onClose}
-          className="border-specular-neutral flex size-8 items-center justify-center rounded-full text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+          aria-label="Tutup panel Inbox"
+          title="Tutup Inbox"
+          className="border-specular-neutral flex size-8 cursor-pointer items-center justify-center rounded-full text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
         >
           <X className="size-4" />
         </button>
       </div>
 
-      {/* Filter Tabs Row */}
-      <div className="flex items-center gap-2 px-5 pb-3">
-        {TABS.map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={cn(
-                "rounded-full px-3.5 py-1.5 text-xs font-medium transition-all",
-                isActive
-                  ? "border-specular-primary bg-[#09090B] font-semibold text-white shadow-xs"
-                  : "border-specular-neutral bg-white text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#09090B]",
-              )}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+      {/* Filter Tabs Row (Smooth morphing active pill with guaranteed contrast) */}
+      <LayoutGroup id="pos-inbox-tabs">
+        <div
+          role="tablist"
+          aria-label="Filter Inbox"
+          className="flex items-center gap-1.5 px-5 pb-3"
+        >
+          {TABS.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveTab(tab.id)}
+                className={cn(
+                  "relative isolate cursor-pointer rounded-full px-3.5 py-1.5 text-xs transition-colors",
+                  isActive
+                    ? "font-semibold"
+                    : "border border-[#E4E4E7] bg-white font-medium hover:bg-[#F4F4F5] dark:border-zinc-800 dark:bg-card dark:hover:bg-zinc-800",
+                )}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="pos-inbox-tab-pill"
+                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                    className="pointer-events-none absolute inset-0 z-0 rounded-full bg-[#09090B] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_1px_3px_rgba(9,9,11,0.18)]"
+                  />
+                )}
+                <span
+                  className={cn(
+                    "relative z-10 transition-colors duration-150",
+                    isActive
+                      ? "text-white"
+                      : "text-[#4D4D57] hover:text-[#09090B] dark:text-zinc-300",
+                  )}
+                >
+                  {tab.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </LayoutGroup>
 
       {/* Notifications List */}
       <div className="flex-1 space-y-3 overflow-y-auto px-5 pb-6">
         {filteredNotifications.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center text-xs text-[#71717A]">
-            <Inbox className="mb-2 size-8 text-[#A1A1AA] opacity-40" />
+            <Inbox className="mb-2 size-8 text-[#A1A1AA] opacity-50" />
             <p>Tidak ada notifikasi pada kategori ini.</p>
           </div>
         ) : (
@@ -146,14 +176,13 @@ export function InboxSidePanel({
               <div
                 key={notif.id}
                 className={cn(
-                  "flex flex-col gap-2 rounded-[16px] bg-white p-3.5 shadow-2xs transition-all",
+                  "flex flex-col gap-2 rounded-[16px] bg-white p-3.5 shadow-2xs transition-colors dark:bg-zinc-900/80",
                   styles.cardBorder,
                 )}
               >
                 {/* Card Header Row: Table Pill + Title + Timestamp */}
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    {/* Table Pill */}
                     <span
                       className={cn(
                         "rounded-[6px] px-2 py-0.5 text-[11px] leading-none font-semibold",
@@ -163,30 +192,26 @@ export function InboxSidePanel({
                       {notif.tableNumber}
                     </span>
 
-                    {/* Title */}
                     <div className="flex items-center gap-1.5">
-                      {isCall && <span className="size-2 rounded-full bg-[#DC2626]" />}
-                      <span
-                        className={cn("text-[13px] leading-none font-semibold", styles.titleColor)}
-                      >
+                      {isCall && <span className="size-2 rounded-full bg-[#F43F5E]" />}
+                      <span className={cn("text-sm leading-none font-semibold", styles.titleColor)}>
                         {notif.title}
                       </span>
-                      {isCall && <span className="border-urgent-solid h-2 w-4 rounded-full" />}
                     </div>
                   </div>
 
-                  {/* Timestamp */}
-                  <span className="text-[11px] font-medium text-[#94A3B8]">{notif.timeAgo}</span>
+                  <span className="text-[11px] font-medium text-[#71717A] tabular-nums">
+                    {notif.timeAgo}
+                  </span>
                 </div>
 
                 {/* Description Text */}
-                <p className="text-[12.5px] leading-snug font-normal text-[#1E293B]">
+                <p className="text-xs leading-relaxed font-normal text-[#1E293B] dark:text-zinc-300">
                   {notif.description}
                 </p>
 
                 {/* Action Buttons Row */}
                 <div className="flex items-center gap-2 pt-0.5">
-                  {/* Primary Action Button (Obsidian Gradient) */}
                   <button
                     type="button"
                     onClick={() => {
@@ -199,17 +224,19 @@ export function InboxSidePanel({
                     className="border-specular-primary flex h-7.5 cursor-pointer items-center gap-1.5 rounded-[8px] px-3.5 text-xs font-medium text-white shadow-xs transition-opacity hover:opacity-95"
                   >
                     <span>
-                      {notif.primaryActionLabel || (isCall ? "Selesaikan ↵" : "Buka Meja ↵")}
+                      {(notif.primaryActionLabel || (isCall ? "Selesaikan" : "Buka Meja")).replace(
+                        /\s*↵$/,
+                        "",
+                      )}
                     </span>
                     <CornerDownLeft className="size-3" />
                   </button>
 
-                  {/* Secondary Action Button (White) */}
                   {notif.secondaryActionLabel && (
                     <button
                       type="button"
                       onClick={() => onSelectTableFromInbox(notif.tableNumber)}
-                      className="border-specular-neutral flex h-7.5 items-center rounded-[8px] bg-white px-3 text-xs font-medium text-[#475569] transition-colors hover:bg-[#F8FAFC] hover:text-[#09090B]"
+                      className="border-specular-neutral flex h-7.5 cursor-pointer items-center rounded-[8px] bg-white px-3 text-xs font-medium text-[#4D4D57] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B] dark:bg-card dark:text-zinc-300"
                     >
                       {notif.secondaryActionLabel}
                     </button>

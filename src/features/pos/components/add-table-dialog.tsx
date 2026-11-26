@@ -39,17 +39,20 @@ export function AddTableDialog({ isOpen, onClose, activeFloor, onAdd }: AddTable
       <DialogContent className="max-w-md">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-foreground">
+            <DialogTitle className="text-base font-semibold text-[#09090B] dark:text-zinc-100">
               Tambah Meja Baru ({activeFloor})
             </DialogTitle>
-            <DialogDescription className="text-xs">
+            <DialogDescription className="text-xs text-[#71717A]">
               Daftarkan nomor meja dan kapasitas kursi ke dalam denah visual.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
             <div>
-              <label htmlFor="table-num" className="text-xs font-semibold text-foreground">
+              <label
+                htmlFor="table-num"
+                className="text-xs font-semibold text-[#09090B] dark:text-zinc-100"
+              >
                 Nomor / Kode Meja
               </label>
               <Input
@@ -57,13 +60,16 @@ export function AddTableDialog({ isOpen, onClose, activeFloor, onAdd }: AddTable
                 placeholder="Contoh: T-15 atau VIP-1"
                 value={tableNumber}
                 onChange={(e) => setTableNumber(e.target.value)}
-                className="mt-1.5 h-9 text-xs"
+                className="border-specular-neutral mt-1.5 h-10 rounded-[10px] text-sm"
                 required
               />
             </div>
 
             <div>
-              <label htmlFor="table-cap" className="text-xs font-semibold text-foreground">
+              <label
+                htmlFor="table-cap"
+                className="text-xs font-semibold text-[#09090B] dark:text-zinc-100"
+              >
                 Kapasitas Kursi (Seats)
               </label>
               <Input
@@ -73,7 +79,7 @@ export function AddTableDialog({ isOpen, onClose, activeFloor, onAdd }: AddTable
                 max={20}
                 value={capacity}
                 onChange={(e) => setCapacity(parseInt(e.target.value) || 2)}
-                className="mt-1.5 h-9 text-xs"
+                className="border-specular-neutral mt-1.5 h-10 rounded-[10px] text-sm tabular-nums"
                 required
               />
             </div>
@@ -85,8 +91,9 @@ export function AddTableDialog({ isOpen, onClose, activeFloor, onAdd }: AddTable
             </Button>
             <Button
               type="submit"
+              variant="obsidian"
               size="sm"
-              className="gap-1.5 bg-[#075A14] text-xs font-semibold text-white hover:bg-[#075A14]/90"
+              className="border-specular-primary gap-1.5 rounded-[10px] px-3.5 text-xs font-semibold text-white"
             >
               <Plus className="size-3.5" /> Tambahkan Meja
             </Button>

@@ -91,6 +91,14 @@ export function OrderCartDock({
   const [editingNoteItemId, setEditingNoteItemId] = useState<string | null>(null);
   const [editingNoteText, setEditingNoteText] = useState("");
 
+  const hasRupiahPrices = orderItems.some((item) => item.price >= 1000);
+  const formatCartMoney = (amount: number) => {
+    if (hasRupiahPrices) {
+      return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
+    }
+    return amount === 0 ? "$0" : `$${amount.toFixed(2)}`;
+  };
+
   const extraRows: BillExtraRow[] = [];
   if (fulfilment === "Pickup") {
     extraRows.push({
@@ -105,7 +113,7 @@ export function OrderCartDock({
   }
 
   return (
-    <aside className="flex w-[400px] shrink-0 flex-col border-l border-[#E4E4E7] bg-white select-none dark:border-zinc-800 dark:bg-zinc-950">
+    <aside className="flex w-full shrink-0 flex-col border-t border-[#E4E4E7] bg-white select-none md:w-[340px] md:border-t-0 md:border-l lg:w-[360px] xl:w-[400px] dark:border-zinc-800 dark:bg-zinc-950">
       {/* 1. Header */}
       <div className="p-5 pb-3">
         <div className="mb-3 flex items-center justify-between">
@@ -419,7 +427,7 @@ export function OrderCartDock({
               <Fragment key={item.id}>
                 <OrderItemRow
                   name={item.name}
-                  priceText={`$${(item.price * item.qty).toFixed(2)}`}
+                  priceText={formatCartMoney(item.price * item.qty)}
                   imageUrl={item.thumbnail}
                   modifierText={item.modifiers?.map((m) => m.name).join(" · ")}
                   note={item.notes}
@@ -516,7 +524,7 @@ export function OrderCartDock({
           tax={totals.tax}
           taxPercent={5}
           totalDue={totals.totalDue}
-          formatMoney={(n) => (n === 0 ? "$0" : `$${n.toFixed(2)}`)}
+          formatMoney={formatCartMoney}
         />
 
         {/* Secondary Actions Toolbar */}
@@ -589,23 +597,17 @@ export function OrderCartDock({
           {fulfilment === "Pickup" ? (
             <>
               <ShoppingBag className="size-4.5 text-white" />
-              <span>
-                Charge &amp; complete{" "}
-                {totals.totalDue === 0 ? "$0" : `$${totals.totalDue.toFixed(2)}`}
-              </span>
+              <span>Charge &amp; complete {formatCartMoney(totals.totalDue)}</span>
             </>
           ) : fulfilment === "Delivery" ? (
             <>
               <Send className="size-4.5 text-white" />
-              <span>
-                Charge &amp; dispatch{" "}
-                {totals.totalDue === 0 ? "$0" : `$${totals.totalDue.toFixed(2)}`}
-              </span>
+              <span>Charge &amp; dispatch {formatCartMoney(totals.totalDue)}</span>
             </>
           ) : (
             <>
               <CreditCard className="size-4.5 text-white" />
-              <span>Charge {totals.totalDue === 0 ? "$0" : `$${totals.totalDue.toFixed(2)}`}</span>
+              <span>Charge {formatCartMoney(totals.totalDue)}</span>
             </>
           )}
         </Button>

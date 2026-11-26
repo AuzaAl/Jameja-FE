@@ -228,3 +228,18 @@ textarea.border-specular-neutral {
 .border-urgent-solid {
   border: 1.5px solid #f43f5e;
 }
+
+/* Flat architectural floor-plan grid — neutral hairline lines on pure canvas background
+ * with zero slate/blue cast and zero elevated card chrome.
+ */
+.canvas-flat-grid {
+  --grid-line: rgb(228 228 231 / 0.55);
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: var(--grid-size, 40px) var(--grid-size, 40px);
+}
+
+.dark .canvas-flat-grid {
+  --grid-line: rgb(63 63 70 / 0.45);
+}

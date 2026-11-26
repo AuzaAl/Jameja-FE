@@ -56,9 +56,13 @@ export interface FloorTable {
   capacity: number; // e.g. 2, 4, 6
   status: TableStatus;
   statusTag?: string; // e.g. "In use", "Dirty", "Hold", "Billed", "Calling", "19:30", "Blocked"
-  x: number; // visual coordinate x in % or px
-  y: number; // visual coordinate y in % or px
+  x: number; // pixel coordinate x inside 1120x600 floor canvas
+  y: number; // pixel coordinate y inside 1120x600 floor canvas
   shape?: "square" | "rectangle" | "round";
+  orderCode?: string;
+  guestName?: string;
+  isMember?: boolean;
+  discountPercent?: number;
   guestCount?: number;
   openedAt?: string;
   durationMinutes?: number;

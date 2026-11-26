@@ -186,15 +186,8 @@ export function FloorOccupancyMapCard() {
         </div>
       </div>
 
-      {/* Blueprint Grid Map Canvas (matching /admin/meja visual language) */}
-      <div
-        className="border-specular-neutral flex w-full flex-col gap-3.5 rounded-[14px] bg-[#F8FAFC] p-4"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, rgba(226, 232, 240, 0.45) 1px, transparent 1px), linear-gradient(to bottom, rgba(226, 232, 240, 0.45) 1px, transparent 1px)",
-          backgroundSize: "24px 24px",
-        }}
-      >
+      {/* Flat Grid Map Canvas (matching /admin/meja visual language) */}
+      <div className="canvas-flat-grid border-specular-neutral flex w-full flex-col gap-3.5 rounded-[14px] bg-white p-4 [--grid-size:24px] dark:bg-zinc-950">
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7">
           {filteredTables.map((table) => {
             const visualStatus = getVisualStatus(table);

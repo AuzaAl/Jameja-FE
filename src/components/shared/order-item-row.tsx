@@ -78,21 +78,26 @@ export function OrderItemRow({
           </p>
 
           {(status || modifierText) && (
-            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+            <div className="mt-1 flex min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden text-[11px]">
               {status === "COOKING" || status === "PREPARING" ? (
-                <span className="inline-flex items-center gap-1 font-medium text-amber-600 dark:text-amber-400">
+                <span className="inline-flex shrink-0 items-center gap-1 font-medium whitespace-nowrap text-amber-600 dark:text-amber-400">
                   <span className="size-1.5 rounded-full bg-amber-500" />
                   Cooking
                 </span>
               ) : status === "SERVED" || status === "READY" ? (
-                <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
+                <span className="inline-flex shrink-0 items-center gap-1 font-medium whitespace-nowrap text-emerald-600 dark:text-emerald-400">
                   <span className="size-1.5 rounded-full bg-emerald-500" />
                   Served
                 </span>
               ) : null}
 
               {modifierText && (
-                <span className="truncate text-[#64748B] dark:text-zinc-400">{modifierText}</span>
+                <span
+                  className="min-w-0 flex-1 truncate text-[#64748B] dark:text-zinc-400"
+                  title={modifierText}
+                >
+                  {modifierText}
+                </span>
               )}
             </div>
           )}

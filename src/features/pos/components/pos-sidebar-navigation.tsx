@@ -16,6 +16,7 @@ import {
   PanelLeft,
 } from "lucide-react";
 import type { Route } from "next";
+import { useSessionProfile } from "@/features/admin/components/use-session-profile";
 import { cn } from "@/lib/utils";
 
 export type PosSidebarActiveItem =
@@ -91,6 +92,12 @@ export function PosSidebarNavigation({
   const router = useRouter();
   const [navSearch, setNavSearch] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const profile = useSessionProfile();
+
+  const isWaiterSession = profile.role === "waiter";
+  const displayInitials = profile.role ? profile.initials : "AR";
+  const displayName = profile.role ? profile.name : "Ana R.";
+  const displayRoleLabel = profile.role ? profile.roleLabel : "Shift · Counter";
 
   // Resolve active item from explicit prop or current pathname
   const resolvedActive: "pos" | "tables" | "orders" | "kitchen" | "shift" = (() => {
@@ -116,9 +123,15 @@ export function PosSidebarNavigation({
       ? "Bar Station"
       : (NAV_ITEMS.find((item) => item.id === resolvedActive)?.subtitle ?? "Denah Meja"));
 
-  const filteredItems = navSearch.trim()
-    ? NAV_ITEMS.filter((item) => item.label.toLowerCase().includes(navSearch.trim().toLowerCase()))
+  const roleAwareItems = isWaiterSession
+    ? NAV_ITEMS.filter((item) => item.id !== "shift")
     : NAV_ITEMS;
+
+  const filteredItems = navSearch.trim()
+    ? roleAwareItems.filter((item) =>
+        item.label.toLowerCase().includes(navSearch.trim().toLowerCase()),
+      )
+    : roleAwareItems;
 
   // ⌘K / Ctrl+K focuses the sidebar search input when sidebar is open
   useEffect(() => {
@@ -216,7 +229,7 @@ export function PosSidebarNavigation({
 
           {/* Navigation Section */}
           <div className="flex flex-col gap-[1px] px-[14px]">
-            <span className="px-[2px] text-[10.5px] font-semibold tracking-[0.06em] text-[#5F7261] uppercase">
+            <span className="px-[2px] text-[11px] font-semibold tracking-[0.06em] text-[#71717A] uppercase">
               WORKSPACE
             </span>
 
@@ -229,7 +242,7 @@ export function PosSidebarNavigation({
                     key={item.id}
                     href={item.href}
                     className={cn(
-                      "relative flex h-[34px] items-center gap-[10px] rounded-[8px] px-[10px] text-[13px] transition-colors",
+                      "relative flex h-[34px] items-center gap-[10px] rounded-[8px] px-[10px] text-sm transition-colors",
                       isActive
                         ? "font-semibold text-white"
                         : "font-medium text-[#18181B] hover:bg-black/[0.04] dark:text-zinc-200 dark:hover:bg-zinc-800/80",
@@ -264,15 +277,15 @@ export function PosSidebarNavigation({
         <div className="w-[240px] px-[10px] pt-[10px] pb-[12px]">
           <div className="flex h-[40px] items-center justify-between rounded-[10px] px-[4px] transition-colors hover:bg-black/[0.04] dark:hover:bg-zinc-800">
             <div className="flex items-center gap-[9px]">
-              <div className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-[#18181B] text-[10.5px] font-semibold text-white">
-                AR
+              <div className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-[#18181B] text-[11px] font-semibold text-white">
+                {displayInitials}
               </div>
               <div className="flex flex-col leading-none">
-                <span className="text-[12.5px] font-semibold text-[#09090B] dark:text-zinc-100">
-                  Ana R.
+                <span className="text-xs font-semibold text-[#09090B] dark:text-zinc-100">
+                  {displayName}
                 </span>
-                <span className="mt-[2px] text-[10.5px] font-normal text-[#71717A]">
-                  Shift · Counter
+                <span className="mt-[2px] text-[11px] font-normal text-[#71717A]">
+                  {displayRoleLabel}
                 </span>
               </div>
             </div>

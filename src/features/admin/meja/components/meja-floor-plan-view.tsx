@@ -408,7 +408,7 @@ export function MejaFloorPlanView({
         onPointerUp={handleViewportPointerUp}
         onPointerCancel={handleViewportPointerUp}
         data-canvas-bg="true"
-        className={`relative min-h-[480px] flex-1 touch-none overflow-hidden bg-[#F4F6FA] ${
+        className={`relative min-h-[480px] flex-1 touch-none overflow-hidden bg-white dark:bg-zinc-950 ${
           isPanning || isSpacePressed ? "cursor-grabbing" : "cursor-grab"
         }`}
       >
@@ -437,12 +437,20 @@ export function MejaFloorPlanView({
             width: CANVAS_WIDTH,
             height: CANVAS_HEIGHT,
             transformOrigin: "0 0",
-            backgroundImage:
-              "linear-gradient(to right, rgba(203, 213, 225, 0.45) 1px, transparent 1px), linear-gradient(to bottom, rgba(203, 213, 225, 0.45) 1px, transparent 1px)",
-            backgroundSize: "40px 40px",
           }}
-          className="border-specular-neutral relative rounded-[16px] bg-[#F8FAFC] shadow-[0_8px_30px_rgba(15,23,42,0.06)]"
+          className="relative"
         >
+          {/* Full-bleed flat grid layer synced to world pan/zoom without card chrome */}
+          <div
+            aria-hidden="true"
+            className="canvas-flat-grid pointer-events-none absolute"
+            style={{
+              left: -3600,
+              top: -3600,
+              width: CANVAS_WIDTH + 7200,
+              height: CANVAS_HEIGHT + 7200,
+            }}
+          />
           {/* Floating Admin Action Bar */}
           <AnimatePresence>
             {selectedTable && (

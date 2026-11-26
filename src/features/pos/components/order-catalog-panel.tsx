@@ -2,7 +2,9 @@
 
 import type { RefObject } from "react";
 import Image from "next/image";
+import { LayoutGroup, motion } from "motion/react";
 import { Search, RotateCcw, LayoutGrid, List, Plus, UtensilsCrossed } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { DishCard } from "@/components/shared/dish-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ORDER_CATEGORIES } from "../utils/order-calculations";
@@ -34,7 +36,7 @@ export function OrderCatalogPanel({
   onAddDish,
 }: OrderCatalogPanelProps) {
   return (
-    <div className="flex flex-1 flex-col overflow-hidden p-6">
+    <div className="flex min-w-0 shrink-0 flex-col p-4 md:flex-1 md:overflow-hidden md:p-5 lg:p-6">
       {/* Search Input Bar + Reset Button */}
       <div className="flex items-center gap-3">
         <div className="relative flex flex-1 items-center">
@@ -62,25 +64,67 @@ export function OrderCatalogPanel({
         </button>
       </div>
 
-      {/* Category Filter Chips */}
-      <div className="mt-4 flex flex-wrap items-center gap-1.5 select-none">
-        {ORDER_CATEGORIES.map((cat) => {
-          const isActive = activeCategory.toLowerCase() === cat.toLowerCase();
-          return (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => onCategoryChange(cat)}
-              className={`rounded-full px-4 py-1.5 text-[length:var(--fs-pos-md)] transition-all ${
-                isActive
-                  ? "bg-[#09090B] font-semibold text-white shadow-2xs dark:bg-zinc-100 dark:text-zinc-900"
-                  : "font-medium text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#09090B] dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-              }`}
-            >
-              {cat}
-            </button>
-          );
-        })}
+      {/* Category Filter Rail (Smooth Highlighted Morph Pill) */}
+      <div className="mt-4 select-none">
+        <LayoutGroup id="pos-order-category-tabs">
+          <div
+            role="tablist"
+            aria-label="Filter kategori menu"
+            className="inline-flex max-w-full [scrollbar-width:none] flex-nowrap items-center gap-1 overflow-x-auto rounded-full bg-[#F4F4F5]/90 p-1 ring-1 ring-[#E4E4E7]/85 ring-inset dark:bg-zinc-900/90 dark:ring-zinc-800 [&::-webkit-scrollbar]:hidden"
+          >
+            {ORDER_CATEGORIES.map((cat, idx) => {
+              const isActive = activeCategory.toLowerCase() === cat.toLowerCase();
+              return (
+                <motion.button
+                  key={cat}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={(e) => {
+                    onCategoryChange(cat);
+                    e.currentTarget.scrollIntoView({
+                      behavior: "smooth",
+                      block: "nearest",
+                      inline: "center",
+                    });
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+                    e.preventDefault();
+                    const dir = e.key === "ArrowRight" ? 1 : -1;
+                    const nextIdx = (idx + dir + ORDER_CATEGORIES.length) % ORDER_CATEGORIES.length;
+                    const nextCat = ORDER_CATEGORIES[nextIdx];
+                    onCategoryChange(nextCat);
+                    const tabs = e.currentTarget.parentElement?.querySelectorAll('[role="tab"]');
+                    const targetTab = tabs?.[nextIdx] as HTMLElement | undefined;
+                    targetTab?.focus();
+                    targetTab?.scrollIntoView({
+                      behavior: "smooth",
+                      block: "nearest",
+                      inline: "center",
+                    });
+                  }}
+                  className={cn(
+                    "relative inline-flex h-[32px] shrink-0 cursor-pointer items-center justify-center rounded-full px-3.5 text-[length:var(--fs-pos-md)] whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]",
+                    isActive
+                      ? "font-semibold text-white dark:text-zinc-950"
+                      : "font-medium text-[#52525B] hover:bg-white/75 hover:text-[#09090B] dark:text-zinc-400 dark:hover:bg-zinc-800/80 dark:hover:text-zinc-100",
+                  )}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="pos-order-category-active-pill"
+                      transition={{ type: "spring", stiffness: 440, damping: 34, mass: 0.85 }}
+                      className="pointer-events-none absolute inset-0 z-0 rounded-full bg-linear-to-b from-[#27272A] to-[#09090B] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_6px_rgba(9,9,11,0.2)] dark:from-zinc-100 dark:to-white dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_4px_rgba(0,0,0,0.25)]"
+                    />
+                  )}
+                  <span className="relative z-10">{cat}</span>
+                </motion.button>
+              );
+            })}
+          </div>
+        </LayoutGroup>
       </div>
 
       {/* Subheader: All dishes + View Mode Toggle */}
@@ -123,7 +167,7 @@ export function OrderCatalogPanel({
       </div>
 
       {/* Dishes Catalog Area */}
-      <div className="flex-1 overflow-y-auto pr-1">
+      <div className="@container pr-1 md:flex-1 md:overflow-y-auto">
         {filteredDishes.length === 0 ? (
           <EmptyState
             icon={<UtensilsCrossed className="size-8 text-zinc-300" />}
@@ -132,7 +176,13 @@ export function OrderCatalogPanel({
             className="h-64 border-none"
           />
         ) : viewMode === "grid" ? (
-          <div className="grid grid-cols-4 gap-4 pb-4">
+          <motion.div
+            key={`grid-${activeCategory}`}
+            initial={{ opacity: 0.65, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className="grid grid-cols-2 gap-3.5 pb-4 @min-[580px]:grid-cols-3 @min-[790px]:grid-cols-4 @min-[1150px]:grid-cols-5"
+          >
             {filteredDishes.map((dish) => (
               <DishCard
                 key={dish.id}
@@ -146,9 +196,15 @@ export function OrderCatalogPanel({
                 onAdd={() => onAddDish(dish)}
               />
             ))}
-          </div>
+          </motion.div>
         ) : (
-          <div className="grid grid-cols-2 gap-3.5 pb-4">
+          <motion.div
+            key={`list-${activeCategory}`}
+            initial={{ opacity: 0.65, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className="grid grid-cols-1 gap-3.5 pb-4 md:grid-cols-2"
+          >
             {filteredDishes.map((dish) => (
               <div
                 key={dish.id}
@@ -201,7 +257,7 @@ export function OrderCatalogPanel({
                 </div>
               </div>
             ))}
-          </div>
+          </motion.div>
         )}
       </div>
     </div>

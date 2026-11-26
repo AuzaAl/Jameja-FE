@@ -35,20 +35,20 @@ export function TableActivityModal({ table, isOpen, onClose }: TableActivityModa
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md backdrop-blur-md sm:max-w-lg">
+      <DialogContent className="border-specular-neutral max-w-md rounded-[16px] bg-white sm:max-w-lg dark:bg-card">
         <DialogHeader>
           <div className="flex items-center justify-between pr-4">
             <div>
               <div className="flex items-center gap-2">
-                <DialogTitle className="text-lg font-bold">
+                <DialogTitle className="text-base font-semibold text-[#09090B] dark:text-zinc-100">
                   Riwayat Aktivitas {table.number}
                 </DialogTitle>
-                <Badge variant="outline" className="text-[10px] font-semibold uppercase">
+                <Badge variant="outline" className="text-[11px] font-semibold uppercase">
                   {table.status}
                 </Badge>
               </div>
-              <DialogDescription className="mt-1 text-xs">
-                Area {table.zone} · {table.section} · Durasi Sesi: {table.durationMinutes ?? 15}{" "}
+              <DialogDescription className="mt-1 text-xs text-[#64748B]">
+                Area {table.zone} · {table.section} · Durasi Sesi: {table.durationMinutes ?? 0}{" "}
                 menit
               </DialogDescription>
             </div>
@@ -89,15 +89,15 @@ export function TableActivityModal({ table, isOpen, onClose }: TableActivityModa
               {/* Text content */}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-xs font-bold text-foreground">{act.title}</h4>
-                  <span className="font-mono text-[11px] text-muted-foreground">
+                  <h4 className="text-xs font-semibold text-foreground">{act.title}</h4>
+                  <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
                     {act.timestamp}
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                   {act.description}
                 </p>
-                <span className="mt-1 inline-block text-[10px] font-medium text-[#075A14] dark:text-emerald-400">
+                <span className="mt-1 inline-block text-[11px] font-medium text-[#065F46] dark:text-emerald-400">
                   Oleh: {act.actor}
                 </span>
               </div>

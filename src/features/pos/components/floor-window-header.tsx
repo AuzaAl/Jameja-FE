@@ -44,7 +44,7 @@ export function FloorWindowHeader({
           </>
         )}
 
-        <span className="text-[13px] font-medium text-[#5F7261] dark:text-zinc-400">
+        <span className="text-sm font-medium text-[#4D4D57] dark:text-zinc-400">
           {selectedTableNumber
             ? `Table ${selectedTableNumber} · ${activeFloor}`
             : `Tables · ${activeFloor}`}
@@ -52,7 +52,7 @@ export function FloorWindowHeader({
       </div>
 
       {/* Right: Occupancy Counter */}
-      <div className="text-[12.5px] font-medium text-[#71717A] tabular-nums">
+      <div className="text-xs font-medium text-[#71717A] tabular-nums">
         {occupiedCount} of {totalCount} occupied
       </div>
     </header>

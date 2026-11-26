@@ -198,7 +198,7 @@ export function PosTableStudioModal({
         {/* 2. Modal Body Split (840fr Left Canvas + 340px Side Inspector) */}
         <div className="flex min-h-0 flex-1 overflow-hidden">
           {/* LEFT: Interactive Canvas Viewport */}
-          <div className="relative flex min-w-0 flex-1 flex-col justify-between overflow-hidden bg-[#F8F8FA] p-5">
+          <div className="canvas-flat-grid relative flex min-w-0 flex-1 flex-col justify-between overflow-hidden bg-white p-5 dark:bg-zinc-950">
             {/* Top-left Location Pill */}
             <div className="relative z-10 flex items-center justify-between">
               <span className="border-specular-neutral inline-flex h-[26px] items-center rounded-full bg-white px-3 text-[11px] font-semibold text-[#09090B] shadow-2xs">

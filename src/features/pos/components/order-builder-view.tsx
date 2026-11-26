@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useRef, useEffect } from "react";
+import { MotionConfig } from "motion/react";
 import { toast } from "sonner";
 import { useUiStore } from "@/stores/ui-store";
 import { PosWindowTitleBar } from "./pos-window-title-bar";
@@ -145,198 +146,202 @@ export function OrderBuilderView({
   const currentSubtotalRp = totals.subtotal > 0 ? Math.round(totals.subtotal * 10000) : 640000;
 
   return (
-    <div className="flex h-full w-full overflow-hidden bg-white font-sans antialiased select-none dark:bg-zinc-950">
-      <div className="flex flex-1 flex-col overflow-hidden bg-white dark:bg-zinc-950">
-        <PosWindowTitleBar
-          title="New order · Counter"
-          isSidebarOpen={sidebarOpen}
-          onOpenSidebar={() => setSidebarOpen(true)}
-        />
-
-        <div className="flex flex-1 overflow-hidden">
-          <OrderCatalogPanel
-            searchInputRef={searchInputRef}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            onReset={() => {
-              setSearchQuery("");
-              setActiveCategory("All");
-              searchInputRef.current?.blur();
-              toast.info("Pencarian dan filter katalog di-reset.");
-            }}
-            activeCategory={activeCategory}
-            onCategoryChange={setActiveCategory}
-            viewMode={viewMode}
-            onViewModeChange={setViewMode}
-            filteredDishes={filteredDishes}
-            onAddDish={handleAddDish}
+    <MotionConfig reducedMotion="user">
+      <div className="flex h-full w-full overflow-hidden bg-white font-sans antialiased select-none dark:bg-zinc-950">
+        <div className="flex flex-1 flex-col overflow-hidden bg-white dark:bg-zinc-950">
+          <PosWindowTitleBar
+            title="New order · Counter"
+            isSidebarOpen={sidebarOpen}
+            onOpenSidebar={() => setSidebarOpen(true)}
           />
 
-          <OrderCartDock
-            fulfilment={fulfilment}
-            onFulfilmentChange={setFulfilment}
-            selectedTable={selectedTable}
-            currentOrderCode={currentOrderCode}
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
+            <OrderCatalogPanel
+              searchInputRef={searchInputRef}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              onReset={() => {
+                setSearchQuery("");
+                setActiveCategory("All");
+                searchInputRef.current?.blur();
+                toast.info("Pencarian dan filter katalog di-reset.");
+              }}
+              activeCategory={activeCategory}
+              onCategoryChange={setActiveCategory}
+              viewMode={viewMode}
+              onViewModeChange={setViewMode}
+              filteredDishes={filteredDishes}
+              onAddDish={handleAddDish}
+            />
+
+            <OrderCartDock
+              fulfilment={fulfilment}
+              onFulfilmentChange={setFulfilment}
+              selectedTable={selectedTable}
+              currentOrderCode={currentOrderCode}
+              guestCount={guestCount}
+              onGuestCountChange={setGuestCount}
+              guestName={guestName}
+              onSaveGuestName={(name) => {
+                setGuestName(name);
+                toast.success("Detail tamu diperbarui.");
+              }}
+              pickupContact={pickupContact}
+              onSavePickupContact={(contact) => {
+                setPickupContact(contact);
+                toast.success("Kontak pickup diperbarui.");
+              }}
+              deliveryAddress={deliveryAddress}
+              onSaveDeliveryAddress={(addr) => {
+                setDeliveryAddress(addr);
+                toast.success("Alamat pengantaran diperbarui.");
+              }}
+              orderItems={orderItems}
+              onClearItems={() => {
+                setOrderItems([]);
+                toast.info("Daftar pesanan dikosongkan.");
+              }}
+              onFocusSearch={() => {
+                searchInputRef.current?.focus();
+                toast.info("Pilih hidangan dari katalog menu di sebelah kiri.");
+              }}
+              onUpdateQty={handleUpdateQty}
+              onRemoveItem={(id) => {
+                setOrderItems((prev) => prev.filter((i) => i.id !== id));
+                toast.info("Item dihapus dari pesanan.");
+              }}
+              onSaveItemNote={(id, note) => {
+                setOrderItems((prev) =>
+                  prev.map((item) => (item.id === id ? { ...item, notes: note } : item)),
+                );
+                toast.success("Catatan dapur disimpan.");
+              }}
+              discountPercent={discountPercent}
+              totals={totals}
+              activeModal={activeModal}
+              onOpenModal={setActiveModal}
+              onCharge={() => {
+                if (totals.totalDue === 0) return;
+                setSplitPaymentOverride(null);
+                setActiveModal("bayar");
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Modals & Drawers */}
+        {activeModal === "hold" && (
+          <PosHoldOrderModal
+            isOpen
+            onClose={() => setActiveModal(null)}
+            orderCode={currentOrderCode}
+            tableName={currentTableDisplay}
             guestCount={guestCount}
-            onGuestCountChange={setGuestCount}
-            guestName={guestName}
-            onSaveGuestName={(name) => {
-              setGuestName(name);
-              toast.success("Detail tamu diperbarui.");
-            }}
-            pickupContact={pickupContact}
-            onSavePickupContact={(contact) => {
-              setPickupContact(contact);
-              toast.success("Kontak pickup diperbarui.");
-            }}
-            deliveryAddress={deliveryAddress}
-            onSaveDeliveryAddress={(addr) => {
-              setDeliveryAddress(addr);
-              toast.success("Alamat pengantaran diperbarui.");
-            }}
-            orderItems={orderItems}
-            onClearItems={() => {
+            onConfirmHold={({ label, mode }) => {
               setOrderItems([]);
-              toast.info("Daftar pesanan dikosongkan.");
-            }}
-            onFocusSearch={() => {
-              searchInputRef.current?.focus();
-              toast.info("Pilih hidangan dari katalog menu di sebelah kiri.");
-            }}
-            onUpdateQty={handleUpdateQty}
-            onRemoveItem={(id) => {
-              setOrderItems((prev) => prev.filter((i) => i.id !== id));
-              toast.info("Item dihapus dari pesanan.");
-            }}
-            onSaveItemNote={(id, note) => {
-              setOrderItems((prev) =>
-                prev.map((item) => (item.id === id ? { ...item, notes: note } : item)),
+              setDiscountPercent(0);
+              toast.success(
+                mode === "send-kds"
+                  ? `Pesanan ditahan & dikirim ke KDS Dapur (${label})`
+                  : `Draft kasir disimpan (${label})`,
               );
-              toast.success("Catatan dapur disimpan.");
             }}
-            discountPercent={discountPercent}
-            totals={totals}
-            activeModal={activeModal}
-            onOpenModal={setActiveModal}
-            onCharge={() => {
-              if (totals.totalDue === 0) return;
-              setSplitPaymentOverride(null);
+          />
+        )}
+
+        {activeModal === "split" && (
+          <PosSplitBillModal
+            isOpen
+            onClose={() => setActiveModal(null)}
+            orderCode={currentOrderCode}
+            tableName={currentTableDisplay}
+            guestCount={Math.max(2, guestCount)}
+            totalBillRp={554400}
+            onConfirmSplit={({ payCode, holdCode, payAmountRp }) => {
+              toast.success(
+                `Tagihan dipecah! Membuka pembayaran ${payCode} (${`Rp ${payAmountRp.toLocaleString("id-ID")}`}), ${holdCode} disimpan sebagai Open Bill.`,
+              );
+              setSplitPaymentOverride({ orderCode: payCode, subtotalRp: payAmountRp });
               setActiveModal("bayar");
             }}
           />
-        </div>
-      </div>
+        )}
 
-      {/* Modals & Drawers */}
-      {activeModal === "hold" && (
-        <PosHoldOrderModal
-          isOpen
-          onClose={() => setActiveModal(null)}
-          orderCode={currentOrderCode}
-          tableName={currentTableDisplay}
-          guestCount={guestCount}
-          onConfirmHold={({ label, mode }) => {
-            setOrderItems([]);
-            setDiscountPercent(0);
-            toast.success(
-              mode === "send-kds"
-                ? `Pesanan ditahan & dikirim ke KDS Dapur (${label})`
-                : `Draft kasir disimpan (${label})`,
-            );
-          }}
-        />
-      )}
+        {activeModal === "discount" && (
+          <PosDiscountPinModal
+            isOpen
+            onClose={() => setActiveModal(null)}
+            orderCode={currentOrderCode}
+            subtotalRp={orderItems.length > 0 ? currentSubtotalRp : 480000}
+            onApplyDiscount={({ discountPercentEquivalent, reason }) => {
+              setDiscountPercent(discountPercentEquivalent);
+              toast.success(
+                `Diskon ${discountPercentEquivalent}% berhasil diterapkan (${reason.replace(/^Alasan:\s*/i, "")}).`,
+              );
+            }}
+          />
+        )}
 
-      {activeModal === "split" && (
-        <PosSplitBillModal
-          isOpen
-          onClose={() => setActiveModal(null)}
-          orderCode={currentOrderCode}
-          tableName={currentTableDisplay}
-          guestCount={Math.max(2, guestCount)}
-          totalBillRp={554400}
-          onConfirmSplit={({ payCode, holdCode, payAmountRp }) => {
-            toast.success(
-              `Tagihan dipecah! Membuka pembayaran ${payCode} (${`Rp ${payAmountRp.toLocaleString("id-ID")}`}), ${holdCode} disimpan sebagai Open Bill.`,
-            );
-            setSplitPaymentOverride({ orderCode: payCode, subtotalRp: payAmountRp });
-            setActiveModal("bayar");
-          }}
-        />
-      )}
-
-      {activeModal === "discount" && (
-        <PosDiscountPinModal
-          isOpen
-          onClose={() => setActiveModal(null)}
-          orderCode={currentOrderCode}
-          subtotalRp={orderItems.length > 0 ? currentSubtotalRp : 480000}
-          onApplyDiscount={({ discountPercentEquivalent, reason }) => {
-            setDiscountPercent(discountPercentEquivalent);
-            toast.success(
-              `Diskon ${discountPercentEquivalent}% berhasil diterapkan (${reason.replace(/^Alasan:\s*/i, "")}).`,
-            );
-          }}
-        />
-      )}
-
-      {activeModal === "bayar" && (
-        <PosPaymentModal
-          isOpen
-          onClose={() => {
-            setActiveModal(null);
-            setSplitPaymentOverride(null);
-          }}
-          orderCode={splitPaymentOverride?.orderCode || "#JM-8492"}
-          tableLabel={`${currentTableShort} · ${fulfilment}`}
-          guestInfo={
-            guestName === "Walk-in guest"
-              ? `Bpk. Hendra · ${guestCount} Tamu`
-              : `${guestName} · ${guestCount} Tamu`
-          }
-          itemCount={orderItems.length > 0 ? orderItems.reduce((s, i) => s + i.qty, 0) : 7}
-          subtotalRp={
-            splitPaymentOverride
-              ? splitPaymentOverride.subtotalRp
-              : orderItems.length > 0
-                ? currentSubtotalRp
-                : 640000
-          }
-          discountPercent={splitPaymentOverride ? 0 : discountPercent > 0 ? discountPercent : 10}
-          onOpenSplitBill={() => setActiveModal("split")}
-          onConfirmPaid={({ method, totalPaidRp, changeRp }) => {
-            setOrderItems([]);
-            setDiscountPercent(0);
-            setSplitPaymentOverride(null);
-            toast.success(
-              `Pembayaran ${method.toUpperCase()} Rp ${totalPaidRp.toLocaleString("id-ID")} Lunas!${
-                changeRp > 0 ? ` Kembalian: Rp ${changeRp.toLocaleString("id-ID")}` : ""
-              }`,
-            );
-          }}
-        />
-      )}
-
-      {activeModal === "quick-view" && (
-        <PosQuickViewOrderDrawer
-          isOpen
-          onClose={() => setActiveModal(null)}
-          orderCode="#JM-8492"
-          tableLabel={`${currentTableShort} · ${fulfilment}`}
-          tableShort={currentTableShort}
-          onEditInOrderBuilder={() => {
-            if (orderItems.length === 0) {
-              setOrderItems([...DEMO_ORDER_ITEMS]);
+        {activeModal === "bayar" && (
+          <PosPaymentModal
+            isOpen
+            onClose={() => {
+              setActiveModal(null);
+              setSplitPaymentOverride(null);
+            }}
+            orderCode={splitPaymentOverride?.orderCode || "#JM-8492"}
+            tableLabel={`${currentTableShort} · ${fulfilment}`}
+            guestInfo={
+              guestName === "Walk-in guest"
+                ? `Bpk. Hendra · ${guestCount} Tamu`
+                : `${guestName} · ${guestCount} Tamu`
             }
-            toast.info("Order dimuat ke Order Builder untuk diedit.");
-          }}
-          onPayNow={() => setActiveModal("bayar")}
-          onPrintBill={() => toast.success("Perintah cetak Guest Check dikirim ke Printer Kasir.")}
-          onVoidOrder={() =>
-            toast.warning("Otorisasi PIN Manager diperlukan untuk Void transaksi #JM-8492.")
-          }
-        />
-      )}
-    </div>
+            itemCount={orderItems.length > 0 ? orderItems.reduce((s, i) => s + i.qty, 0) : 7}
+            subtotalRp={
+              splitPaymentOverride
+                ? splitPaymentOverride.subtotalRp
+                : orderItems.length > 0
+                  ? currentSubtotalRp
+                  : 640000
+            }
+            discountPercent={splitPaymentOverride ? 0 : discountPercent > 0 ? discountPercent : 10}
+            onOpenSplitBill={() => setActiveModal("split")}
+            onConfirmPaid={({ method, totalPaidRp, changeRp }) => {
+              setOrderItems([]);
+              setDiscountPercent(0);
+              setSplitPaymentOverride(null);
+              toast.success(
+                `Pembayaran ${method.toUpperCase()} Rp ${totalPaidRp.toLocaleString("id-ID")} Lunas!${
+                  changeRp > 0 ? ` Kembalian: Rp ${changeRp.toLocaleString("id-ID")}` : ""
+                }`,
+              );
+            }}
+          />
+        )}
+
+        {activeModal === "quick-view" && (
+          <PosQuickViewOrderDrawer
+            isOpen
+            onClose={() => setActiveModal(null)}
+            orderCode="#JM-8492"
+            tableLabel={`${currentTableShort} · ${fulfilment}`}
+            tableShort={currentTableShort}
+            onEditInOrderBuilder={() => {
+              if (orderItems.length === 0) {
+                setOrderItems([...DEMO_ORDER_ITEMS]);
+              }
+              toast.info("Order dimuat ke Order Builder untuk diedit.");
+            }}
+            onPayNow={() => setActiveModal("bayar")}
+            onPrintBill={() =>
+              toast.success("Perintah cetak Guest Check dikirim ke Printer Kasir.")
+            }
+            onVoidOrder={() =>
+              toast.warning("Otorisasi PIN Manager diperlukan untuk Void transaksi #JM-8492.")
+            }
+          />
+        )}
+      </div>
+    </MotionConfig>
   );
 }
