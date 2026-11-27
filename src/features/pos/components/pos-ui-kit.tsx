@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { LayoutGroup, motion } from "motion/react";
 import {
   Pause,
   Split,
@@ -378,5 +379,98 @@ export function CategoryFilterChips({
         );
       })}
     </div>
+  );
+}
+
+// ============================================================================
+// 08. SMOOTH MORPHING PILL TAB RAIL (Catalog Categories & Transaction Filters)
+// ============================================================================
+
+export interface PillTabOption<T extends string = string> {
+  id: T;
+  label: string;
+}
+
+export interface PillTabRailProps<T extends string = string> {
+  id: string;
+  ariaLabel: string;
+  options: ReadonlyArray<PillTabOption<T>>;
+  value: T;
+  onChange: (value: T) => void;
+  className?: string;
+}
+
+/** Smooth highlighted morphing pill tab rail shared across POS catalog and history filters. */
+export function PillTabRail<T extends string = string>({
+  id,
+  ariaLabel,
+  options,
+  value,
+  onChange,
+  className,
+}: PillTabRailProps<T>) {
+  return (
+    <LayoutGroup id={id}>
+      <div
+        role="tablist"
+        aria-label={ariaLabel}
+        className={cn(
+          "inline-flex max-w-full [scrollbar-width:none] flex-nowrap items-center gap-1 overflow-x-auto rounded-full bg-[#F4F4F5]/90 p-1 ring-1 ring-[#E4E4E7]/85 select-none ring-inset dark:bg-zinc-900/90 dark:ring-zinc-800 [&::-webkit-scrollbar]:hidden",
+          className,
+        )}
+      >
+        {options.map((opt, idx) => {
+          const isActive = opt.id.toLowerCase() === value.toLowerCase();
+          return (
+            <motion.button
+              key={opt.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              whileTap={{ scale: 0.97 }}
+              onClick={(e) => {
+                onChange(opt.id);
+                e.currentTarget.scrollIntoView({
+                  behavior: "smooth",
+                  block: "nearest",
+                  inline: "center",
+                });
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+                e.preventDefault();
+                const dir = e.key === "ArrowRight" ? 1 : -1;
+                const nextIdx = (idx + dir + options.length) % options.length;
+                const nextOpt = options[nextIdx];
+                onChange(nextOpt.id);
+                const tabs = e.currentTarget.parentElement?.querySelectorAll('[role="tab"]');
+                const targetTab = tabs?.[nextIdx] as HTMLElement | undefined;
+                targetTab?.focus();
+                targetTab?.scrollIntoView({
+                  behavior: "smooth",
+                  block: "nearest",
+                  inline: "center",
+                });
+              }}
+              className={cn(
+                "relative inline-flex h-[32px] shrink-0 cursor-pointer items-center justify-center rounded-full px-3.5 text-[length:var(--fs-pos-md)] whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]",
+                isActive
+                  ? "font-semibold text-white dark:text-zinc-950"
+                  : "font-medium text-[#52525B] hover:bg-white/75 hover:text-[#09090B] dark:text-zinc-400 dark:hover:bg-zinc-800/80 dark:hover:text-zinc-100",
+              )}
+            >
+              {isActive && (
+                <motion.span
+                  layoutId={`${id}-active-pill`}
+                  transition={{ type: "spring", stiffness: 440, damping: 34, mass: 0.85 }}
+                  className="pointer-events-none absolute inset-0 z-0 rounded-full bg-linear-to-b from-[#27272A] to-[#09090B] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_6px_rgba(9,9,11,0.2)] dark:from-zinc-100 dark:to-white dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_4px_rgba(0,0,0,0.25)]"
+                />
+              )}
+              <span className="relative z-10">{opt.label}</span>
+            </motion.button>
+          );
+        })}
+      </div>
+    </LayoutGroup>
   );
 }

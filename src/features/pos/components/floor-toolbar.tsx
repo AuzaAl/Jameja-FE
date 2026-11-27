@@ -87,8 +87,9 @@ export function FloorToolbar({
         <div className="relative">
           <div className="relative flex items-center">
             <Search
+              aria-hidden="true"
               className={cn(
-                "pointer-events-none absolute left-[11px] size-[13px] transition-colors",
+                "pointer-events-none absolute left-[11px] z-10 size-[13px] transition-colors",
                 searchQuery || isSearchFocused ? "text-[#2563EB]" : "text-[#64748B]",
               )}
             />
@@ -125,7 +126,7 @@ export function FloorToolbar({
                 type="button"
                 onClick={() => onSearchChange("")}
                 aria-label="Hapus pencarian meja"
-                className="absolute right-2 flex size-4.5 cursor-pointer items-center justify-center rounded-full text-[#94A3B8] transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800"
+                className="absolute right-2 z-10 flex size-4.5 cursor-pointer items-center justify-center rounded-full text-[#94A3B8] transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800"
                 title="Hapus Pencarian"
               >
                 <X className="size-3" />

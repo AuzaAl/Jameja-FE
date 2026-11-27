@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, Fragment } from "react";
+import { useState } from "react";
 import Image from "next/image";
+import { AnimatePresence, motion } from "motion/react";
 import {
   Plus,
   UtensilsCrossed,
@@ -401,7 +402,7 @@ export function OrderCartDock({
 
       {/* 4. Items List */}
       <div className="flex-1 overflow-y-auto px-4 py-2">
-        {orderItems.length === 0 ? (
+        {orderItems.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center px-4 py-8 text-center select-none">
             <div className="relative flex size-[140px] items-center justify-center">
               <Image
@@ -421,10 +422,19 @@ export function OrderCartDock({
               untuk mulai mencatat pesanan meja ini.
             </p>
           </div>
-        ) : (
-          <div className="flex flex-col gap-2.5">
+        )}
+
+        {/* Keep AnimatePresence mounted while empty so the first added dish also animates in. */}
+        <div className={orderItems.length > 0 ? "flex flex-col gap-2.5" : undefined}>
+          <AnimatePresence initial={false}>
             {orderItems.map((item, idx) => (
-              <Fragment key={item.id}>
+              <motion.div
+                key={item.id}
+                layout="position"
+                initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              >
                 <OrderItemRow
                   name={item.name}
                   priceText={formatCartMoney(item.price * item.qty)}
@@ -484,7 +494,7 @@ export function OrderCartDock({
                 </OrderItemRow>
 
                 {fulfilment === "Pickup" && idx === 2 && (
-                  <div className="border-specular-neutral rounded-[12px] bg-[#FAFAFA] p-3 text-xs shadow-2xs dark:bg-zinc-900/60">
+                  <div className="border-specular-neutral mt-2.5 rounded-[12px] bg-[#FAFAFA] p-3 text-xs shadow-2xs dark:bg-zinc-900/60">
                     <div className="flex items-center gap-1.5 text-[10.5px] font-bold tracking-wider text-[#71717A] uppercase">
                       <FileText className="size-3.5 text-[#71717A]" />
                       <span>PICKUP NOTE</span>
@@ -496,7 +506,7 @@ export function OrderCartDock({
                 )}
 
                 {fulfilment === "Delivery" && idx === 2 && (
-                  <div className="border-specular-neutral rounded-[12px] bg-[#FAFAFA] p-3 text-xs shadow-2xs dark:bg-zinc-900/60">
+                  <div className="border-specular-neutral mt-2.5 rounded-[12px] bg-[#FAFAFA] p-3 text-xs shadow-2xs dark:bg-zinc-900/60">
                     <div className="flex items-center gap-1.5 text-[10.5px] font-bold tracking-wider text-[#71717A] uppercase">
                       <FileText className="size-3.5 text-[#71717A]" />
                       <span>DELIVERY NOTE</span>
@@ -506,10 +516,10 @@ export function OrderCartDock({
                     </p>
                   </div>
                 )}
-              </Fragment>
+              </motion.div>
             ))}
-          </div>
-        )}
+          </AnimatePresence>
+        </div>
       </div>
 
       {/* 5. Summary & Actions */}
