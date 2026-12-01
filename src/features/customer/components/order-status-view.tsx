@@ -12,20 +12,19 @@ import {
   Receipt,
   ChevronRight,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 
+import { fetchQrSession } from "@/features/customer/api";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
+import { queryKeys } from "@/lib/query-keys";
 
-const DEFAULT_STATUS_ITEMS = [
-  {
-    id: "dish-1",
-    name: "Butter Chicken Masala",
-    qty: 2,
-    status: "cooking",
-    label: "Sedang Dimasak",
-  },
-  { id: "dish-2", name: "Garlic Butter Naan", qty: 1, status: "ready", label: "Siap Saji" },
-  { id: "dish-3", name: "Mango Lassi Dingin", qty: 1, status: "served", label: "Sudah Disajikan" },
-];
+const DEFAULT_STATUS_ITEMS: Array<{
+  id: string;
+  name: string;
+  qty: number;
+  status: string;
+  label: string;
+}> = [];
 
 export interface OrderStatusViewProps {
   tableId: string;
@@ -34,7 +33,37 @@ export interface OrderStatusViewProps {
 export function OrderStatusView({ tableId }: OrderStatusViewProps) {
   const { batches, cart } = useCustomerStore();
 
+  const sessionQuery = useQuery({
+    queryKey: queryKeys.tableSession.byQrToken(tableId),
+    queryFn: () => fetchQrSession(tableId),
+    refetchInterval: 8000,
+    retry: false,
+  });
+
+  const serverSession = sessionQuery.data?.session ?? null;
+
   const displayItems = (() => {
+    if (serverSession?.items && serverSession.items.length > 0) {
+      return serverSession.items.map((it) => {
+        const s = it.status.toLowerCase();
+        const status =
+          s === "ready" ? "ready" : s === "served" || s === "paid" ? "served" : "cooking";
+        return {
+          id: String(it.id),
+          name: it.menu_name,
+          qty: it.quantity,
+          status,
+          label:
+            it.status_label ??
+            (status === "ready"
+              ? "Siap Saji"
+              : status === "served"
+                ? "Sudah Disajikan"
+                : "Sedang Dimasak"),
+        };
+      });
+    }
+
     if (batches.length > 0) {
       const items = batches.flatMap((b) => b.items);
       return items.map((it, idx) => {

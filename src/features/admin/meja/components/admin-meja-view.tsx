@@ -1,44 +1,63 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import dynamic from "next/dynamic";
-import { useSearchParams } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Skeleton } from "@/components/ui/skeleton";
 import { AdminTopbar } from "@/features/admin/components/admin-topbar";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
+import { toastAction } from "@/lib/toast-action";
+import {
+  createTable,
+  fetchAreas,
+  fetchTables,
+  mapDiningTableDtoToAdminItem,
+  updateTable,
+} from "../api";
 import { MejaTabSwitcher } from "./meja-tab-switcher";
 import { MejaFilterToolbar } from "./meja-filter-toolbar";
+import { MejaTableList } from "./meja-table-list";
 import { MejaFloorPlanView } from "./meja-floor-plan-view";
-import { ADMIN_TABLES_DATA } from "../data";
-import type { AdminTableItem, TableArea, TableStatus } from "../types";
-
-const MejaTableList = dynamic(() => import("./meja-table-list").then((m) => m.MejaTableList), {
-  loading: () => <Skeleton className="h-[420px] w-full rounded-[16px] bg-white/80" />,
-});
-
-const QrDetailModal = dynamic(() => import("./qr-detail-modal").then((m) => m.QrDetailModal), {
-  ssr: false,
-});
-
-const AddTableModal = dynamic(() => import("./add-table-modal").then((m) => m.AddTableModal), {
-  ssr: false,
-});
+import { QrDetailModal } from "./qr-detail-modal";
+import { AddTableModal, type AddTableSubmitMeta } from "./add-table-modal";
+import type { AdminTableItem, TableArea } from "../types";
 
 export function AdminMejaView() {
-  const searchParams = useSearchParams();
-  const tabQuery = searchParams.get("tab");
+  const queryClient = useQueryClient();
 
-  const [activeTab, setActiveTab] = useState<"daftar" | "denah">(
-    tabQuery === "daftar" ? "daftar" : "denah",
-  );
-  const [tables, setTables] = useState<AdminTableItem[]>(ADMIN_TABLES_DATA);
+  const [activeTab, setActiveTab] = useState<"daftar" | "denah">("daftar");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedArea, setSelectedArea] = useState<TableArea>("Semua");
   const [currentPage, setCurrentPage] = useState(1);
-  const [selectedTableForQr, setSelectedTableForQr] = useState<AdminTableItem | null>(null);
-  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+
+  const [selectedTableIdForQr, setSelectedTableIdForQr] = useState<string | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [positionOverrides, setPositionOverrides] = useState<
+    Record<string, { x: number; y: number }>
+  >({});
+
+  const tablesQuery = useQuery({
+    queryKey: queryKeys.tables.list(),
+    queryFn: fetchTables,
+  });
+
+  const areasQuery = useQuery({
+    queryKey: queryKeys.tables.areas(),
+    queryFn: fetchAreas,
+  });
+
+  const tables: AdminTableItem[] = useMemo(() => {
+    return (tablesQuery.data ?? []).map((dto, index) => {
+      const mapped = mapDiningTableDtoToAdminItem(dto, index);
+      const override = positionOverrides[mapped.id];
+      return override ? { ...mapped, x: override.x, y: override.y } : mapped;
+    });
+  }, [tablesQuery.data, positionOverrides]);
+
+  const selectedTableForQr = useMemo(
+    () => tables.find((t) => t.id === selectedTableIdForQr) ?? null,
+    [tables, selectedTableIdForQr],
+  );
 
   const counts = useMemo(
     () => ({
@@ -51,92 +70,112 @@ export function AdminMejaView() {
   );
 
   const filteredTables = useMemo(() => {
-    return tables.filter((table) => {
-      if (selectedArea !== "Semua" && table.areaGroup !== selectedArea) {
-        return false;
-      }
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        return (
-          table.code.toLowerCase().includes(q) ||
-          table.name.toLowerCase().includes(q) ||
-          table.area.toLowerCase().includes(q)
-        );
-      }
-      return true;
+    return tables.filter((t) => {
+      const matchesArea = selectedArea === "Semua" || t.areaGroup === selectedArea;
+      const matchesSearch =
+        !searchQuery.trim() ||
+        t.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        t.area.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesArea && matchesSearch;
     });
   }, [tables, selectedArea, searchQuery]);
 
-  const pageSize = 10;
-  const totalPages = Math.max(1, Math.ceil(filteredTables.length / pageSize));
+  const itemsPerPage = 10;
+  const totalPages = Math.max(1, Math.ceil(filteredTables.length / itemsPerPage));
+  const safePage = Math.min(currentPage, totalPages);
   const paginatedTables = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredTables.slice(start, start + pageSize);
-  }, [filteredTables, currentPage]);
+    const start = (safePage - 1) * itemsPerPage;
+    return filteredTables.slice(start, start + itemsPerPage);
+  }, [filteredTables, safePage]);
 
-  const handleSelectTableQr = (table: AdminTableItem) => {
-    setSelectedTableForQr(table);
-    setIsQrModalOpen(true);
+  const invalidateTables = async () => {
+    await queryClient.invalidateQueries({ queryKey: queryKeys.tables.all });
   };
 
-  const handleToggleStatus = (tableId: string) => {
-    setTables((prev) =>
-      prev.map((t) => {
-        if (t.id !== tableId) return t;
-        const nextStatus: TableStatus = t.status === "QR Aktif" ? "Nonaktif" : "QR Aktif";
-        const updated: AdminTableItem = { ...t, status: nextStatus };
-        if (selectedTableForQr?.id === tableId) {
-          setSelectedTableForQr(updated);
-        }
-        toast.success(
-          nextStatus === "QR Aktif"
-            ? `${t.name} diaktifkan kembali`
-            : `${t.name} diblokir (QR nonaktif)`,
-        );
-        return updated;
-      }),
-    );
+  const toggleStatusMutation = useMutation({
+    mutationFn: async (table: AdminTableItem) => {
+      const nextActive = table.status !== "QR Aktif";
+      return updateTable(table.id, { is_active: nextActive });
+    },
+    onSuccess: async (updated) => {
+      await invalidateTables();
+      toastAction(
+        "edit",
+        `QR ${updated.name || updated.code} ${updated.is_active ? "diaktifkan" : "dinonaktifkan"}`,
+      );
+    },
+    onError: (err) => {
+      toast.error(toApiError(err).message);
+    },
+  });
+
+  const updateCapacityMutation = useMutation({
+    mutationFn: async ({ tableId, capacity }: { tableId: string; capacity: number }) =>
+      updateTable(tableId, { capacity }),
+    onSuccess: async (updated) => {
+      await invalidateTables();
+      toastAction(
+        "edit",
+        `Kapasitas ${updated.name || updated.code} diubah menjadi ${updated.capacity} kursi`,
+      );
+    },
+    onError: (err) => {
+      toast.error(toApiError(err).message);
+    },
+  });
+
+  const addTableMutation = useMutation({
+    mutationFn: async ({
+      table,
+      meta,
+    }: {
+      table: Omit<AdminTableItem, "id" | "todayScans" | "floorStatus" | "x" | "y">;
+      meta?: AddTableSubmitMeta;
+    }) => {
+      const fallbackAreaId = areasQuery.data?.[0]?.id ?? null;
+      return createTable({
+        code: table.code,
+        name: table.name,
+        area_id: meta?.areaId ?? fallbackAreaId,
+        capacity: table.capacity,
+        is_active: table.status === "QR Aktif",
+      });
+    },
+    onSuccess: async (created) => {
+      await invalidateTables();
+      toastAction("save", `Meja ${created.code} berhasil ditambahkan`);
+    },
+    onError: (err) => {
+      toast.error(toApiError(err).message);
+    },
+  });
+
+  const handleToggleTableStatus = (tableId: string) => {
+    const target = tables.find((t) => t.id === tableId);
+    if (!target) return;
+    toggleStatusMutation.mutate(target);
   };
 
   const handleUpdateTablePosition = (tableId: string, x: number, y: number) => {
-    setTables((prev) => prev.map((t) => (t.id === tableId ? { ...t, x, y } : t)));
+    setPositionOverrides((prev) => ({ ...prev, [tableId]: { x, y } }));
   };
 
   const handleUpdateTableCapacity = (tableId: string, capacity: number) => {
-    setTables((prev) => prev.map((t) => (t.id === tableId ? { ...t, capacity } : t)));
-    toast.success(`Kapasitas meja diperbarui menjadi ${capacity} kursi`);
+    updateCapacityMutation.mutate({ tableId, capacity });
   };
 
-  const handleAddTable = (
+  const handleAddTable = async (
     newTableData: Omit<AdminTableItem, "id" | "todayScans" | "floorStatus" | "x" | "y">,
+    meta?: AddTableSubmitMeta,
   ) => {
-    const newId = `table-${newTableData.code.toLowerCase().replace(/[^a-z0-9]/g, "")}-${Date.now()}`;
-    const col = tables.length % 6;
-    const row = Math.floor(tables.length / 6) % 3;
-    const newTable: AdminTableItem = {
-      ...newTableData,
-      id: newId,
-      todayScans: 0,
-      floorStatus: "Tersedia",
-      x: 48 + col * 176,
-      y: 96 + row * 160,
-    };
-    setTables((prev) => [...prev, newTable]);
-    toast.success(`Meja ${newTableData.code} berhasil ditambahkan!`);
-  };
-
-  const handlePrintAllQr = () => {
-    window.print();
-  };
-
-  const handleSaveLayout = () => {
-    toast.success("Tata letak denah meja berhasil disimpan ke sistem!");
+    await addTableMutation.mutateAsync({ table: newTableData, meta });
   };
 
   return (
     <div className="flex h-full min-w-0 flex-1 overflow-hidden bg-[#EEF0F4] font-sans antialiased select-none">
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden px-3.5 pb-3.5">
-        <AdminTopbar greeting="Manajemen Meja & QR Self-Order" />
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden pr-3.5 pb-3.5">
+        <AdminTopbar greeting="Manajemen Meja, Denah & QR" />
 
         <main className="border-specular-neutral relative flex min-h-0 flex-1 flex-col gap-4 overflow-hidden rounded-[16px] bg-[#F8F8FA] p-4 lg:p-5">
           <MejaTabSwitcher
@@ -146,74 +185,68 @@ export function AdminMejaView() {
               setActiveTab(tab);
               setCurrentPage(1);
             }}
-            onPrintAllQr={handlePrintAllQr}
+            onPrintAllQr={() => {
+              toastAction("print", `Menyiapkan print preview QR untuk ${tables.length} meja`);
+              window.print();
+            }}
             onAddTable={() => setIsAddModalOpen(true)}
-            onSaveLayout={handleSaveLayout}
+            onSaveLayout={() => {
+              toastAction("save", "Tata letak denah berhasil disimpan di sesi aktif");
+            }}
           />
 
-          <AnimatePresence mode="wait" initial={false}>
-            {activeTab === "daftar" ? (
-              <motion.div
-                key="daftar"
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="border-specular-neutral flex min-h-0 flex-1 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs"
-              >
-                <MejaFilterToolbar
-                  searchQuery={searchQuery}
-                  onSearchChange={(q) => {
-                    setSearchQuery(q);
-                    setCurrentPage(1);
-                  }}
-                  selectedArea={selectedArea}
-                  onAreaChange={(area) => {
-                    setSelectedArea(area);
-                    setCurrentPage(1);
-                  }}
-                  counts={counts}
-                />
+          {activeTab === "daftar" ? (
+            <div className="border-specular-neutral flex min-h-0 flex-1 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs">
+              <MejaFilterToolbar
+                searchQuery={searchQuery}
+                onSearchChange={(q) => {
+                  setSearchQuery(q);
+                  setCurrentPage(1);
+                }}
+                selectedArea={selectedArea}
+                onAreaChange={(area) => {
+                  setSelectedArea(area);
+                  setCurrentPage(1);
+                }}
+                counts={counts}
+              />
 
+              {tablesQuery.isError ? (
+                <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
+                  <p className="text-[14px] font-semibold text-zinc-900">Gagal memuat data meja</p>
+                  <p className="mt-1 text-[12.5px] text-zinc-500">
+                    {toApiError(tablesQuery.error).message}
+                  </p>
+                </div>
+              ) : (
                 <MejaTableList
                   tables={paginatedTables}
-                  currentPage={currentPage}
+                  currentPage={safePage}
                   totalPages={totalPages}
                   totalItems={filteredTables.length}
                   onPageChange={setCurrentPage}
-                  onSelectTableQr={handleSelectTableQr}
+                  onSelectTableQr={(t) => setSelectedTableIdForQr(t.id)}
                 />
-              </motion.div>
-            ) : (
-              <motion.div
-                key="denah"
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="flex min-h-0 flex-1 flex-col"
-              >
-                <MejaFloorPlanView
-                  tables={tables}
-                  onSelectTableQr={handleSelectTableQr}
-                  onUpdateTablePosition={handleUpdateTablePosition}
-                  onUpdateTableCapacity={handleUpdateTableCapacity}
-                  onToggleStatus={handleToggleStatus}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
+              )}
+            </div>
+          ) : (
+            <MejaFloorPlanView
+              tables={tables}
+              onSelectTableQr={(t) => setSelectedTableIdForQr(t.id)}
+              onUpdateTablePosition={handleUpdateTablePosition}
+              onUpdateTableCapacity={handleUpdateTableCapacity}
+              onToggleStatus={handleToggleTableStatus}
+            />
+          )}
         </main>
       </div>
 
-      {isQrModalOpen && (
-        <QrDetailModal
-          table={selectedTableForQr}
-          isOpen={isQrModalOpen}
-          onClose={() => setIsQrModalOpen(false)}
-          onToggleStatus={handleToggleStatus}
-        />
-      )}
+      <QrDetailModal
+        table={selectedTableForQr}
+        isOpen={Boolean(selectedTableForQr)}
+        onClose={() => setSelectedTableIdForQr(null)}
+        onToggleStatus={handleToggleTableStatus}
+      />
 
       {isAddModalOpen && (
         <AddTableModal
@@ -221,6 +254,8 @@ export function AdminMejaView() {
           onClose={() => setIsAddModalOpen(false)}
           onAddTable={handleAddTable}
           nextTableNumber={tables.length + 1}
+          areas={areasQuery.data}
+          isSubmitting={addTableMutation.isPending}
         />
       )}
     </div>

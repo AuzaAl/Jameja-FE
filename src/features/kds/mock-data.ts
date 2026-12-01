@@ -181,4 +181,46 @@ export const INITIAL_KDS_ORDERS: KdsOrder[] = [
       { name: "Kwetiau Seafood", qty: 1 },
     ],
   },
+
+  // --- RIWAYAT SELESAI (Status: "served") ---
+  {
+    id: "8414",
+    orderNumber: "Order #8414",
+    type: "Dine-in",
+    source: "Meja T-1 · Dine-in",
+    station: "Hot Line",
+    status: "served",
+    elapsedSeconds: 410, // 06:50
+    createdAt: 150,
+    items: [
+      { name: "Soto Betawi Komplit", qty: 2, modifier: "Tanpa emping" },
+      { name: "Nasi Putih", qty: 2 },
+    ],
+  },
+  {
+    id: "8413",
+    orderNumber: "Order #8413",
+    type: "Dine-in",
+    source: "Meja T-6 · Dine-in",
+    station: "Grill",
+    status: "served",
+    elapsedSeconds: 695, // 11:35
+    isLate: true,
+    createdAt: 120,
+    items: [
+      { name: "Gurame Bakar Kecap", qty: 1, modifier: "Sambal terpisah" },
+      { name: "Cah Kangkung Terasi", qty: 1 },
+    ],
+  },
+  {
+    id: "8412",
+    orderNumber: "Order #8412",
+    type: "Takeaway",
+    source: "Takeaway · Bungkus",
+    station: "Cold Station",
+    status: "served",
+    elapsedSeconds: 245, // 04:05
+    createdAt: 90,
+    items: [{ name: "Gado-Gado Jakarta", qty: 2, modifier: "Bumbu pisah" }],
+  },
 ];

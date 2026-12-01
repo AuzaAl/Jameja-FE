@@ -1,66 +1,231 @@
-import { apiGet, apiPost, ensureCsrfCookie } from "@/lib/api-client";
-import type { Role } from "@/lib/constants";
+import { apiGet, apiPost, apiPut, ensureCsrfCookie, setAuthToken } from "@/lib/api-client";
+import { clearSessionMarker, setSessionMarker } from "@/lib/auth-cookie";
+import { normalizeRole, type Role } from "@/lib/constants";
 
 /**
- * Auth service (task [02.11]).
- *
- * Sanctum SPA flow:
- *   1. GET  /sanctum/csrf-cookie      → prime the XSRF-TOKEN cookie
- *   2. POST /api/login                → creates the session cookie
- *   3. GET  /api/me                   → current user + role + outlet
- *   4. POST /api/logout               → destroys the session
- *
- * Device tokens (tablet waiter / KDS) use the same endpoints but send
- * `Authorization: Bearer <token>` instead of relying on the cookie.
+ * Auth & Outlet service aligned with Jameja-BE (`/api/auth/*`, `/api/outlets`).
  */
+
+export interface OutletDto {
+  id: number;
+  name: string;
+  slug: string;
+  code?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  is_active: boolean;
+}
+
+export interface BeUserDto {
+  id: number;
+  name: string;
+  email: string;
+  phone?: string | null;
+  outlet_id: number | null;
+  is_active?: boolean;
+  must_change_password?: boolean;
+  roles?: string[];
+  role?: string;
+  permissions?: string[];
+  outlet?: OutletDto | null;
+}
 
 export interface AuthUser {
   id: number;
   name: string;
   email: string;
+  phone?: string | null;
   role: Role;
+  roles: string[];
+  permissions: string[];
   outlet_id: number | null;
-  /** True when the account must change its password before continuing. */
-  must_change_password?: boolean;
-  permissions?: string[];
+  outlet?: OutletDto | null;
+  must_change_password: boolean;
+}
+
+export interface AuthSessionResponse {
+  token: string;
+  token_type: string;
+  user: AuthUser;
+  current_outlet: OutletDto | null;
+  requires_outlet_selection: boolean;
+  must_change_password: boolean;
+}
+
+export interface MeResponse {
+  user: AuthUser;
+  current_outlet: OutletDto | null;
+  requires_outlet_selection: boolean;
+  session_locked: boolean;
 }
 
 export interface LoginPayload {
   email: string;
   password: string;
-  remember?: boolean;
+  device_name?: string;
 }
 
 export interface PinLoginPayload {
-  outlet_id: number;
+  email: string;
   pin: string;
+  device_name?: string;
+}
+
+export interface VerifyPinResponse {
+  authorized: boolean;
+  permission: string;
+  authorizer: AuthUser;
+}
+
+function normalizeUser(raw: BeUserDto): AuthUser {
+  const roles =
+    Array.isArray(raw.roles) && raw.roles.length > 0 ? raw.roles : raw.role ? [raw.role] : [];
+  const role = normalizeRole(roles);
+
+  return {
+    id: raw.id,
+    name: raw.name,
+    email: raw.email,
+    phone: raw.phone ?? null,
+    role,
+    roles,
+    permissions: raw.permissions ?? [],
+    outlet_id: raw.outlet_id ?? null,
+    outlet: raw.outlet ?? null,
+    must_change_password: Boolean(raw.must_change_password),
+  };
+}
+
+function normalizeSession(raw: {
+  token: string;
+  token_type: string;
+  user: BeUserDto;
+  current_outlet: OutletDto | null;
+  requires_outlet_selection: boolean;
+  must_change_password: boolean;
+}): AuthSessionResponse {
+  const user = normalizeUser(raw.user);
+  if (raw.token) {
+    setAuthToken(raw.token);
+  }
+  setSessionMarker(user.role);
+
+  return {
+    ...raw,
+    user,
+  };
 }
 
 export const authService = {
-  /** Current authenticated user (throws 401 when no session). */
-  me: () => apiGet<AuthUser>("/me"),
+  /** Current authenticated user & session gate status (throws 401 when unauthenticated). */
+  me: async (): Promise<MeResponse> => {
+    const res = await apiGet<{
+      user: BeUserDto;
+      current_outlet: OutletDto | null;
+      requires_outlet_selection: boolean;
+      session_locked: boolean;
+    }>("/auth/me");
+    const user = normalizeUser(res.user);
+    setSessionMarker(user.role);
+    return {
+      ...res,
+      user,
+    };
+  },
 
-  /** Email + password login (owner / admin). */
-  login: (payload: LoginPayload) => apiPost<{ user: AuthUser }, LoginPayload>("/login", payload),
+  /** Email + password login. */
+  login: async (payload: LoginPayload): Promise<AuthSessionResponse> => {
+    const res = await apiPost<
+      {
+        token: string;
+        token_type: string;
+        user: BeUserDto;
+        current_outlet: OutletDto | null;
+        requires_outlet_selection: boolean;
+        must_change_password: boolean;
+      },
+      LoginPayload
+    >("/auth/login", payload);
+    return normalizeSession(res);
+  },
 
-  /** Fast PIN login for kasir / waiter. */
-  loginWithPin: (payload: PinLoginPayload) =>
-    apiPost<{ user: AuthUser }, PinLoginPayload>("/login/pin", payload),
+  /** Fast PIN login for supervisor / kasir / waiter. */
+  loginWithPin: async (payload: PinLoginPayload): Promise<AuthSessionResponse> => {
+    const res = await apiPost<
+      {
+        token: string;
+        token_type: string;
+        user: BeUserDto;
+        current_outlet: OutletDto | null;
+        requires_outlet_selection: boolean;
+        must_change_password: boolean;
+      },
+      PinLoginPayload
+    >("/auth/login-pin", payload);
+    return normalizeSession(res);
+  },
 
-  /** Switch the active outlet for staff assigned to multiple branches. */
+  /** List active outlets the user can access. */
+  outlets: () => apiGet<OutletDto[]>("/outlets"),
+
+  /** Select active outlet for the current session/token. */
   selectOutlet: (outletId: number) =>
-    apiPost<{ user: AuthUser }, { outlet_id: number }>("/auth/outlet", { outlet_id: outletId }),
+    apiPut<{ outlet: OutletDto }, { outlet_id: number }>("/auth/outlet", {
+      outlet_id: outletId,
+    }),
 
-  logout: () => apiPost<null>("/logout"),
+  /** Unlock idle session via PIN or password. */
+  unlock: (payload: { pin?: string; password?: string }) =>
+    apiPost<{ locked: boolean; user?: BeUserDto }, typeof payload>("/auth/unlock", payload),
+
+  /** Verify supervisor/admin PIN for sensitive actions (void, discount, etc.). */
+  verifyPin: async (payload: { pin: string; permission?: string }): Promise<VerifyPinResponse> => {
+    const res = await apiPost<
+      {
+        authorized: boolean;
+        permission: string;
+        authorizer: BeUserDto;
+      },
+      typeof payload
+    >("/auth/verify-pin", payload);
+    return {
+      ...res,
+      authorizer: normalizeUser(res.authorizer),
+    };
+  },
+
+  logout: async () => {
+    try {
+      await apiPost<null>("/auth/logout");
+    } finally {
+      setAuthToken(null);
+      clearSessionMarker();
+    }
+  },
 
   forgotPassword: (email: string) =>
-    apiPost<null, { email: string }>("/forgot-password", { email }),
+    apiPost<null, { email: string }>("/auth/forgot-password", { email }),
 
-  resetPassword: (payload: { token: string; email: string; password: string }) =>
-    apiPost<null, typeof payload>("/reset-password", payload),
+  resetPassword: (payload: {
+    token: string;
+    email: string;
+    password: string;
+    password_confirmation: string;
+  }) => apiPost<null, typeof payload>("/auth/reset-password", payload),
 
-  changePassword: (payload: { current_password: string; password: string }) =>
-    apiPost<null, typeof payload>("/password", payload),
+  changePassword: async (payload: {
+    current_password: string;
+    password: string;
+    password_confirmation: string;
+  }) => {
+    const res = await apiPost<{ user: BeUserDto }, typeof payload>(
+      "/auth/change-password",
+      payload,
+    );
+    return {
+      user: normalizeUser(res.user),
+    };
+  },
 
   /** Ensure the CSRF cookie exists before the first mutating request. */
   primeCsrf: () => ensureCsrfCookie(),

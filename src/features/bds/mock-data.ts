@@ -181,4 +181,46 @@ export const INITIAL_BDS_ORDERS: BdsOrder[] = [
       { name: "Hot Ginger Honey Lemon", qty: 1 },
     ],
   },
+
+  // --- RIWAYAT SELESAI (Status: "served") ---
+  {
+    id: "8414",
+    orderNumber: "Order #8414",
+    type: "Dine-in",
+    source: "Meja T-1 · Dine-in",
+    station: "Bar",
+    status: "served",
+    elapsedSeconds: 185, // 03:05
+    createdAt: 150,
+    items: [
+      { name: "Es Kopi Susu JaMeja", qty: 2, modifier: "Less ice" },
+      { name: "Lychee Iced Tea", qty: 1 },
+    ],
+  },
+  {
+    id: "8413",
+    orderNumber: "Order #8413",
+    type: "Online",
+    source: "GoFood · Online",
+    station: "Cold Station",
+    status: "served",
+    elapsedSeconds: 340, // 05:40
+    isLate: true,
+    createdAt: 120,
+    items: [
+      { name: "Matcha Espresso Fusion", qty: 2, modifier: "Oat milk" },
+      { name: "Fresh Watermelon Juice", qty: 1 },
+    ],
+  },
+  {
+    id: "8412",
+    orderNumber: "Order #8412",
+    type: "Dine-in",
+    source: "Meja T-6 · Dine-in",
+    station: "Hot Line",
+    status: "served",
+    elapsedSeconds: 215, // 03:35
+    createdAt: 90,
+    items: [{ name: "Flat White", qty: 2, modifier: "Double shot" }],
+  },
 ];

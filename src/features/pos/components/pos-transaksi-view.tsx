@@ -1,11 +1,21 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
 import { ChevronLeft, ReceiptText } from "lucide-react";
 import { toast } from "sonner";
 import { useUiStore } from "@/stores/ui-store";
+import { mapOrdersToPosRecords } from "@/features/admin/reports/api";
+import { useSession } from "@/features/auth/hooks";
+import {
+  createQrisPayment,
+  fetchOrders,
+  mapUiPaymentMethodToBe,
+  recordManualPayment,
+} from "@/features/pos/api";
+import { useOutletRealtime } from "@/features/pos/hooks/use-outlet-realtime";
 import { PosWindowTitleBar } from "@/features/pos/components/pos-window-title-bar";
 import { PillTabRail, type PillTabOption } from "@/features/pos/components/pos-ui-kit";
 import { PosQuickViewOrderDrawer } from "@/features/pos/components/modals/pos-quick-view-order-drawer";
@@ -14,28 +24,72 @@ import { SearchInput } from "@/components/shared/search-input";
 import { EmptyState } from "@/components/shared/empty-state";
 import { TransaksiReceiptPanel } from "@/features/pos/components/transaksi-receipt-panel";
 import {
-  HISTORY_ORDERS,
-  OPEN_BILL_ORDERS,
   formatRp,
-  type OperationalTab,
   type HistoryFilter,
+  type OperationalTab,
   type PosOrderRecord,
 } from "@/features/pos/transaksi-data";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
+import { printOrderReceipt } from "@/lib/thermal-print";
 
 export function PosTransaksiView() {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const { user, currentOutlet } = useSession();
   const sidebarOpen = useUiStore((s) => s.sidebarOpen);
   const setSidebarOpen = useUiStore((s) => s.setSidebarOpen);
-  const [orders, setOrders] = useState<PosOrderRecord[]>(() => [
-    ...OPEN_BILL_ORDERS,
-    ...HISTORY_ORDERS,
-  ]);
   const [activeTab, setActiveTab] = useState<OperationalTab>("history");
   const [activeFilter, setActiveFilter] = useState<HistoryFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string>("JM-8492");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+
+  useOutletRealtime({ outletId: currentOutlet?.id, listenOrders: true, listenCashier: true });
+
+  const ordersQuery = useQuery({
+    queryKey: queryKeys.orders.list({ scope: "pos-transaksi", outletId: currentOutlet?.id }),
+    queryFn: () => fetchOrders({ per_page: 50 }),
+    enabled: Boolean(currentOutlet?.id),
+  });
+
+  const orders = useMemo(
+    () => mapOrdersToPosRecords(ordersQuery.data ?? [], user?.id),
+    [ordersQuery.data, user?.id],
+  );
+
+  const payMutation = useMutation({
+    mutationFn: async (input: {
+      orderId: string;
+      method: string;
+      totalPaidRp: number;
+      reference?: string;
+      notes?: string;
+    }) => {
+      const mapped = mapUiPaymentMethodToBe(input.method);
+      if (mapped.kind === "qris") {
+        return createQrisPayment(input.orderId);
+      }
+      return recordManualPayment(input.orderId, {
+        amount: input.totalPaidRp,
+        method: mapped.manualMethod,
+        reference: input.reference ?? null,
+        notes: input.notes ?? null,
+      });
+    },
+    onSuccess: (_res, vars) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
+      setActiveTab("history");
+      setActiveFilter("all");
+      setSelectedId(vars.orderId);
+      setIsPaymentModalOpen(false);
+      toast.success(
+        `Pembayaran ${vars.method.toUpperCase()} ${formatRp(vars.totalPaidRp)} diproses.`,
+      );
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  });
 
   const openBillOrders = useMemo(() => orders.filter((o) => o.status === "open-bill"), [orders]);
   const historyOrders = useMemo(() => orders.filter((o) => o.status !== "open-bill"), [orders]);
@@ -267,13 +321,20 @@ export function PosTransaksiView() {
             {selectedOrder && (
               <TransaksiReceiptPanel
                 order={selectedOrder}
-                onPrimaryAction={() => {
+                onPrimaryAction={async () => {
                   if (selectedOrder.status === "open-bill") {
                     setIsPaymentModalOpen(true);
-                  } else {
+                    return;
+                  }
+                  try {
+                    const res = await printOrderReceipt(selectedOrder.id);
                     toast.success(
-                      `Struk ${selectedOrder.orderCode} berhasil dikirim ulang ke Printer Kasir 80mm.`,
+                      res.dispatched
+                        ? `Struk ${selectedOrder.orderCode} dikirim ke Print Agent thermal.`
+                        : `Preview cetak struk ${selectedOrder.orderCode} dibuka.`,
                     );
+                  } catch (err) {
+                    toast.error(toApiError(err).message);
                   }
                 }}
                 onOpenDrawer={() => setIsDrawerOpen(true)}
@@ -304,9 +365,18 @@ export function PosTransaksiView() {
               setIsDrawerOpen(false);
               setIsPaymentModalOpen(true);
             }}
-            onPrintBill={() =>
-              toast.success(`Bill ${selectedOrder.orderCode} dikirim ke printer kasir.`)
-            }
+            onPrintBill={async () => {
+              try {
+                const res = await printOrderReceipt(selectedOrder.id);
+                toast.success(
+                  res.dispatched
+                    ? `Bill ${selectedOrder.orderCode} dikirim ke Print Agent.`
+                    : `Preview cetak bill ${selectedOrder.orderCode} dibuka.`,
+                );
+              } catch (err) {
+                toast.error(toApiError(err).message);
+              }
+            }}
             onVoidOrder={() => {
               setIsDrawerOpen(false);
               handleRequestVoid(selectedOrder);
@@ -329,28 +399,14 @@ export function PosTransaksiView() {
             itemCount={selectedOrder.itemCount}
             subtotalRp={selectedOrder.subtotalRp}
             discountPercent={selectedOrder.discountPercent}
-            onConfirmPaid={({ method, totalPaidRp }) => {
-              const methodLabel = method.toUpperCase();
-              setOrders((prev) =>
-                prev.map((o) =>
-                  o.id === selectedOrder.id
-                    ? {
-                        ...o,
-                        status: "lunas",
-                        paymentLabel: methodLabel,
-                        paymentShort: methodLabel,
-                        totalRp: totalPaidRp,
-                      }
-                    : o,
-                ),
-              );
-              setActiveTab("history");
-              setActiveFilter("all");
-              setSelectedId(selectedOrder.id);
-              setIsPaymentModalOpen(false);
-              toast.success(
-                `Pembayaran ${selectedOrder.orderCode} (${methodLabel}) ${formatRp(totalPaidRp)} lunas!`,
-              );
+            onConfirmPaid={({ method, totalPaidRp, reference, notes }) => {
+              payMutation.mutate({
+                orderId: selectedOrder.id,
+                method,
+                totalPaidRp,
+                reference,
+                notes,
+              });
             }}
           />
         )}

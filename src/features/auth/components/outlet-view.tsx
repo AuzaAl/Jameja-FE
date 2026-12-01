@@ -4,61 +4,72 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import type { Route } from "next";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, MapPin } from "lucide-react";
 import { motion } from "motion/react";
 
 import { Button } from "@/components/ui/button";
-import { setSessionMarker, getSessionRole } from "@/lib/auth-cookie";
+import { authService } from "@/features/auth/api";
+import { useSession } from "@/features/auth/hooks";
 import { resolvePostLoginRoute } from "@/features/auth/routing";
+import { shiftService } from "@/features/shifts/api";
+import type { ApiErrorBody } from "@/lib/api-client";
+import { getSessionRole, setSessionMarker } from "@/lib/auth-cookie";
 import { ROLE_LABEL, type Role } from "@/lib/constants";
+import { queryKeys } from "@/lib/query-keys";
 import { cn } from "cn";
-
-interface Outlet {
-  id: string;
-  name: string;
-  address: string;
-  meta: string;
-  isAvailable: boolean;
-}
-
-const OUTLETS: Outlet[] = [
-  {
-    id: "sudirman",
-    name: "Sudirman Central",
-    address: "Jl. Jend. Sudirman Kav. 52-53, Jakarta Selatan",
-    meta: "14 Meja · Shift Pagi",
-    isAvailable: true,
-  },
-  {
-    id: "senopati",
-    name: "Senopati Garden Bistro",
-    address: "Jl. Senopati No. 84, Jakarta Selatan",
-    meta: "18 Meja · Shift Pagi",
-    isAvailable: true,
-  },
-  {
-    id: "dharmawangsa",
-    name: "Dharmawangsa Lounge",
-    address: "Jl. Dharmawangsa Raya No. 12, Jakarta Selatan",
-    meta: "10 Meja · Standby",
-    isAvailable: true,
-  },
-];
 
 export function OutletView() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [selectedOutlet, setSelectedOutlet] = useState<string>("sudirman");
+  const queryClient = useQueryClient();
+  const { user, currentOutlet } = useSession();
+
+  const outletsQuery = useQuery({
+    queryKey: queryKeys.outlets.list(),
+    queryFn: authService.outlets,
+  });
+
+  const outlets = outletsQuery.data ?? [];
+  const [selectedOutletId, setSelectedOutletId] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const roleParam = searchParams.get("role") as Role | null;
-  const currentRole: Role = roleParam || getSessionRole() || "kasir";
+  const effectiveOutletId = selectedOutletId ?? currentOutlet?.id ?? outlets[0]?.id ?? null;
 
-  function handleSelect() {
+  const roleParam = searchParams.get("role") as Role | null;
+  const currentRole: Role = user?.role || roleParam || getSessionRole() || "kasir";
+
+  async function handleSelect() {
+    if (!effectiveOutletId) return;
+    setError(null);
     setIsSubmitting(true);
-    setSessionMarker(currentRole);
-    const destination = resolvePostLoginRoute(currentRole, true);
-    router.push(destination);
+    try {
+      await authService.selectOutlet(effectiveOutletId);
+      setSessionMarker(currentRole);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.auth.me() });
+
+      if (currentRole === "kasir") {
+        try {
+          const activeShift = await shiftService.active();
+          if (activeShift) {
+            router.push("/pos" as Route);
+            return;
+          }
+        } catch {
+          // Proceed to buka-shift
+        }
+      }
+
+      const destination = resolvePostLoginRoute(currentRole, true, false);
+      router.push(destination);
+    } catch (err) {
+      const apiErr = err as ApiErrorBody;
+      setError(apiErr.message || "Gagal memilih outlet.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   function getButtonLabel() {
@@ -71,8 +82,9 @@ export function OutletView() {
       case "supervisor":
         return "Masuk ke Dashboard Supervisor";
       case "kitchen":
-      case "bar":
         return "Masuk ke KDS Dapur";
+      case "bar":
+        return "Masuk ke BDS Bar";
       case "admin":
       case "owner":
         return "Masuk ke Dashboard Admin";
@@ -83,7 +95,6 @@ export function OutletView() {
 
   return (
     <>
-      {/* Logo */}
       <div className="mb-5 flex justify-center">
         <Image
           src="/images/auth/JamejaLogo.png"
@@ -95,7 +106,6 @@ export function OutletView() {
         />
       </div>
 
-      {/* Title */}
       <div className="mb-6 text-center">
         <div className="inline-block rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-medium text-zinc-700">
           Role: {ROLE_LABEL[currentRole] || "Staf"}
@@ -108,58 +118,78 @@ export function OutletView() {
         </p>
       </div>
 
-      {/* Outlet List */}
+      {error && (
+        <div
+          role="alert"
+          className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700"
+        >
+          {error}
+        </div>
+      )}
+
       <div className="flex flex-col gap-2.5">
-        {OUTLETS.map((outlet) => {
-          const isSelected = selectedOutlet === outlet.id;
-          return (
-            <motion.button
-              key={outlet.id}
-              type="button"
-              whileTap={{ scale: 0.985 }}
-              onClick={() => setSelectedOutlet(outlet.id)}
-              className={cn(
-                "flex w-full cursor-pointer items-center justify-between rounded-xl border p-3.5 text-left transition-all",
-                isSelected
-                  ? "border-[#2563EB] bg-[#EFF6FF] shadow-xs"
-                  : "border-[#D4D4D8] bg-white hover:border-[#A1A1AA] hover:bg-zinc-50/70",
-              )}
-            >
-              <div className="flex items-start gap-3">
-                <div
-                  className={cn(
-                    "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors",
-                    isSelected ? "bg-[#09090B] text-white" : "bg-zinc-100 text-zinc-500",
-                  )}
-                >
-                  <MapPin className="size-4" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-semibold text-[#09090B]">{outlet.name}</p>
-                    <span className="rounded-full bg-white/80 px-2 py-0.5 font-mono text-[10px] font-medium text-[#52525B] ring-1 ring-[#E4E4E7]">
-                      {outlet.meta}
-                    </span>
+        {outletsQuery.isLoading ? (
+          <div className="space-y-2.5">
+            <div className="h-16 animate-pulse rounded-xl bg-zinc-100" />
+            <div className="h-16 animate-pulse rounded-xl bg-zinc-100" />
+          </div>
+        ) : outlets.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-zinc-300 p-5 text-center text-xs text-zinc-500">
+            Tidak ada outlet aktif yang tersedia untuk akun ini.
+          </div>
+        ) : (
+          outlets.map((outlet) => {
+            const isSelected = effectiveOutletId === outlet.id;
+            return (
+              <motion.button
+                key={outlet.id}
+                type="button"
+                whileTap={{ scale: 0.985 }}
+                onClick={() => setSelectedOutletId(outlet.id)}
+                className={cn(
+                  "flex w-full cursor-pointer items-center justify-between rounded-xl border p-3.5 text-left transition-all",
+                  isSelected
+                    ? "border-[#2563EB] bg-[#EFF6FF] shadow-xs"
+                    : "border-[#D4D4D8] bg-white hover:border-[#A1A1AA] hover:bg-zinc-50/70",
+                )}
+              >
+                <div className="flex items-start gap-3">
+                  <div
+                    className={cn(
+                      "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors",
+                      isSelected ? "bg-[#09090B] text-white" : "bg-zinc-100 text-zinc-500",
+                    )}
+                  >
+                    <MapPin className="size-4" />
                   </div>
-                  <p className="mt-0.5 text-xs text-[#71717A]">{outlet.address}</p>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-semibold text-[#09090B]">{outlet.name}</p>
+                      {outlet.code && (
+                        <span className="rounded-full bg-white/80 px-2 py-0.5 font-mono text-[10px] font-medium text-[#52525B] ring-1 ring-[#E4E4E7]">
+                          {outlet.code}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs text-[#71717A]">{outlet.address || outlet.slug}</p>
+                  </div>
                 </div>
-              </div>
-              {isSelected && (
-                <div className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-white">
-                  <Check className="size-3 stroke-[2.5]" />
-                </div>
-              )}
-            </motion.button>
-          );
-        })}
+                {isSelected && (
+                  <div className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-white">
+                    <Check className="size-3 stroke-[2.5]" />
+                  </div>
+                )}
+              </motion.button>
+            );
+          })
+        )}
       </div>
 
-      {/* Actions */}
       <div className="mt-6 flex flex-col gap-2.5">
         <Button
           type="button"
           onClick={handleSelect}
-          disabled={isSubmitting || !selectedOutlet}
+          disabled={isSubmitting || !effectiveOutletId || outletsQuery.isLoading}
           style={{
             background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
           }}

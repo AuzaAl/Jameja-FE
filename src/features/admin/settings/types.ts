@@ -19,6 +19,10 @@ export interface SystemRulesSettings {
   modeOpenTable: OpenTableMode;
   wajibInputModalAwal: boolean;
   blindCashCount: boolean;
+  taxPercent?: number;
+  serviceChargePercent?: number;
+  roundingIncrement?: number;
+  payAtEnd?: boolean;
 }
 
 export interface AdminSettingsData {

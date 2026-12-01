@@ -28,6 +28,7 @@ interface MenuCatalogTableProps {
   onDeleteItem: (id: string) => void;
   selectedStation: string;
   onStationChange: (station: string) => void;
+  stations?: string[];
 }
 
 const STATION_OPTIONS: string[] = [
@@ -54,8 +55,10 @@ export function MenuCatalogTable({
   onDeleteItem,
   selectedStation,
   onStationChange,
+  stations,
 }: MenuCatalogTableProps) {
   const [currentPage, setCurrentPage] = useState(1);
+  const stationOptions = stations ? ["Semua Station", ...stations] : STATION_OPTIONS;
 
   const totalItems = items.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
@@ -96,7 +99,7 @@ export function MenuCatalogTable({
             align="end"
             className="w-48 rounded-[12px] bg-white p-1.5 shadow-[0_8px_20px_-4px_rgba(9,9,11,0.12)]"
           >
-            {STATION_OPTIONS.map((st) => (
+            {stationOptions.map((st) => (
               <DropdownMenuItem
                 key={st}
                 onSelect={() => {

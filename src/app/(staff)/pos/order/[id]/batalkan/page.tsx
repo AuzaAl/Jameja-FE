@@ -1,13 +1,16 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+import type { Metadata } from "next";
+import { PosCancelOrderView } from "@/features/pos/components/pos-cancel-order-view";
 
-export default function Page() {
-  return (
-    <PagePlaceholder
-      title="Batalkan (simpan alasan)"
-      route="/pos/order/[id]/batalkan"
-      description="Scaffold page. Build the real UI from the design tasks (03.x)."
-      device="Desktop"
-      tags={[]}
-    />
-  );
+export const metadata: Metadata = {
+  title: "Batalkan Order | JaMeja POS",
+  description: "Pembatalan pesanan meja dengan alasan tercatat dan otorisasi PIN supervisor.",
+};
+
+interface PosOrderBatalkanPageProps {
+  params: Promise<{ id: string }>;
+}
+
+export default async function PosOrderBatalkanPage({ params }: PosOrderBatalkanPageProps) {
+  const { id } = await params;
+  return <PosCancelOrderView orderId={id} />;
 }

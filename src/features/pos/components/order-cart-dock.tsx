@@ -56,6 +56,8 @@ interface OrderCartDockProps {
   activeModal: PosActiveModal;
   onOpenModal: (modal: PosActiveModal) => void;
   onCharge: () => void;
+  ctaLabel?: string;
+  isSubmitting?: boolean;
 }
 
 export function OrderCartDock({
@@ -82,6 +84,8 @@ export function OrderCartDock({
   activeModal,
   onOpenModal,
   onCharge,
+  ctaLabel,
+  isSubmitting = false,
 }: OrderCartDockProps) {
   const [isEditingGuestDetails, setIsEditingGuestDetails] = useState(false);
   const [guestDetailInput, setGuestDetailInput] = useState("");
@@ -92,24 +96,20 @@ export function OrderCartDock({
   const [editingNoteItemId, setEditingNoteItemId] = useState<string | null>(null);
   const [editingNoteText, setEditingNoteText] = useState("");
 
-  const hasRupiahPrices = orderItems.some((item) => item.price >= 1000);
   const formatCartMoney = (amount: number) => {
-    if (hasRupiahPrices) {
-      return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
-    }
-    return amount === 0 ? "$0" : `$${amount.toFixed(2)}`;
+    return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
   };
 
   const extraRows: BillExtraRow[] = [];
   if (fulfilment === "Pickup") {
     extraRows.push({
       label: "Packaging",
-      value: totals.packagingFee === 0 ? "$0" : `$${totals.packagingFee.toFixed(2)}`,
+      value: formatCartMoney(totals.packagingFee),
     });
   } else if (fulfilment === "Delivery") {
     extraRows.push({
       label: "Delivery fee",
-      value: `$${totals.deliveryFee.toFixed(2)}`,
+      value: formatCartMoney(totals.deliveryFee),
     });
   }
 
@@ -594,10 +594,11 @@ export function OrderCartDock({
           type="button"
           variant="obsidian"
           size="cta"
+          disabled={isSubmitting}
           aria-disabled={totals.totalDue === 0}
           onClick={() => {
             if (totals.totalDue === 0) {
-              toast.info("Tambahkan minimal 1 item sebelum melakukan pembayaran.");
+              toast.info("Tambahkan minimal 1 item sebelum mengirim pesanan.");
               return;
             }
             onCharge();
@@ -617,7 +618,11 @@ export function OrderCartDock({
           ) : (
             <>
               <CreditCard className="size-4.5 text-white" />
-              <span>Charge {formatCartMoney(totals.totalDue)}</span>
+              <span>
+                {isSubmitting
+                  ? "Mengirim ke Dapur..."
+                  : (ctaLabel ?? `Kirim Pesanan (${formatCartMoney(totals.totalDue)})`)}
+              </span>
             </>
           )}
         </Button>

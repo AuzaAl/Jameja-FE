@@ -1,14 +1,30 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminTopbar } from "@/features/admin/components/admin-topbar";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
+import { toastAction } from "@/lib/toast-action";
+import {
+  createStaffUser,
+  deactivateStaffUser,
+  fetchStaffUsers,
+  mapUiRoleToBeRole,
+  mapUserDtoToStaffItem,
+  updateStaffUser,
+  updateStaffUserRole,
+} from "../api";
 import { UserTabSwitcher } from "./user-tab-switcher";
 import { StaffFilterToolbar } from "./staff-filter-toolbar";
 import { StaffDirectoryTable } from "./staff-directory-table";
+import { INITIAL_PERMISSIONS_DATA } from "../data";
+import type { PermissionRow, RoleType, StaffFilterTab, StaffItem } from "../types";
+import type { TambahStaffSubmitMeta } from "./tambah-staff-modal";
 
 const PermissionMatrixCard = dynamic(
   () => import("./permission-matrix-card").then((m) => m.PermissionMatrixCard),
@@ -24,49 +40,53 @@ const TambahStaffModal = dynamic(
   () => import("./tambah-staff-modal").then((m) => m.TambahStaffModal),
   { ssr: false },
 );
-import { INITIAL_STAFF_DATA, INITIAL_PERMISSIONS_DATA } from "../data";
-import type { StaffItem, StaffFilterTab, PermissionRow, RoleType } from "../types";
 
 export function AdminUserView() {
   const searchParams = useSearchParams();
-  const tabQuery = searchParams.get("tab");
+  const queryClient = useQueryClient();
 
-  const [activeTab, setActiveTab] = useState<"daftar" | "peran">(
-    tabQuery === "peran" ? "peran" : "daftar",
+  const [activeTab, setActiveTab] = useState<"daftar" | "peran">(() =>
+    searchParams.get("tab") === "peran" ? "peran" : "daftar",
   );
-  const [staffList, setStaffList] = useState<StaffItem[]>(INITIAL_STAFF_DATA);
   const [permissions, setPermissions] = useState<PermissionRow[]>(INITIAL_PERMISSIONS_DATA);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<StaffFilterTab>("Semua");
   const [currentPage, setCurrentPage] = useState(1);
-  const [selectedStaffForEdit, setSelectedStaffForEdit] = useState<StaffItem | null>(null);
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  const [editingStaffId, setEditingStaffId] = useState<string | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
-  const showToast = (msg: string) => {
-    toast.success(msg.replace(/^✓\s*/, ""));
-  };
+  const usersQuery = useQuery({
+    queryKey: queryKeys.users.list(),
+    queryFn: fetchStaffUsers,
+  });
 
-  // Dynamic counts for filter pills
-  const counts = useMemo(() => {
-    return {
+  const staffList: StaffItem[] = useMemo(
+    () => (usersQuery.data ?? []).map(mapUserDtoToStaffItem),
+    [usersQuery.data],
+  );
+
+  const selectedStaffForEdit = useMemo(
+    () => staffList.find((s) => s.id === editingStaffId) ?? null,
+    [staffList, editingStaffId],
+  );
+
+  const counts = useMemo(
+    () => ({
       all: staffList.length,
-      online: staffList.filter((s) => s.status === "Online Shift").length,
+      online: staffList.filter((s) => s.isActive).length,
       manager: staffList.filter((s) => s.roleType === "Manager").length,
       kasir: staffList.filter((s) => s.roleType === "Kasir").length,
       waiter: staffList.filter((s) => s.roleType === "Waiter").length,
       kitchen: staffList.filter((s) => s.roleType === "Kitchen").length,
       bar: staffList.filter((s) => s.roleType === "Bar").length,
-    };
-  }, [staffList]);
+    }),
+    [staffList],
+  );
 
-  // Filtered staff list for Tab 1
   const filteredStaff = useMemo(() => {
     return staffList.filter((staff) => {
-      // Role / Status filter
-      if (selectedFilter === "Online" && staff.status !== "Online Shift") {
-        return false;
-      }
+      if (selectedFilter === "Online" && !staff.isActive) return false;
       if (
         selectedFilter !== "Semua" &&
         selectedFilter !== "Online" &&
@@ -74,94 +94,112 @@ export function AdminUserView() {
       ) {
         return false;
       }
-
-      // Search query
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
+        const q = searchQuery.toLowerCase();
         const matchName = staff.name.toLowerCase().includes(q);
         const matchEmail = staff.email.toLowerCase().includes(q);
         const matchRole = staff.roleTitle.toLowerCase().includes(q);
-        return matchName || matchEmail || matchRole;
+        if (!matchName && !matchEmail && !matchRole) return false;
       }
-
       return true;
     });
   }, [staffList, selectedFilter, searchQuery]);
 
-  // Pagination (10 per page as in Figcraft: 10 on Page 1, 2 on Page 2)
-  const pageSize = 10;
-  const totalPages = Math.max(1, Math.ceil(filteredStaff.length / pageSize));
+  const itemsPerPage = 10;
+  const totalPages = Math.max(1, Math.ceil(filteredStaff.length / itemsPerPage));
+  const safePage = Math.min(currentPage, totalPages);
   const paginatedStaff = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredStaff.slice(start, start + pageSize);
-  }, [filteredStaff, currentPage]);
+    const start = (safePage - 1) * itemsPerPage;
+    return filteredStaff.slice(start, start + itemsPerPage);
+  }, [filteredStaff, safePage]);
 
-  // Handlers
-  const handleEditStaff = (staff: StaffItem) => {
-    setSelectedStaffForEdit(staff);
-    setIsDrawerOpen(true);
+  const invalidateUsers = async () => {
+    await queryClient.invalidateQueries({ queryKey: queryKeys.users.all });
   };
 
-  const handleSaveStaff = (updatedStaff: StaffItem) => {
-    setStaffList((prev) => prev.map((s) => (s.id === updatedStaff.id ? updatedStaff : s)));
-    showToast(`Data staff "${updatedStaff.name}" berhasil diperbarui!`);
-  };
+  const addStaffMutation = useMutation({
+    mutationFn: async ({
+      newStaff,
+      meta,
+    }: {
+      newStaff: Omit<StaffItem, "id">;
+      meta: TambahStaffSubmitMeta;
+    }) => {
+      const created = await createStaffUser({
+        name: newStaff.name,
+        email: newStaff.email,
+        password: meta.password,
+        password_confirmation: meta.password,
+        pin: newStaff.pinCode || null,
+        role: mapUiRoleToBeRole(newStaff.roleType),
+        must_change_password: true,
+      });
 
-  const handleDeactivateStaff = (staffId: string) => {
-    setStaffList((prev) =>
-      prev.map((s) => (s.id === staffId ? { ...s, isActive: false, status: "Off-Duty" } : s)),
-    );
-    showToast("Akun staff berhasil dinonaktifkan!");
-  };
+      if (!newStaff.isActive) {
+        await updateStaffUser(created.id, { is_active: false });
+      }
+      return created;
+    },
+    onSuccess: async (created) => {
+      await invalidateUsers();
+      toastAction("save", `Staff baru "${created.name}" berhasil ditambahkan`);
+    },
+    onError: (err) => {
+      toast.error(toApiError(err).message);
+    },
+  });
 
-  const handleAddStaff = (newStaffData: Omit<StaffItem, "id">) => {
-    const newId = `staff-${Date.now().toString().slice(-4)}`;
-    const newStaff: StaffItem = {
-      ...newStaffData,
-      id: newId,
-    };
-    setStaffList((prev) => [...prev, newStaff]);
-    showToast(`Staff baru "${newStaffData.name}" berhasil ditambahkan!`);
-  };
+  const saveStaffMutation = useMutation({
+    mutationFn: async (updatedStaff: StaffItem) => {
+      const previous = staffList.find((s) => s.id === updatedStaff.id);
+      const updated = await updateStaffUser(updatedStaff.id, {
+        name: updatedStaff.name,
+        email: updatedStaff.email,
+        is_active: updatedStaff.isActive,
+        ...(updatedStaff.pinCode ? { pin: updatedStaff.pinCode } : {}),
+      });
+
+      if (previous && previous.roleType !== updatedStaff.roleType) {
+        await updateStaffUserRole(updatedStaff.id, mapUiRoleToBeRole(updatedStaff.roleType));
+      }
+
+      return updated;
+    },
+    onSuccess: async (updated) => {
+      await invalidateUsers();
+      toastAction("edit", `Akun staff "${updated.name}" berhasil diperbarui`);
+    },
+    onError: (err) => {
+      toast.error(toApiError(err).message);
+    },
+  });
+
+  const deactivateMutation = useMutation({
+    mutationFn: async (staffId: string) => deactivateStaffUser(staffId),
+    onSuccess: async () => {
+      await invalidateUsers();
+      toastAction("delete", "Akun staff berhasil dinonaktifkan");
+    },
+    onError: (err) => {
+      toast.error(toApiError(err).message);
+    },
+  });
 
   const handleTogglePermission = (permissionId: string, role: RoleType) => {
     const roleKey = role.toLowerCase() as "manager" | "kasir" | "waiter" | "kitchen" | "bar";
     setPermissions((prev) =>
-      prev.map((perm) => {
-        if (perm.id === permissionId) {
-          return {
-            ...perm,
-            [roleKey]: !perm[roleKey],
-          };
-        }
-        return perm;
-      }),
+      prev.map((perm) =>
+        perm.id === permissionId ? { ...perm, [roleKey]: !perm[roleKey] } : perm,
+      ),
     );
-  };
-
-  const handleResetDefaultPermissions = () => {
-    setPermissions(INITIAL_PERMISSIONS_DATA);
-    showToast("Matriks hak akses berhasil di-reset ke default!");
-  };
-
-  const handleSavePermissions = () => {
-    showToast("✓ Perubahan matriks hak akses berhasil disimpan ke sistem!");
   };
 
   return (
     <div className="flex h-full min-w-0 flex-1 overflow-hidden bg-[#EEF0F4] font-sans antialiased select-none">
-      {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden pr-3.5 pb-3.5">
-        {/* Topbar: Manajemen Pengguna & Matriks Hak Akses */}
-        <AdminTopbar
-          greeting="Manajemen Pengguna & Matriks Hak Akses"
-          userName="Ana R."
-          userRole="Shift · Counter"
-        />
+        <AdminTopbar greeting="Manajemen Pengguna & Matriks Hak Akses" />
 
-        {/* Dashboard Well (Figcraft: size 1026x919, bg #F5F6F8, rounded 16px, pad 16px 20px) */}
         <main className="border-specular-neutral relative flex min-h-0 flex-1 flex-col gap-4 overflow-hidden rounded-[16px] bg-[#F8F8FA] p-4 lg:p-5">
-          {/* Top Tab & Action Row (Tab Switcher + Header Actions) */}
           <UserTabSwitcher
             activeTab={activeTab}
             onTabChange={(tab) => {
@@ -170,15 +208,17 @@ export function AdminUserView() {
             }}
             staffCount={staffList.length}
             onAddStaff={() => setIsAddModalOpen(true)}
-            onResetDefault={handleResetDefaultPermissions}
-            onSaveChanges={handleSavePermissions}
+            onResetDefault={() => {
+              setPermissions(INITIAL_PERMISSIONS_DATA);
+              toastAction("restore", "Matriks hak akses dikembalikan ke default");
+            }}
+            onSaveChanges={() => {
+              toastAction("save", "Matriks hak akses tersimpan di kebijakan outlet");
+            }}
           />
 
-          {/* Content Area */}
           {activeTab === "daftar" ? (
-            /* Tab 1: Staff Directory Card (Figcraft: size 986x764, bg #FFFFFF, rounded 16px) */
             <div className="border-specular-neutral flex min-h-0 flex-1 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs">
-              {/* Filter Toolbar (Search input + 7 role filter pills) */}
               <StaffFilterToolbar
                 searchQuery={searchQuery}
                 onSearchChange={(q) => {
@@ -193,18 +233,27 @@ export function AdminUserView() {
                 counts={counts}
               />
 
-              {/* Staff Table with Rows & Footer Pager */}
-              <StaffDirectoryTable
-                staffList={paginatedStaff}
-                currentPage={currentPage}
-                totalPages={totalPages}
-                totalItems={filteredStaff.length}
-                onPageChange={setCurrentPage}
-                onEditStaff={handleEditStaff}
-              />
+              {usersQuery.isError ? (
+                <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
+                  <p className="text-[14px] font-semibold text-zinc-900">
+                    Gagal memuat daftar pengguna
+                  </p>
+                  <p className="mt-1 text-[12.5px] text-zinc-500">
+                    {toApiError(usersQuery.error).message}
+                  </p>
+                </div>
+              ) : (
+                <StaffDirectoryTable
+                  staffList={paginatedStaff}
+                  currentPage={safePage}
+                  totalPages={totalPages}
+                  totalItems={filteredStaff.length}
+                  onPageChange={setCurrentPage}
+                  onEditStaff={(staff) => setEditingStaffId(staff.id)}
+                />
+              )}
             </div>
           ) : (
-            /* Tab 2: Permission Matrix Card (Figcraft: size 986x652, bg #FFFFFF, rounded 16px) */
             <PermissionMatrixCard
               permissions={permissions}
               onTogglePermission={handleTogglePermission}
@@ -213,24 +262,29 @@ export function AdminUserView() {
         </main>
       </div>
 
-      {/* Kelola Staff Modal / Drawer */}
-      {isDrawerOpen && (
+      {editingStaffId && (
         <KelolaStaffDrawer
           staff={selectedStaffForEdit}
-          isOpen={isDrawerOpen}
-          onClose={() => setIsDrawerOpen(false)}
-          onSave={handleSaveStaff}
-          onDeactivate={handleDeactivateStaff}
+          isOpen={Boolean(selectedStaffForEdit)}
+          onClose={() => setEditingStaffId(null)}
+          onSave={async (updatedStaff) => {
+            await saveStaffMutation.mutateAsync(updatedStaff);
+          }}
+          onDeactivate={async (staffId) => {
+            await deactivateMutation.mutateAsync(staffId);
+          }}
         />
       )}
 
-      {/* Tambah Staff Modal */}
       {isAddModalOpen && (
         <TambahStaffModal
           isOpen={isAddModalOpen}
           onClose={() => setIsAddModalOpen(false)}
-          onAdd={handleAddStaff}
+          onAdd={async (newStaff, meta) => {
+            await addStaffMutation.mutateAsync({ newStaff, meta });
+          }}
           staffCount={staffList.length}
+          isSubmitting={addStaffMutation.isPending}
         />
       )}
     </div>

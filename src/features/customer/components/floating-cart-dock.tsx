@@ -41,7 +41,7 @@ export function FloatingCartDock({ tableId }: FloatingCartDockProps) {
           {/* Right: Amber Button (#F59E0B) */}
           <Link
             href={`/qr/${tableId}/cart` as Route}
-            className="border-specular-status flex h-[42px] items-center justify-center rounded-[12px] bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] px-4.5 text-[14px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(245,158,11,0.25)] transition-all [--specular-color:#F59E0B] hover:brightness-105 active:scale-95"
+            className="border-specular-status flex h-[42px] items-center justify-center rounded-[12px] bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] px-4.5 text-[14px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] transition-all [--specular-color:#F59E0B] hover:brightness-105 active:scale-95"
           >
             Lihat Cart
           </Link>

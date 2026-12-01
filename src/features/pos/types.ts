@@ -29,6 +29,7 @@ export interface OrderItemModifier {
 
 export interface OrderItem {
   id: string;
+  menuId?: number;
   name: string;
   category: "food" | "drink" | "dessert";
   price: number;
@@ -50,6 +51,9 @@ export interface TableActivityLog {
 
 export interface FloorTable {
   id: string;
+  beTableId?: number;
+  activeOrderId?: number;
+  tableGroupId?: number | null;
   number: string; // e.g. "T-1", "T-4"
   zone: FloorZone;
   section: string; // e.g. "Main dining", "Outdoor garden", "VIP lounge"
@@ -76,6 +80,7 @@ export interface FloorTable {
 
 export interface InboxNotification {
   id: string;
+  serviceRequestId?: number;
   tableNumber: string;
   zone: FloorZone;
   type: "panggilan" | "pesanan" | "billing" | "buka" | "call" | "bill" | "ready";

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Plus, Trash2, Tag } from "lucide-react";
 import { RightOverlayDrawer } from "@/components/shared/right-overlay-drawer";
+import type { BeStationCode } from "../api";
 import type { AdminMenuItem } from "../types";
 
 interface KelolaKategoriDrawerProps {
@@ -10,8 +11,8 @@ interface KelolaKategoriDrawerProps {
   onClose: () => void;
   categories: string[];
   items: AdminMenuItem[];
-  onAddCategory: (categoryName: string) => void;
-  onDeleteCategory: (categoryName: string) => void;
+  onAddCategory: (categoryName: string, station?: BeStationCode) => void | Promise<void>;
+  onDeleteCategory: (categoryName: string) => void | Promise<void>;
   onSelectCategoryFilter: (categoryName: string) => void;
 }
 
@@ -25,9 +26,10 @@ export function KelolaKategoriDrawer({
   onSelectCategoryFilter,
 }: KelolaKategoriDrawerProps) {
   const [newCategory, setNewCategory] = useState("");
+  const [station, setStation] = useState<BeStationCode>("kitchen");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = newCategory.trim();
     if (!trimmed) {
@@ -38,7 +40,7 @@ export function KelolaKategoriDrawer({
       setErrorMsg("Kategori ini sudah terdaftar.");
       return;
     }
-    onAddCategory(trimmed);
+    await onAddCategory(trimmed, station);
     setNewCategory("");
     setErrorMsg(null);
   };
@@ -79,6 +81,28 @@ export function KelolaKategoriDrawer({
               <Plus className="h-3.5 w-3.5 text-white" />
               <span>Tambah</span>
             </button>
+          </div>
+          <div className="mt-2.5 flex items-center gap-2">
+            <span className="text-[11.5px] font-medium text-[#71717A]">Station tujuan:</span>
+            {(
+              [
+                { value: "kitchen", label: "Dapur (KDS)" },
+                { value: "bar", label: "Bar (BDS)" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setStation(opt.value)}
+                className={`h-[26px] cursor-pointer rounded-full px-2.5 text-[11.5px] font-medium transition-colors ${
+                  station === opt.value
+                    ? "border-specular-status bg-[#EFF6FF] text-[#2563EB] [--specular-color:#2563EB]"
+                    : "bg-[#F4F4F5] text-[#52525B] hover:text-[#09090B]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
           {errorMsg && (
             <p className="mt-1.5 text-[11.5px] font-medium text-[#E11D48]">{errorMsg}</p>

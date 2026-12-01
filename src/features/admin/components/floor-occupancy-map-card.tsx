@@ -5,7 +5,6 @@ import Link from "next/link";
 import type { Route } from "next";
 import { ArrowUpRight, QrCode, Users } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { ADMIN_TABLES_DATA } from "@/features/admin/meja/data";
 import type { AdminTableItem, TableArea, TableFloorStatus } from "@/features/admin/meja/types";
 
 type VisualFloorStatus = TableFloorStatus | "Diblokir";
@@ -85,24 +84,28 @@ function getVisualStatus(table: AdminTableItem): VisualFloorStatus {
   return table.status === "Nonaktif" ? "Diblokir" : table.floorStatus;
 }
 
-export function FloorOccupancyMapCard() {
+interface FloorOccupancyMapCardProps {
+  tables?: AdminTableItem[];
+}
+
+export function FloorOccupancyMapCard({ tables = [] }: FloorOccupancyMapCardProps) {
   const [selectedArea, setSelectedArea] = useState<TableArea>("Semua");
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
 
   const areaCounts = useMemo(
     () => ({
-      all: ADMIN_TABLES_DATA.length,
-      lantai1: ADMIN_TABLES_DATA.filter((t) => t.areaGroup === "Lantai 1").length,
-      lantai2: ADMIN_TABLES_DATA.filter((t) => t.areaGroup === "Lantai 2").length,
-      terrace: ADMIN_TABLES_DATA.filter((t) => t.areaGroup === "Terrace").length,
+      all: tables.length,
+      lantai1: tables.filter((t) => t.areaGroup === "Lantai 1").length,
+      lantai2: tables.filter((t) => t.areaGroup === "Lantai 2").length,
+      terrace: tables.filter((t) => t.areaGroup === "Terrace").length,
     }),
-    [],
+    [tables],
   );
 
   const filteredTables = useMemo(() => {
-    if (selectedArea === "Semua") return ADMIN_TABLES_DATA;
-    return ADMIN_TABLES_DATA.filter((t) => t.areaGroup === selectedArea);
-  }, [selectedArea]);
+    if (selectedArea === "Semua") return tables;
+    return tables.filter((t) => t.areaGroup === selectedArea);
+  }, [selectedArea, tables]);
 
   const statusCounts = useMemo(() => {
     const counts: Record<VisualFloorStatus, number> = {

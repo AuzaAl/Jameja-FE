@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect, type CSSProperties } from "react";
+import { useState, useEffect, useMemo, type CSSProperties } from "react";
 import { ArrowLeftRight, Link2, X, Check, ArrowDown, Plus, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { FloorTable } from "../../types";
 import {
   MODAL_FLOOR_TABLES,
   TRANSFER_REASONS,
@@ -21,6 +22,7 @@ export interface PosTransferMergeModalProps {
   isOpen: boolean;
   initialMode?: TransferMergeMode;
   sourceTableCode?: string;
+  floorTables?: FloorTable[];
   onClose: () => void;
   onConfirmTransfer?: (payload: {
     fromCode: string;
@@ -40,13 +42,38 @@ export function PosTransferMergeModal({
   isOpen,
   initialMode = "pindah",
   sourceTableCode = "T-04",
+  floorTables,
   onClose,
   onConfirmTransfer,
   onConfirmMerge,
 }: PosTransferMergeModalProps) {
+  const tableNodes = useMemo<ModalFloorTable[]>(() => {
+    if (!floorTables || floorTables.length === 0) return MODAL_FLOOR_TABLES;
+    return floorTables.slice(0, 18).map((tbl, idx) => ({
+      code: tbl.number,
+      seats: tbl.capacity,
+      kind:
+        tbl.status === "AVAILABLE"
+          ? "available"
+          : tbl.status === "RESERVED"
+            ? "reserved"
+            : "occupied",
+      guestLabel: tbl.guestName,
+      guestCount: tbl.guestCount,
+      itemCount: tbl.orders.reduce((s, item) => s + item.qty, 0),
+      billRp: tbl.subtotal,
+      row: Math.floor(idx / 6),
+      col: idx % 6,
+    }));
+  }, [floorTables]);
+
   const [mode, setMode] = useState<TransferMergeMode>(initialMode);
-  const [transferTarget, setTransferTarget] = useState<string>("T-10");
-  const [mergePartner, setMergePartner] = useState<string>("T-02");
+  const [transferTarget, setTransferTarget] = useState<string>(
+    () => tableNodes.find((t) => t.kind === "available")?.code ?? "T-10",
+  );
+  const [mergePartner, setMergePartner] = useState<string>(
+    () => tableNodes.find((t) => t.kind === "occupied")?.code ?? "T-02",
+  );
   const [reason, setReason] = useState<string>(TRANSFER_REASONS[0]);
   const [moveBillAndKot, setMoveBillAndKot] = useState<boolean>(true);
   const [combineReceipt, setCombineReceipt] = useState<boolean>(true);
@@ -54,12 +81,20 @@ export function PosTransferMergeModal({
 
   const normalizedSource = normalizeTableCode(sourceTableCode);
   const masterTable =
-    MODAL_FLOOR_TABLES.find((t) => t.code === normalizedSource) || MODAL_FLOOR_TABLES[3];
+    tableNodes.find((t) => t.code === normalizedSource || t.code === sourceTableCode) ||
+    tableNodes.find((t) => t.kind === "occupied") ||
+    tableNodes[0];
 
+  const availableTables = tableNodes.filter((t) => t.kind === "available");
+  const otherOccupiedTables = tableNodes.filter(
+    (t) => t.kind === "occupied" && t.code !== masterTable.code,
+  );
   const selectedTransferTable =
-    MODAL_FLOOR_TABLES.find((t) => t.code === transferTarget) || MODAL_FLOOR_TABLES[9];
+    availableTables.find((t) => t.code === transferTarget) || availableTables[0] || tableNodes[0];
   const selectedMergeTable =
-    MODAL_FLOOR_TABLES.find((t) => t.code === mergePartner) || MODAL_FLOOR_TABLES[1];
+    otherOccupiedTables.find((t) => t.code === mergePartner) ||
+    otherOccupiedTables[0] ||
+    tableNodes[0];
 
   useEffect(() => {
     if (!isOpen) return;
@@ -70,14 +105,10 @@ export function PosTransferMergeModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !masterTable || !selectedTransferTable || !selectedMergeTable) return null;
 
-  const availableTables = MODAL_FLOOR_TABLES.filter((t) => t.kind === "available");
-  const otherOccupiedTables = MODAL_FLOOR_TABLES.filter(
-    (t) => t.kind === "occupied" && t.code !== masterTable.code,
-  );
-  const masterBill = masterTable.billRp ?? 673200;
-  const partnerBill = selectedMergeTable.billRp ?? 420000;
+  const masterBill = masterTable.billRp ?? 0;
+  const partnerBill = selectedMergeTable.billRp ?? 0;
   const combinedTotal = masterBill + partnerBill;
   const combinedGuests = (masterTable.guestCount ?? 4) + (selectedMergeTable.guestCount ?? 3);
   const combinedItems = (masterTable.itemCount ?? 5) + (selectedMergeTable.itemCount ?? 4);
@@ -339,8 +370,8 @@ export function PosTransferMergeModal({
                   className="pointer-events-none absolute z-10 rounded-[16px] border-[1.5px] border-dashed border-[#2563EB] bg-[#2563EB]/[0.04]"
                 />
 
-                {/* 14 Interactive Table Nodes */}
-                {MODAL_FLOOR_TABLES.map((tbl) => {
+                {/* Interactive Table Nodes */}
+                {tableNodes.map((tbl) => {
                   const pos = getNodeCenter(tbl);
                   const isMaster = tbl.code === masterTable.code;
                   const isSelectedTarget =

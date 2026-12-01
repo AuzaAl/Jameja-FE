@@ -6,9 +6,12 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, RefreshCw, ArrowRight } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { fetchQrPaymentStatus, fetchQrSession } from "@/features/customer/api";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
+import { queryKeys } from "@/lib/query-keys";
 
 export interface QrisWaitingViewProps {
   tableId?: string;
@@ -16,17 +19,50 @@ export interface QrisWaitingViewProps {
 
 export function QrisWaitingView({ tableId = "T-4" }: QrisWaitingViewProps) {
   const router = useRouter();
-  const { markAsPaid } = useCustomerStore();
+  const { activePaymentId, setActivePaymentId, markAsPaid } = useCustomerStore();
 
   const [secondsLeft, setSecondsLeft] = useState(298);
-  const [isChecking, setIsChecking] = useState(false);
+
+  const sessionQuery = useQuery({
+    queryKey: queryKeys.tableSession.byQrToken(tableId),
+    queryFn: () => fetchQrSession(tableId),
+    enabled: !activePaymentId,
+    retry: false,
+  });
+
+  const resolvedPaymentId = activePaymentId ?? sessionQuery.data?.latest_payment?.id ?? null;
+
+  const statusQuery = useQuery({
+    queryKey: [...queryKeys.payments.detail(resolvedPaymentId ?? "none"), tableId],
+    queryFn: () => fetchQrPaymentStatus(tableId, resolvedPaymentId!),
+    enabled: resolvedPaymentId !== null,
+    // Throttled polling >= 6s to stay well below throttle:qr (30 req/min).
+    refetchInterval: 6000,
+    retry: false,
+  });
+
+  const paymentStatus = statusQuery.data?.payment.status;
+
+  useEffect(() => {
+    if (paymentStatus === "paid") {
+      markAsPaid();
+      setActivePaymentId(null);
+      toast.success("Pembayaran QRIS terverifikasi!", {
+        description: `Transaksi Meja ${tableId} lunas.`,
+      });
+      router.replace(`/qr/${encodeURIComponent(tableId)}/bayar/success` as Route);
+    } else if (paymentStatus === "failed" || paymentStatus === "expired") {
+      setActivePaymentId(null);
+      router.replace(`/qr/${encodeURIComponent(tableId)}/bayar/failed` as Route);
+    }
+  }, [paymentStatus, markAsPaid, setActivePaymentId, router, tableId]);
 
   useEffect(() => {
     if (secondsLeft <= 0) {
       toast.error("Waktu Verifikasi Pembayaran Habis", {
         description: "Koneksi gateway pembayaran QRIS timeout.",
       });
-      router.push(`/qr/${tableId}/bayar/failed` as Route);
+      router.push(`/qr/${encodeURIComponent(tableId)}/bayar/failed` as Route);
       return;
     }
     const interval = setInterval(() => {
@@ -38,19 +74,10 @@ export function QrisWaitingView({ tableId = "T-4" }: QrisWaitingViewProps) {
   const minutes = Math.floor(secondsLeft / 60);
   const remainingSeconds = secondsLeft % 60;
   const formattedTimer = `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
+  const isChecking = statusQuery.isFetching;
 
   const handleCheckStatus = () => {
-    setIsChecking(true);
-    toast.info("Memeriksa status mutasi bank...", { duration: 900 });
-
-    setTimeout(() => {
-      setIsChecking(false);
-      markAsPaid();
-      toast.success("Pembayaran Terverifikasi!", {
-        description: `Transaksi Meja ${tableId} lunas.`,
-      });
-      router.push(`/qr/${tableId}/bayar/success` as Route);
-    }, 1000);
+    void statusQuery.refetch();
   };
 
   return (

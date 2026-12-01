@@ -8,15 +8,15 @@ interface KelolaStaffDrawerProps {
   staff: StaffItem | null;
   isOpen: boolean;
   onClose: () => void;
-  onSave: (updatedStaff: StaffItem) => void;
-  onDeactivate: (staffId: string) => void;
+  onSave: (updatedStaff: StaffItem) => void | Promise<void>;
+  onDeactivate: (staffId: string) => void | Promise<void>;
 }
 
 interface KelolaStaffFormProps {
   staff: StaffItem;
   onClose: () => void;
-  onSave: (updatedStaff: StaffItem) => void;
-  onDeactivate: (staffId: string) => void;
+  onSave: (updatedStaff: StaffItem) => void | Promise<void>;
+  onDeactivate: (staffId: string) => void | Promise<void>;
 }
 
 function KelolaStaffForm({ staff, onClose, onSave, onDeactivate }: KelolaStaffFormProps) {
@@ -34,9 +34,9 @@ function KelolaStaffForm({ staff, onClose, onSave, onDeactivate }: KelolaStaffFo
     setPinCode(randomPin);
   };
 
-  const pinSuffix = pinCode.slice(-2) || "24";
+  const pinSuffix = pinCode ? pinCode.slice(-2) : "";
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
 
@@ -56,18 +56,26 @@ function KelolaStaffForm({ staff, onClose, onSave, onDeactivate }: KelolaStaffFo
       roleType,
       roleTitle: roleTitle.trim() || `${roleType} Staff`,
       pinCode,
-      pinDisplay: `•••• ${pinSuffix}`,
+      pinDisplay: pinCode ? `•••• ${pinSuffix}` : staff.pinDisplay,
       isActive,
       status: isActive ? staff.status : "Off-Duty",
     };
 
-    onSave(updatedStaff);
-    onClose();
+    try {
+      await onSave(updatedStaff);
+      onClose();
+    } catch {
+      // Mutation handles error toast.
+    }
   };
 
-  const handleDeactivate = () => {
-    onDeactivate(staff.id);
-    onClose();
+  const handleDeactivate = async () => {
+    try {
+      await onDeactivate(staff.id);
+      onClose();
+    } catch {
+      // Mutation handles error toast.
+    }
   };
 
   return (
@@ -157,7 +165,7 @@ function KelolaStaffForm({ staff, onClose, onSave, onDeactivate }: KelolaStaffFo
                       : "bg-[#F4F4F5] text-[#52525B] hover:text-[#09090B]"
                   }`}
                 >
-                  {r}
+                  {r === "Manager" ? "Supervisor" : r}
                 </button>
               );
             })}
@@ -169,7 +177,7 @@ function KelolaStaffForm({ staff, onClose, onSave, onDeactivate }: KelolaStaffFo
           <label className="text-[12px] font-medium text-[#18181B]">PIN POS (6-Digit)</label>
           <div className="border-specular-neutral flex h-[43px] items-center justify-between rounded-[10px] bg-[#F8F8FA] px-3 transition-all">
             <span className="font-mono text-[13px] font-medium tracking-widest text-[#09090B]">
-              •••• {pinSuffix}
+              {pinCode ? `•••• ${pinSuffix}` : staff.pinDisplay}
             </span>
             <button
               type="button"

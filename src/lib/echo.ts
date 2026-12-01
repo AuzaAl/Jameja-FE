@@ -2,16 +2,15 @@ import Echo from "laravel-echo";
 import Pusher from "pusher-js";
 
 import { broadcastAuthUrl, env } from "@/config/env";
+import { apiClient, getAuthToken } from "@/lib/api-client";
 
 /**
- * Laravel Echo client (task [02.12]).
+ * Laravel Echo client aligned with Jameja-BE Reverb contract (`RealtimeChannels.php`).
  *
  * Reverb speaks the Pusher protocol, so we use the pusher-js connector with
- * the Reverb host/port from env. `authEndpoint` points at Laravel's
- * `/broadcasting/auth`, which Sanctum guards — only an authenticated staff
- * session can subscribe to a private channel.
- *
- * This module is browser-only; it is imported lazily from client components.
+ * the Reverb host/port from env. Private channel authorization goes through
+ * `apiClient` (`POST /api/broadcasting/auth`) so Sanctum cookies + Bearer tokens
+ * and `X-XSRF-TOKEN` work seamlessly across origins.
  */
 
 declare global {
@@ -22,32 +21,44 @@ declare global {
 
 let echoInstance: Echo<"reverb"> | null = null;
 
-/** Channels the app knows about. Keep in sync with the backend broadcaster. */
+/** Canonical private channel names matching `App\Support\RealtimeChannels`. */
 export const channels = {
-  /** Table session updates (orders, cart, bill) — customer + staff. */
-  tableSession: (sessionId: string | number) => `table-session.${sessionId}`,
-  /** Kitchen/Bar board: order lifecycle events per station. */
-  station: (station: string) => `station.${station}`,
-  /** Cashier inbox: "minta bill", self-QRIS PAID, customer requests. */
-  outlet: (outletId: string | number) => `outlet.${outletId}`,
-  /** Per-user notifications (bell / toast). */
-  user: (userId: string | number) => `user.${userId}`,
+  /** All orders in an outlet (`admin`, `kasir`, `waiter`). */
+  orders: (outletId: string | number) => `outlet.${outletId}.orders`,
+  /** Kitchen KDS board (`admin`, `kitchen`). */
+  kdsKitchen: (outletId: string | number) => `outlet.${outletId}.kds.kitchen`,
+  /** Bar BDS board (`admin`, `bar`). */
+  kdsBar: (outletId: string | number) => `outlet.${outletId}.kds.bar`,
+  /** Station KDS/BDS board by station key. */
+  kds: (outletId: string | number, station: "kitchen" | "bar") =>
+    `outlet.${outletId}.kds.${station}`,
+  /** Floor plan table status updates (`admin`, `kasir`, `waiter`). */
+  tables: (outletId: string | number) => `outlet.${outletId}.tables`,
+  /** Cashier payment & request-bill inbox (`admin`, `kasir`). */
+  cashier: (outletId: string | number) => `outlet.${outletId}.cashier`,
+  /** Waiter ready-to-serve & call-waiter inbox (`admin`, `waiter`). */
+  waiter: (outletId: string | number) => `outlet.${outletId}.waiter`,
+  /** Per-user Laravel notification channel. */
+  user: (userId: string | number) => `App.Models.User.${userId}`,
 } as const;
 
-/** Broadcast event names emitted by the backend. */
+/**
+ * Broadcast event names emitted by the backend (`broadcastAs()`).
+ * Laravel Echo requires a leading dot `.` when listening to custom `broadcastAs` names.
+ */
 export const events = {
-  orderCreated: "OrderCreated",
-  orderUpdated: "OrderUpdated",
-  orderStatusChanged: "OrderStatusChanged",
-  sessionUpdated: "SessionUpdated",
-  billRequested: "BillRequested",
-  paymentPaid: "PaymentPaid",
-  customerRequested: "CustomerRequested",
-  notificationCreated: "NotificationCreated",
+  orderSubmitted: ".order.submitted",
+  orderTicketCreated: ".order.ticket.created",
+  orderStatusChanged: ".order.status.changed",
+  paymentStatusChanged: ".payment.status.changed",
+  cashierPaymentReceived: ".cashier.payment.received",
+  waiterOrderReady: ".waiter.order.ready",
+  serviceRequested: ".service.requested",
+  serviceRequestUpdated: ".service.request.updated",
+  tableStatusChanged: ".table.status.changed",
 } as const;
 
 function createEcho(): Echo<"reverb"> {
-  // Echo expects Pusher on the global scope when using the "pusher" connector.
   if (typeof window !== "undefined" && !window.Pusher) {
     window.Pusher = Pusher;
   }
@@ -61,12 +72,28 @@ function createEcho(): Echo<"reverb"> {
     forceTLS: env.NEXT_PUBLIC_REVERB_SCHEME === "https",
     enabledTransports: ["ws", "wss"],
     authEndpoint: broadcastAuthUrl,
-    auth: {
-      headers: {
-        Accept: "application/json",
-        "X-Requested-With": "XMLHttpRequest",
+    authorizer: (channel) => ({
+      authorize: (socketId, callback) => {
+        const token = getAuthToken();
+        apiClient
+          .post(
+            broadcastAuthUrl,
+            {
+              socket_id: socketId,
+              channel_name: channel.name,
+            },
+            {
+              headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+            },
+          )
+          .then((response) => {
+            callback(null, response.data);
+          })
+          .catch((error: unknown) => {
+            callback(error instanceof Error ? error : new Error("Broadcast auth failed"), null);
+          });
       },
-    },
+    }),
   });
 }
 

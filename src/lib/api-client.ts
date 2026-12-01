@@ -3,9 +3,9 @@ import axios, { AxiosError, type AxiosInstance, type AxiosRequestConfig } from "
 import { apiBaseUrl, csrfCookieUrl, env } from "@/config/env";
 
 /**
- * Laravel API response envelope (task [01.13] backend format).
+ * Laravel API response envelope.
  *
- *   { "success": true, "data": ..., "message": "..." }
+ *   { "success": true, "data": ..., "message": "...", "meta"?: ... }
  */
 export interface ApiEnvelope<T> {
   success: boolean;
@@ -18,7 +18,43 @@ export interface ApiEnvelope<T> {
 export interface ApiErrorBody {
   message: string;
   status: number;
+  code?: string;
+  data?: Record<string, unknown> | null;
+  retryAfter?: number;
   errors?: Record<string, string[]>;
+}
+
+// ---------------------------------------------------------------------------
+// Optional Bearer token support (Sanctum SPA cookie is primary; token is fallback/device)
+// ---------------------------------------------------------------------------
+
+let bearerToken: string | null = null;
+
+export function setAuthToken(token: string | null): void {
+  bearerToken = token;
+  if (typeof window !== "undefined") {
+    try {
+      if (token) {
+        window.sessionStorage.setItem("jameja_api_token", token);
+      } else {
+        window.sessionStorage.removeItem("jameja_api_token");
+      }
+    } catch {
+      // Ignore storage access errors in restricted browsers.
+    }
+  }
+}
+
+export function getAuthToken(): string | null {
+  if (bearerToken) return bearerToken;
+  if (typeof window !== "undefined") {
+    try {
+      bearerToken = window.sessionStorage.getItem("jameja_api_token");
+    } catch {
+      return null;
+    }
+  }
+  return bearerToken;
 }
 
 /**
@@ -39,20 +75,29 @@ export const apiClient: AxiosInstance = axios.create({
   timeout: 20_000,
 });
 
+apiClient.interceptors.request.use((config) => {
+  const token = getAuthToken();
+  if (token && !config.headers.Authorization) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
 // ---------------------------------------------------------------------------
-// 401 / 403 handling (task [02.11])
+// Auth & Business Error Event Bridge (401 / 403 / 409 / 423)
 // ---------------------------------------------------------------------------
 
-export type AuthEventType = "unauthorized" | "forbidden";
+export type AuthEventType =
+  "unauthorized" | "forbidden" | "password_change_required" | "outlet_required" | "session_locked";
 
 type AuthEventHandler = (type: AuthEventType, error: ApiErrorBody) => void;
 
 const authHandlers = new Set<AuthEventHandler>();
 
 /**
- * Subscribe to auth failures. The app shell registers one handler that
- * redirects to /auth/login on 401 and /error/403 on 403.
- * Returns an unsubscribe function.
+ * Subscribe to auth/session gate failures. The app shell registers one handler
+ * that routes to /auth/login, /auth/ganti-password, /auth/outlet,
+ * /auth/kunci-sesi, or /error/403.
  */
 export function onAuthError(handler: AuthEventHandler): () => void {
   authHandlers.add(handler);
@@ -63,10 +108,12 @@ function emitAuthError(type: AuthEventType, error: ApiErrorBody) {
   authHandlers.forEach((handler) => handler(type, error));
 }
 
-/** True when the failing request is the login attempt itself (don't redirect). */
+/** True when the failing request is a login/unlock attempt itself (don't auto-redirect). */
 function isAuthEndpoint(url?: string): boolean {
   if (!url) return false;
-  return /(^|\/)(login|logout|pin|sanctum\/csrf-cookie|broadcasting\/auth)/.test(url);
+  return /(^|\/)(auth\/)?(login|login-pin|logout|unlock|pin|sanctum\/csrf-cookie|broadcasting\/auth)(\/|$)/.test(
+    url,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -77,17 +124,39 @@ export function toApiError(error: unknown): ApiErrorBody {
   if (error instanceof AxiosError) {
     const status = error.response?.status ?? 0;
     const payload = error.response?.data as
-      { message?: string; errors?: Record<string, string[]> } | undefined;
+      | {
+          message?: string;
+          code?: string;
+          data?: Record<string, unknown> | null;
+          errors?: Record<string, string[]>;
+        }
+      | undefined;
 
     if (!error.response) {
       return { status: 0, message: "Tidak dapat terhubung ke server. Periksa koneksi Anda." };
     }
 
+    const headerRetry = error.response.headers?.["retry-after"];
+    const payloadRetry =
+      typeof payload?.data?.retry_after_seconds === "number"
+        ? payload.data.retry_after_seconds
+        : undefined;
+    const parsedHeaderRetry = headerRetry ? Number(headerRetry) : undefined;
+    const retryAfter =
+      payloadRetry ?? (Number.isFinite(parsedHeaderRetry) ? parsedHeaderRetry : undefined);
+
     return {
       status,
+      code: payload?.code,
+      data: payload?.data ?? null,
+      retryAfter,
       message: payload?.message ?? error.message ?? "Terjadi kesalahan.",
       errors: payload?.errors,
     };
+  }
+
+  if (error && typeof error === "object" && "message" in error && "status" in error) {
+    return error as ApiErrorBody;
   }
 
   return { status: 0, message: "Terjadi kesalahan yang tidak terduga." };
@@ -102,12 +171,44 @@ apiClient.interceptors.response.use(
     if (apiError.status === 401 && !isAuthEndpoint(originalUrl)) {
       emitAuthError("unauthorized", apiError);
     } else if (apiError.status === 403) {
-      emitAuthError("forbidden", apiError);
+      if (apiError.code === "password_change_required") {
+        emitAuthError("password_change_required", apiError);
+      } else {
+        emitAuthError("forbidden", apiError);
+      }
+    } else if (apiError.status === 409 && apiError.code === "outlet_required") {
+      emitAuthError("outlet_required", apiError);
+    } else if (apiError.status === 423 && apiError.code === "session_locked") {
+      emitAuthError("session_locked", apiError);
     }
 
     return Promise.reject(apiError);
   },
 );
+
+// ---------------------------------------------------------------------------
+// Idempotency helper
+// ---------------------------------------------------------------------------
+
+export function createIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+}
+
+export function withIdempotency(
+  config?: AxiosRequestConfig,
+  key: string = createIdempotencyKey(),
+): AxiosRequestConfig {
+  return {
+    ...config,
+    headers: {
+      ...config?.headers,
+      "Idempotency-Key": key,
+    },
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Sanctum CSRF bootstrap

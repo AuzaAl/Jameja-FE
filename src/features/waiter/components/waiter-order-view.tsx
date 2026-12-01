@@ -1,12 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { Route } from "next";
 import { Search, Plus } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { fetchMenus } from "@/features/admin/menu/api";
+import { addOrderItems, createOrder } from "@/features/pos/api";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
+import { cn } from "cn";
+import { mapMenuDtoToWaiterItem, mapTablesToActiveWaiterOptions, useWaiterData } from "../api";
 import {
   WaiterMobileShell,
   WAITER_CARD_BORDER,
@@ -18,49 +25,73 @@ import {
   WaiterSwitchTableSheet,
   WaiterOrderSentSheet,
 } from "./waiter-sheets";
-import { WAITER_MENU_ITEMS, WAITER_ACTIVE_TABLE_OPTIONS } from "../mock-data";
-import type { WaiterMenuCategory, WaiterMenuItem, WaiterActiveTableOption } from "../types";
-import { cn } from "cn";
+import type { WaiterActiveTableOption, WaiterMenuCategory, WaiterMenuItem } from "../types";
 
 const CATEGORIES: WaiterMenuCategory[] = ["All", "Mains", "Breads", "Drinks"];
 
 export function WaiterOrderView() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const initialSheet = searchParams.get("sheet");
   const mejaParam = searchParams.get("meja");
 
-  const defaultTable =
-    WAITER_ACTIVE_TABLE_OPTIONS.find((t) => t.code === mejaParam?.toUpperCase()) ||
-    WAITER_ACTIVE_TABLE_OPTIONS[0];
-
-  const [activeTable, setActiveTable] = useState<WaiterActiveTableOption>(defaultTable);
-  const [activeCategory, setActiveCategory] = useState<WaiterMenuCategory>("All");
-  const [quantities, setQuantities] = useState<Record<string, number>>({
-    "wm-1": 2,
-    "wm-2": 1,
+  const { tablesQuery, ordersQuery, readyCount, callCount } = useWaiterData();
+  const menusQuery = useQuery({
+    queryKey: queryKeys.menu.list(),
+    queryFn: fetchMenus,
   });
 
+  const tableOptions: WaiterActiveTableOption[] = useMemo(
+    () => mapTablesToActiveWaiterOptions(tablesQuery.data ?? []),
+    [tablesQuery.data],
+  );
+
+  const menuItems: WaiterMenuItem[] = useMemo(
+    () =>
+      (menusQuery.data ?? [])
+        .filter((m) => m.is_available && !m.is_sold_out)
+        .map(mapMenuDtoToWaiterItem),
+    [menusQuery.data],
+  );
+
+  const [selectedTableCode, setSelectedTableCode] = useState<string | null>(
+    mejaParam ? mejaParam.toUpperCase() : null,
+  );
+
+  const activeTable: WaiterActiveTableOption = useMemo(() => {
+    const code = selectedTableCode ?? mejaParam?.toUpperCase();
+    return (
+      tableOptions.find((t) => t.code.toUpperCase() === code) ??
+      tableOptions[0] ?? { code: "T-01", guests: 4, meta: "Main Dining" }
+    );
+  }, [tableOptions, selectedTableCode, mejaParam]);
+
+  const [activeCategory, setActiveCategory] = useState<WaiterMenuCategory>("All");
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [notesByMenuId, setNotesByMenuId] = useState<Record<string, string>>({});
+
   const [detailItem, setDetailItem] = useState<WaiterMenuItem | null>(
-    initialSheet === "detail" ? WAITER_MENU_ITEMS[0] : null,
+    initialSheet === "detail" ? (menuItems[0] ?? null) : null,
   );
   const [isSwitchTableOpen, setIsSwitchTableOpen] = useState<boolean>(
     initialSheet === "ganti-meja",
   );
-  const [isOrderSentOpen, setIsOrderSentOpen] = useState<boolean>(initialSheet === "terkirim");
+  const [sentOrderInfo, setSentOrderInfo] = useState<{
+    code: string;
+    itemCount: number;
+  } | null>(null);
 
   const visibleMenu =
     activeCategory === "All"
-      ? WAITER_MENU_ITEMS
-      : WAITER_MENU_ITEMS.filter((item) => item.category === activeCategory);
+      ? menuItems
+      : menuItems.filter((item) => item.category === activeCategory);
 
   const totalItems = Object.values(quantities).reduce((sum, q) => sum + q, 0);
-  const subtotalRp = WAITER_MENU_ITEMS.reduce(
+  const subtotalRp = menuItems.reduce(
     (sum, item) => sum + item.priceRp * (quantities[item.id] || 0),
     0,
   );
-  const displayTotalRp =
-    quantities["wm-1"] === 2 && quantities["wm-2"] === 1 && totalItems === 3 ? 114000 : subtotalRp;
 
   function updateQty(itemId: string, delta: number) {
     setQuantities((prev) => {
@@ -74,13 +105,59 @@ export function WaiterOrderView() {
     });
   }
 
+  const submitOrderMutation = useMutation({
+    mutationFn: async () => {
+      const tableDto = (tablesQuery.data ?? []).find((t) => t.code === activeTable.code);
+      if (!tableDto) {
+        throw new Error("Pilih meja aktif terlebih dahulu.");
+      }
+
+      const itemsPayload = Object.entries(quantities)
+        .filter(([, qty]) => qty > 0)
+        .map(([menuId, qty]) => ({
+          menu_id: Number(menuId),
+          quantity: qty,
+          notes: notesByMenuId[menuId] ?? null,
+        }));
+
+      if (itemsPayload.length === 0) {
+        throw new Error("Pilih minimal 1 menu sebelum mengirim pesanan.");
+      }
+
+      const activeOrder = (ordersQuery.data ?? []).find(
+        (ord) => ord.dining_table_id === tableDto.id,
+      );
+
+      if (activeOrder) {
+        return addOrderItems(activeOrder.id, itemsPayload);
+      }
+
+      return createOrder({
+        dining_table_id: tableDto.id,
+        notes: `Waiter Order · Meja ${tableDto.code}`,
+        items: itemsPayload,
+      });
+    },
+    onSuccess: async (saved) => {
+      const count = totalItems;
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.tables.all }),
+      ]);
+      setQuantities({});
+      setNotesByMenuId({});
+      setSentOrderInfo({ code: saved.code, itemCount: count });
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
+
   return (
     <WaiterMobileShell
       headerTitle="Bantu Order"
       headerMeta="Maks. 3 Tap"
       activeTab="order"
-      readyCount={3}
-      callCount={2}
+      readyCount={readyCount}
+      callCount={callCount}
     >
       <div className="flex flex-1 flex-col justify-between gap-3 p-4">
         <div className="flex flex-col gap-2.5">
@@ -89,7 +166,7 @@ export function WaiterOrderView() {
             className="flex h-[44px] items-center justify-between rounded-[12px] px-3.5"
           >
             <span className="text-[14px] font-semibold text-[#2563EB]">
-              Meja {activeTable.code} · {activeTable.guests} Tamu
+              Meja {activeTable.code} · {activeTable.guests} Kursi
             </span>
             <button
               type="button"
@@ -101,7 +178,7 @@ export function WaiterOrderView() {
           </div>
 
           <Link
-            href={"/waiter/order/search-empty" as Route}
+            href={"/waiter/order/search" as Route}
             style={WAITER_CARD_BORDER}
             className="flex h-[40px] items-center gap-2 rounded-[10px] px-3 text-[12px] text-[#71717A] transition hover:bg-[#FAFAFA]"
           >
@@ -160,11 +237,6 @@ export function WaiterOrderView() {
                         {item.name}
                       </span>
                       <div className="flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
-                        {item.isPopular && (
-                          <span className="inline-flex h-[16px] shrink-0 items-center rounded-[4px] bg-[#09090B] px-1.5 text-[9.5px] font-semibold text-white">
-                            POPULAR
-                          </span>
-                        )}
                         <span className="truncate text-[12px] font-normal text-[#71717A]">
                           {item.subLabel} · {item.prepTime}
                         </span>
@@ -218,12 +290,14 @@ export function WaiterOrderView() {
 
         <button
           type="button"
-          disabled={totalItems === 0}
-          onClick={() => setIsOrderSentOpen(true)}
+          disabled={totalItems === 0 || submitOrderMutation.isPending}
+          onClick={() => submitOrderMutation.mutate()}
           style={WAITER_PRIMARY_BTN_STYLE}
           className="mt-2 flex h-[48px] w-full shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-[13px] font-semibold text-white tabular-nums shadow-xs transition hover:opacity-95 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Kirim ke Dapur &amp; Bar · Rp {displayTotalRp.toLocaleString("id-ID")}
+          {submitOrderMutation.isPending
+            ? "Mengirim ke Dapur & Bar..."
+            : `Kirim ke Dapur & Bar · Rp ${subtotalRp.toLocaleString("id-ID")}`}
         </button>
       </div>
 
@@ -234,6 +308,7 @@ export function WaiterOrderView() {
         onClose={() => setDetailItem(null)}
         onAddToTable={({ item, spice }) => {
           updateQty(item.id, 1);
+          setNotesByMenuId((prev) => ({ ...prev, [item.id]: spice }));
           setDetailItem(null);
           toast.success(`${item.name} (${spice}) ditambahkan ke Meja ${activeTable.code}.`);
         }}
@@ -241,24 +316,24 @@ export function WaiterOrderView() {
 
       <WaiterSwitchTableSheet
         isOpen={isSwitchTableOpen}
-        options={WAITER_ACTIVE_TABLE_OPTIONS}
+        options={tableOptions}
         selectedCode={activeTable.code}
         onClose={() => setIsSwitchTableOpen(false)}
         onConfirmSelect={(opt) => {
-          setActiveTable(opt);
+          setSelectedTableCode(opt.code);
           setIsSwitchTableOpen(false);
           toast.success(`Meja aktif diubah ke Meja ${opt.code}.`);
         }}
       />
 
       <WaiterOrderSentSheet
-        isOpen={isOrderSentOpen}
-        orderNumber="#JM-8493"
+        isOpen={Boolean(sentOrderInfo)}
+        orderNumber={sentOrderInfo?.code ?? "#JM-NEW"}
         tableCode={activeTable.code}
-        itemCount={totalItems || 3}
-        onClose={() => setIsOrderSentOpen(false)}
+        itemCount={sentOrderInfo?.itemCount ?? 0}
+        onClose={() => setSentOrderInfo(null)}
         onBackToTables={() => {
-          setIsOrderSentOpen(false);
+          setSentOrderInfo(null);
           router.push("/waiter/meja" as Route);
         }}
       />

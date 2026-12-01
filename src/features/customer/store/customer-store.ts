@@ -18,17 +18,22 @@ export interface VoucherState {
 
 interface CustomerState {
   tableId: string;
+  customerName: string;
+  guestCount: number;
   sessionStatus: "active" | "in_kitchen" | "billed" | "paid" | "expired";
   cart: CustomerCartItem[];
   batches: CustomerOrderBatch[];
   activeVoucher: VoucherState | null;
   waiterCall: CustomerWaiterCall | null;
   selectedPaymentMethod: CustomerPaymentMethod | null;
+  activePaymentId: number | null;
   searchQuery: string;
   selectedCategory: string;
 
   // Actions
   setTableId: (tableId: string) => void;
+  setGuestInfo: (customerName: string, guestCount: number) => void;
+  setActivePaymentId: (paymentId: number | null) => void;
   setSearchQuery: (query: string) => void;
   setSelectedCategory: (category: string) => void;
   addToCart: (params: {
@@ -176,12 +181,15 @@ export const useCustomerStore = create<CustomerState>()(
   persist(
     (set, get) => ({
       tableId: "T-04",
+      customerName: "",
+      guestCount: 2,
       sessionStatus: "active",
       cart: [],
       batches: [],
       activeVoucher: null,
       waiterCall: null,
       selectedPaymentMethod: null,
+      activePaymentId: null,
       searchQuery: "",
       selectedCategory: "Semua",
 
@@ -200,6 +208,8 @@ export const useCustomerStore = create<CustomerState>()(
       },
 
       setTableId: (tableId: string) => set({ tableId }),
+      setGuestInfo: (customerName: string, guestCount: number) => set({ customerName, guestCount }),
+      setActivePaymentId: (activePaymentId: number | null) => set({ activePaymentId }),
 
       setSearchQuery: (query: string) => set({ searchQuery: query }),
 

@@ -1,7 +1,7 @@
 import { AxiosError, AxiosHeaders } from "axios";
 import { describe, expect, it } from "vitest";
 
-import { toApiError } from "@/lib/api-client";
+import { createIdempotencyKey, toApiError, withIdempotency } from "@/lib/api-client";
 
 function makeAxiosError(status: number | undefined, data?: unknown): AxiosError {
   const config = { url: "/orders", headers: new AxiosHeaders() };
@@ -46,5 +46,28 @@ describe("toApiError", () => {
     const result = toApiError(new Error("boom"));
     expect(result.status).toBe(0);
     expect(result.message).toBe("Terjadi kesalahan yang tidak terduga.");
+  });
+
+  it("extracts BE business error code and retry_after_seconds for 423 pin_locked", () => {
+    const result = toApiError(
+      makeAxiosError(423, {
+        message: "PIN terkunci.",
+        code: "pin_locked",
+        data: { retry_after_seconds: 180 },
+      }),
+    );
+    expect(result.status).toBe(423);
+    expect(result.code).toBe("pin_locked");
+    expect(result.retryAfter).toBe(180);
+  });
+});
+
+describe("idempotency helpers", () => {
+  it("attaches Idempotency-Key header cleanly", () => {
+    const key = createIdempotencyKey();
+    const config = withIdempotency({ params: { active: true } }, key);
+    expect(key.length).toBeGreaterThan(8);
+    expect(config.headers?.["Idempotency-Key"]).toBe(key);
+    expect(config.params).toEqual({ active: true });
   });
 });

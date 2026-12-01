@@ -1,15 +1,18 @@
 "use client";
 
-import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, CheckCircle2 } from "lucide-react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { CheckCircle2, ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
 
+import { createQrPaymentQris, fetchQrSession } from "@/features/customer/api";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 import { calculateCustomerBillTotals } from "@/features/customer/utils/bill-calculation";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
 
 export interface QrisPaymentViewProps {
   tableId: string;
@@ -17,23 +20,47 @@ export interface QrisPaymentViewProps {
 
 export function QrisPaymentView({ tableId }: QrisPaymentViewProps) {
   const router = useRouter();
-  const { cart, batches, activeVoucher } = useCustomerStore();
-  const [isVerifying, setIsVerifying] = useState(false);
+  const { cart, batches, activeVoucher, setActivePaymentId } = useCustomerStore();
 
-  const { grandTotal: totalAmount } = calculateCustomerBillTotals({
+  const sessionQuery = useQuery({
+    queryKey: queryKeys.tableSession.byQrToken(tableId),
+    queryFn: () => fetchQrSession(tableId),
+    retry: false,
+  });
+
+  const serverSession = sessionQuery.data?.session ?? null;
+  const existingPayment = sessionQuery.data?.latest_payment ?? null;
+
+  const createQrisMutation = useMutation({
+    mutationFn: () => createQrPaymentQris(tableId),
+    onSuccess: (res) => {
+      setActivePaymentId(res.payment.id);
+      toast.info("Menghubungkan ke gateway verifikasi QRIS...", { duration: 800 });
+      router.push(`/qr/${encodeURIComponent(tableId)}/bayar/qris-waiting` as Route);
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
+
+  const { grandTotal: fallbackTotal } = calculateCustomerBillTotals({
     cart,
     batches,
     activeVoucher,
   });
+  const totalAmount = serverSession
+    ? serverSession.remaining_amount > 0
+      ? serverSession.remaining_amount
+      : serverSession.total_amount
+    : fallbackTotal;
+
+  const isVerifying = createQrisMutation.isPending;
 
   const handleCheckStatus = () => {
-    setIsVerifying(true);
-    toast.info("Menghubungkan ke gateway verifikasi QRIS...", { duration: 800 });
-
-    setTimeout(() => {
-      setIsVerifying(false);
-      router.push(`/qr/${tableId}/bayar/qris-waiting` as Route);
-    }, 500);
+    if (existingPayment && existingPayment.status === "pending") {
+      setActivePaymentId(existingPayment.id);
+      router.push(`/qr/${encodeURIComponent(tableId)}/bayar/qris-waiting` as Route);
+      return;
+    }
+    createQrisMutation.mutate();
   };
 
   return (

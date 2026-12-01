@@ -1,14 +1,18 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ArrowRight } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 
 import { Separator } from "@/components/ui/separator";
+import { fetchQrSession, requestQrBill } from "@/features/customer/api";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 import { calculateCustomerBillTotals } from "@/features/customer/utils/bill-calculation";
+import { queryKeys } from "@/lib/query-keys";
 
 export interface CashPaymentViewProps {
   tableId: string;
@@ -17,12 +21,28 @@ export interface CashPaymentViewProps {
 export function CashPaymentView({ tableId }: CashPaymentViewProps) {
   const router = useRouter();
   const { cart, batches, activeVoucher } = useCustomerStore();
+  const sentBillNoticeRef = useRef(false);
 
-  const { grandTotal } = calculateCustomerBillTotals({
+  const sessionQuery = useQuery({
+    queryKey: queryKeys.tableSession.byQrToken(tableId),
+    queryFn: () => fetchQrSession(tableId),
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (sentBillNoticeRef.current) return;
+    sentBillNoticeRef.current = true;
+    void requestQrBill(tableId, "Tamu memilih Bayar Tunai di Kasir").catch(() => {});
+  }, [tableId]);
+
+  const serverSession = sessionQuery.data?.session ?? null;
+  const tableLabel = sessionQuery.data?.table.code ?? tableId;
+  const { grandTotal: fallbackTotal } = calculateCustomerBillTotals({
     cart,
     batches,
     activeVoucher,
   });
+  const grandTotal = serverSession ? serverSession.total_amount : fallbackTotal;
 
   return (
     <div className="relative flex min-h-dvh flex-col bg-[#FAFAFA] text-[#09090B] antialiased">
@@ -58,7 +78,7 @@ export function CashPaymentView({ tableId }: CashPaymentViewProps) {
             <span className="block text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">
               TANDA TERIMA BAYAR TUNAI
             </span>
-            <p className="mt-1 text-[12px] text-[#71717A]">Meja {tableId} · Kasir Depan</p>
+            <p className="mt-1 text-[12px] text-[#71717A]">Meja {tableLabel} · Kasir Depan</p>
             <div className="mt-1 font-mono text-[26px] font-semibold text-[#09090B] tabular-nums">
               Rp {grandTotal.toLocaleString("id-ID")}
             </div>

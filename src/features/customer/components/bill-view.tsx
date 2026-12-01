@@ -5,11 +5,14 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, CreditCard, ChevronRight } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 
 import { Separator } from "@/components/ui/separator";
+import { fetchQrSession } from "@/features/customer/api";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 import { PaymentDrawer } from "@/features/customer/components/payment-drawer";
 import { calculateCustomerBillTotals } from "@/features/customer/utils/bill-calculation";
+import { queryKeys } from "@/lib/query-keys";
 
 export interface BillViewProps {
   tableId: string;
@@ -25,7 +28,16 @@ export function BillView({ tableId }: BillViewProps) {
 
   const { cart, batches, activeVoucher, getConsolidatedItems } = useCustomerStore();
 
-  if (batches.length === 0 && cart.length === 0 && !isDemo) {
+  const sessionQuery = useQuery({
+    queryKey: queryKeys.tableSession.byQrToken(tableId),
+    queryFn: () => fetchQrSession(tableId),
+    retry: false,
+  });
+
+  const serverSession = sessionQuery.data?.session ?? null;
+  const tableCode = sessionQuery.data?.table.code ?? tableId;
+
+  if (!serverSession && batches.length === 0 && cart.length === 0 && !isDemo) {
     return (
       <div className="relative flex min-h-dvh flex-col bg-[#FAFAFA] text-[#09090B] antialiased">
         <header className="relative flex items-center justify-between bg-white px-4 pt-4 pb-2">
@@ -60,6 +72,14 @@ export function BillView({ tableId }: BillViewProps) {
   }
 
   const orderedItems = (() => {
+    if (serverSession?.items && serverSession.items.length > 0) {
+      return serverSession.items.map((it) => ({
+        id: String(it.id),
+        name: `${it.quantity}x ${it.menu_name}`,
+        totalPrice: it.line_total,
+      }));
+    }
+
     const consolidated = getConsolidatedItems();
     if (consolidated.length > 0) {
       return consolidated.map((it) => ({
@@ -77,21 +97,22 @@ export function BillView({ tableId }: BillViewProps) {
       }));
     }
 
-    return [
-      { id: "bill-1", name: "2x Butter Chicken Masala", totalPrice: 116000 },
-      { id: "bill-2", name: "2x Garlic Butter Naan", totalPrice: 36000 },
-      { id: "bill-3", name: "1x Mango Lassi Dingin", totalPrice: 22000 },
-    ];
+    return [];
   })();
 
-  const {
-    subtotal,
-    discountAmount,
-    pb1,
-    service,
-    rounding,
-    grandTotal: finalBillTotal,
-  } = calculateCustomerBillTotals({ cart, batches, activeVoucher });
+  const fallbackTotals = calculateCustomerBillTotals({ cart, batches, activeVoucher });
+  const subtotal = serverSession ? serverSession.subtotal : fallbackTotals.subtotal;
+  const discountAmount = serverSession
+    ? serverSession.discount_amount
+    : fallbackTotals.discountAmount;
+  const pb1 = serverSession ? serverSession.tax_amount : fallbackTotals.pb1;
+  const service = serverSession ? serverSession.service_charge_amount : fallbackTotals.service;
+  const rounding = serverSession ? serverSession.rounding_amount : fallbackTotals.rounding;
+  const finalBillTotal = serverSession
+    ? serverSession.remaining_amount > 0
+      ? serverSession.remaining_amount
+      : serverSession.total_amount
+    : fallbackTotals.grandTotal;
 
   const handlePayClick = () => {
     if (selectedChannelId === "channel-visa" || selectedChannelId === "channel-mastercard") {
@@ -129,12 +150,12 @@ export function BillView({ tableId }: BillViewProps) {
             <div className="flex items-center justify-between">
               <span className="text-[12px] text-[#71717A]">JaMeja Resto · Dine-In</span>
               <span className="rounded-[6px] bg-[#F4F4F5] px-2 py-0.5 font-mono text-[11px] font-medium text-[#3F3F46]">
-                NO: #JM-9021-T04
+                {serverSession?.code ?? "DRAFT"}
               </span>
             </div>
 
             <h2 className="mt-1.5 text-[19px] font-semibold tracking-tight text-[#09090B]">
-              Tagihan Meja {tableId}
+              Tagihan Meja {tableCode}
             </h2>
             <span className="mt-0.5 block text-[12px] text-[#71717A]">28 Apr 2026 · 13:42 WIB</span>
           </div>

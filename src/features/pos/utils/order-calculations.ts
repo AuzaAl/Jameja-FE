@@ -74,10 +74,14 @@ export function computeOrderTotals({
   items,
   discountPercent,
   fulfilment,
+  serviceChargePercent = 5,
+  taxPercent = 10,
 }: {
   items: OrderItem[];
   discountPercent: number;
   fulfilment: FulfilmentType;
+  serviceChargePercent?: number;
+  taxPercent?: number;
 }): OrderTotals {
   const subtotal = items.reduce((acc, item) => acc + item.price * item.qty, 0);
   if (subtotal === 0) {
@@ -92,23 +96,15 @@ export function computeOrderTotals({
     };
   }
 
-  const discountAmount = (subtotal * discountPercent) / 100;
-  const packagingFee = fulfilment === "Pickup" ? 0.8 : 0;
-  const deliveryFee = fulfilment === "Delivery" ? 3.5 : 0;
-  const serviceCharge = fulfilment === "Dine In" ? (subtotal - discountAmount) * 0.03 : 0;
-  const taxableBase = subtotal - discountAmount + packagingFee + deliveryFee;
-  const tax = Math.round((taxableBase * 0.05 + Number.EPSILON) * 100) / 100;
-  const totalDue =
-    Math.round(
-      (subtotal -
-        discountAmount +
-        serviceCharge +
-        packagingFee +
-        deliveryFee +
-        tax +
-        Number.EPSILON) *
-        100,
-    ) / 100;
+  const discountAmount = Math.round((subtotal * discountPercent) / 100);
+  const packagingFee = 0;
+  const deliveryFee = 0;
+  const afterDiscount = Math.max(0, subtotal - discountAmount);
+  const serviceCharge =
+    fulfilment === "Dine In" ? Math.round((afterDiscount * serviceChargePercent) / 100) : 0;
+  const taxableBase = afterDiscount + serviceCharge;
+  const tax = Math.round((taxableBase * taxPercent) / 100);
+  const totalDue = afterDiscount + serviceCharge + tax;
 
   return {
     subtotal,

@@ -5,11 +5,15 @@ import Image from "next/image";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ArrowRight, CheckCircle2 } from "lucide-react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Separator } from "@/components/ui/separator";
+import { fetchQrSession, requestQrBill } from "@/features/customer/api";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 import { calculateCustomerBillTotals } from "@/features/customer/utils/bill-calculation";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
 
 interface EwalletProvider {
   id: string;
@@ -54,25 +58,39 @@ export function EwalletPaymentView({ tableId }: EwalletPaymentViewProps) {
   const { cart, batches, activeVoucher } = useCustomerStore();
 
   const [selectedWalletId, setSelectedWalletId] = useState<string>("gopay");
-  const [isProcessing, setIsProcessing] = useState(false);
 
-  const { grandTotal, totalItemsCount } = calculateCustomerBillTotals({
+  const sessionQuery = useQuery({
+    queryKey: queryKeys.tableSession.byQrToken(tableId),
+    queryFn: () => fetchQrSession(tableId),
+    retry: false,
+  });
+
+  const { grandTotal: fallbackTotal, totalItemsCount } = calculateCustomerBillTotals({
     cart,
     batches,
     activeVoucher,
   });
+  const grandTotal = sessionQuery.data?.session?.total_amount ?? fallbackTotal;
 
   const selectedWallet =
     EWALLET_PROVIDERS.find((w) => w.id === selectedWalletId) || EWALLET_PROVIDERS[0];
 
-  const handlePayEwallet = () => {
-    setIsProcessing(true);
-    toast.info(`Membuka aplikasi ${selectedWallet.name}...`, { duration: 900 });
+  const ewalletMutation = useMutation({
+    mutationFn: () =>
+      requestQrBill(tableId, `Tamu memilih pembayaran E-Wallet (${selectedWallet.name})`),
+    onSuccess: () => {
+      toast.success(`Permintaan bayar ${selectedWallet.name} dikirim ke kasir!`, {
+        description: "Kasir segera memproses pembayaran E-Wallet Anda.",
+      });
+      router.push(`/qr/${encodeURIComponent(tableId)}/bill` as Route);
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
 
-    setTimeout(() => {
-      setIsProcessing(false);
-      router.push(`/qr/${tableId}/bayar/qris-waiting` as Route);
-    }, 800);
+  const isProcessing = ewalletMutation.isPending;
+
+  const handlePayEwallet = () => {
+    ewalletMutation.mutate();
   };
 
   return (

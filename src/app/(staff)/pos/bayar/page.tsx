@@ -8,11 +8,11 @@ export const metadata: Metadata = {
 };
 
 interface PosBayarPageProps {
-  searchParams: Promise<{ meja?: string }>;
+  searchParams: Promise<{ meja?: string; orderId?: string; billSplitId?: string }>;
 }
 
 export default async function PosBayarPage({ searchParams }: PosBayarPageProps) {
-  const { meja } = await searchParams;
+  const { meja, orderId, billSplitId } = await searchParams;
 
   return (
     <Suspense
@@ -22,7 +22,7 @@ export default async function PosBayarPage({ searchParams }: PosBayarPageProps) 
         </div>
       }
     >
-      <PosBayarView tableParam={meja ?? "04"} />
+      <PosBayarView tableParam={meja} orderIdParam={orderId} billSplitIdParam={billSplitId} />
     </Suspense>
   );
 }

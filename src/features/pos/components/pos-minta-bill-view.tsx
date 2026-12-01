@@ -1,19 +1,33 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
+import type { Route } from "next";
 import { ArrowLeft, Check, ChevronRight, Inbox } from "lucide-react";
-import { BellIcon, ClockIcon, CookingPotIcon, ReceiptIcon } from "@/components/icons/animated";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-
+import { BellIcon, ClockIcon, CookingPotIcon, ReceiptIcon } from "@/components/icons/animated";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/shared/empty-state";
+import { useSession } from "@/features/auth/hooks";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
+import {
+  fetchCashierInbox,
+  fetchOrders,
+  fetchServiceRequests,
+  updateOrderStatus,
+  updateServiceRequestStatus,
+} from "../api";
+import { useOutletRealtime } from "../hooks/use-outlet-realtime";
 
 interface InboxItem {
   id: string;
+  sourceId: number;
+  orderId?: number;
   tableNumber: string;
   zone: string;
   type: "bill" | "call" | "ready";
@@ -23,63 +37,107 @@ interface InboxItem {
   total?: number;
 }
 
-const INITIAL_INBOX: InboxItem[] = [
-  {
-    id: "inbox-1",
-    tableNumber: "04",
-    zone: "Indoor",
-    type: "bill",
-    title: "Permintaan Cetak / Pembayaran Bill",
-    description: "Pelanggan meminta nota pembayaran di kasir.",
-    timeAgo: "2 menit lalu",
-    total: 358800,
-  },
-  {
-    id: "inbox-2",
-    tableNumber: "05",
-    zone: "Outdoor",
-    type: "call",
-    title: "Panggilan Pelayan di Meja",
-    description: "Pelanggan membutuhkan bantuan staf atau alat makan tambahan.",
-    timeAgo: "4 menit lalu",
-  },
-  {
-    id: "inbox-3",
-    tableNumber: "03",
-    zone: "Indoor",
-    type: "ready",
-    title: "Makanan Siap Diantar dari Dapur",
-    description: "Ayam Bakar Madu (2x) sudah selesai dimasak oleh Kitchen Station.",
-    timeAgo: "1 menit lalu",
-  },
-  {
-    id: "inbox-4",
-    tableNumber: "09",
-    zone: "VIP Lounge",
-    type: "ready",
-    title: "Minuman Siap Diantar dari Bar",
-    description: "Aneka Jus Segar (6x) sudah siap di station bar minuman.",
-    timeAgo: "5 menit lalu",
-  },
-];
-
 export function PosMintaBillView() {
-  const [items, setItems] = useState<InboxItem[]>(INITIAL_INBOX);
+  const queryClient = useQueryClient();
+  const { currentOutlet } = useSession();
   const [activeTab, setActiveTab] = useState<string>("all");
 
-  function handleDismiss(id: string) {
-    setItems((prev) => prev.filter((i) => i.id !== id));
-    toast.success("Notifikasi berhasil ditangani.");
-  }
-
-  const filteredItems = items.filter((item) => {
-    if (activeTab === "all") return true;
-    return item.type === activeTab;
+  useOutletRealtime({
+    outletId: currentOutlet?.id,
+    listenCashier: true,
+    listenWaiter: true,
+    listenOrders: true,
   });
+
+  const billInboxQuery = useQuery({
+    queryKey: queryKeys.customerRequests.list({ status: "pending", type: "request_bill" } as {
+      status?: string;
+    }),
+    queryFn: fetchCashierInbox,
+  });
+
+  const callsQuery = useQuery({
+    queryKey: queryKeys.customerRequests.list({ status: "pending", type: "call_waiter" } as {
+      status?: string;
+    }),
+    queryFn: () => fetchServiceRequests({ type: "call_waiter", status: "pending" }),
+  });
+
+  const readyOrdersQuery = useQuery({
+    queryKey: queryKeys.orders.list({ status: "ready" }),
+    queryFn: () => fetchOrders({ status: "ready", per_page: 50 }),
+  });
+
+  const items: InboxItem[] = useMemo(() => {
+    const bills: InboxItem[] = (billInboxQuery.data ?? []).map((req) => ({
+      id: `bill-${req.id}`,
+      sourceId: req.id,
+      orderId: req.session?.id,
+      tableNumber: req.table?.code ?? "-",
+      zone: req.table?.status_label ?? "Dine-in",
+      type: "bill",
+      title: req.type_label ?? "Permintaan Bill Kasir",
+      description: req.notes?.trim() || "Pelanggan meminta penyelesaian pembayaran di kasir.",
+      timeAgo: `${req.request_count ?? 1}x`,
+      total: req.session?.total_amount,
+    }));
+
+    const calls: InboxItem[] = (callsQuery.data ?? []).map((req) => ({
+      id: `call-${req.id}`,
+      sourceId: req.id,
+      orderId: req.session?.id,
+      tableNumber: req.table?.code ?? "-",
+      zone: "Service",
+      type: "call",
+      title: req.type_label ?? "Panggilan Pelayan",
+      description: req.notes?.trim() || "Tamu membutuhkan bantuan staf di meja.",
+      timeAgo: `${req.request_count ?? 1}x`,
+    }));
+
+    const ready: InboxItem[] = (readyOrdersQuery.data ?? []).map((ord) => ({
+      id: `ready-${ord.id}`,
+      sourceId: ord.id,
+      orderId: ord.id,
+      tableNumber: ord.dining_table?.code ?? "-",
+      zone: "Kitchen / Bar",
+      type: "ready",
+      title: `Pesanan ${ord.code} Siap Diantar`,
+      description:
+        (ord.items ?? [])
+          .filter((i) => !i.voided_at)
+          .map((i) => `${i.quantity}x ${i.menu_name}`)
+          .join(", ") || "Hidangan siap disajikan.",
+      timeAgo: "Ready",
+    }));
+
+    return [...bills, ...calls, ...ready];
+  }, [billInboxQuery.data, callsQuery.data, readyOrdersQuery.data]);
+
+  const resolveMutation = useMutation({
+    mutationFn: async (item: InboxItem) => {
+      if (item.type === "ready") {
+        await updateOrderStatus(item.sourceId, "served");
+      } else {
+        await updateServiceRequestStatus(item.sourceId, "completed");
+      }
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.customerRequests.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.tables.all }),
+      ]);
+      toast.success("Notifikasi berhasil ditangani.");
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
+
+  const filteredItems = items.filter((item) =>
+    activeTab === "all" ? true : item.type === activeTab,
+  );
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 p-4 sm:p-6">
-      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Button asChild variant="outline" size="sm" className="h-8 gap-1.5 text-xs">
@@ -89,10 +147,10 @@ export function PosMintaBillView() {
           </Button>
           <div>
             <h1 className="text-xl font-bold tracking-tight text-foreground">
-              Inbox Permintaan &amp; Notifikasi Lantai
+              Inbox Kasir &amp; Notifikasi Lantai
             </h1>
             <p className="text-xs text-muted-foreground">
-              Pantau permintaan bill pelanggan, panggilan pelayan, dan makanan siap antar
+              Permintaan bill (Tunai/EDC/E-Wallet), panggilan pelayan, dan pesanan siap antar
             </p>
           </div>
         </div>
@@ -102,7 +160,6 @@ export function PosMintaBillView() {
         </Badge>
       </div>
 
-      {/* Filter Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="all" className="text-xs font-semibold tabular-nums">
@@ -146,10 +203,10 @@ export function PosMintaBillView() {
                     <div
                       className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
                         item.type === "bill"
-                          ? "bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-200"
+                          ? "bg-rose-100 text-rose-700"
                           : item.type === "call"
-                            ? "bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-200"
-                            : "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-200"
+                            ? "bg-amber-100 text-amber-700"
+                            : "bg-emerald-100 text-emerald-700"
                       }`}
                     >
                       {item.type === "bill" && <ReceiptIcon size={20} />}
@@ -171,15 +228,14 @@ export function PosMintaBillView() {
                       </div>
                       <p className="mt-1 text-xs font-semibold text-foreground">{item.title}</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">{item.description}</p>
-                      {item.total && (
+                      {typeof item.total === "number" && (
                         <p className="mt-1 font-mono text-xs font-bold text-foreground tabular-nums">
-                          Estimasi Tagihan: Rp {item.total.toLocaleString("id-ID")}
+                          Tagihan: Rp {item.total.toLocaleString("id-ID")}
                         </p>
                       )}
                     </div>
                   </div>
 
-                  {/* Actions */}
                   <div className="flex items-center gap-2 self-end sm:self-center">
                     {item.type === "bill" ? (
                       <Button
@@ -187,7 +243,13 @@ export function PosMintaBillView() {
                         size="sm"
                         className="border-specular-primary gap-1.5 bg-[#09090B] text-xs font-semibold text-white hover:bg-[#09090B]/90"
                       >
-                        <Link href="/pos/bayar">
+                        <Link
+                          href={
+                            (item.orderId
+                              ? `/pos/bayar?orderId=${item.orderId}`
+                              : `/pos/bayar?meja=${item.tableNumber}`) as Route
+                          }
+                        >
                           <span>Proses Bayar</span>
                           <ChevronRight className="size-3.5" />
                         </Link>
@@ -195,7 +257,8 @@ export function PosMintaBillView() {
                     ) : (
                       <Button
                         size="sm"
-                        onClick={() => handleDismiss(item.id)}
+                        disabled={resolveMutation.isPending}
+                        onClick={() => resolveMutation.mutate(item)}
                         className="gap-1.5 text-xs font-semibold"
                       >
                         <Check className="size-3.5" /> Tandai Selesai
@@ -205,7 +268,8 @@ export function PosMintaBillView() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => handleDismiss(item.id)}
+                      disabled={resolveMutation.isPending}
+                      onClick={() => resolveMutation.mutate(item)}
                       className="text-xs text-muted-foreground hover:text-foreground"
                     >
                       Tutup

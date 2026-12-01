@@ -15,6 +15,20 @@ export const queryKeys = {
     me: () => [...queryKeys.auth.all, "me"] as const,
   },
 
+  // --- Outlets & Shifts ---------------------------------------------------
+  outlets: {
+    all: ["outlets"] as const,
+    list: () => [...queryKeys.outlets.all, "list"] as const,
+  },
+
+  shifts: {
+    all: ["shifts"] as const,
+    active: () => [...queryKeys.shifts.all, "active"] as const,
+    list: (params?: Record<string, unknown>) =>
+      [...queryKeys.shifts.all, "list", params ?? {}] as const,
+    detail: (shiftId: string | number) => [...queryKeys.shifts.all, "detail", shiftId] as const,
+  },
+
   // --- Customer (QR) ------------------------------------------------------
   menu: {
     all: ["menu"] as const,
@@ -22,6 +36,7 @@ export const queryKeys = {
       [...queryKeys.menu.all, "list", params ?? {}] as const,
     detail: (itemId: string | number) => [...queryKeys.menu.all, "detail", itemId] as const,
     categories: () => [...queryKeys.menu.all, "categories"] as const,
+    stations: () => [...queryKeys.menu.all, "stations"] as const,
   },
 
   // --- Table sessions (server-owned cart / bill) --------------------------
@@ -39,7 +54,11 @@ export const queryKeys = {
     all: ["tables"] as const,
     list: (params?: { areaId?: string | number }) =>
       [...queryKeys.tables.all, "list", params ?? {}] as const,
+    areas: () => [...queryKeys.tables.all, "areas"] as const,
+    groups: () => [...queryKeys.tables.all, "groups"] as const,
+    summary: (tableId: string | number) => [...queryKeys.tables.all, "summary", tableId] as const,
     detail: (tableId: string | number) => [...queryKeys.tables.all, "detail", tableId] as const,
+    qr: (tableId: string | number) => [...queryKeys.tables.all, "qr", tableId] as const,
   },
 
   // --- Orders -------------------------------------------------------------
@@ -68,6 +87,7 @@ export const queryKeys = {
     all: ["users"] as const,
     list: (params?: Record<string, unknown>) =>
       [...queryKeys.users.all, "list", params ?? {}] as const,
+    roles: () => [...queryKeys.users.all, "roles"] as const,
     detail: (userId: string | number) => [...queryKeys.users.all, "detail", userId] as const,
   },
 

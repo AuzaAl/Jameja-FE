@@ -7,6 +7,7 @@ import { useCustomerStore } from "../store/customer-store";
 
 interface HeaderDarkCardProps {
   tableId: string;
+  displayTableCode?: string;
   showSearch?: boolean;
   onSearchChange?: (val: string) => void;
   searchValue?: string;
@@ -18,6 +19,7 @@ interface HeaderDarkCardProps {
 
 export function HeaderDarkCard({
   tableId,
+  displayTableCode,
   showSearch = true,
   onSearchChange,
   searchValue = "",
@@ -29,7 +31,8 @@ export function HeaderDarkCard({
   const getCartItemCount = useCustomerStore((s) => s.getCartItemCount);
   const cartCount = getCartItemCount();
   const formattedTable =
-    tableId.startsWith("T-") && tableId.length === 3 ? `T-0${tableId.slice(2)}` : tableId;
+    displayTableCode ??
+    (tableId.startsWith("T-") && tableId.length === 3 ? `T-0${tableId.slice(2)}` : tableId);
 
   return (
     <header className="relative w-full rounded-b-[24px] bg-[#09090B] px-4 pt-4 pb-4 text-white shadow-[0_4px_20px_rgba(0,0,0,0.25)]">

@@ -4,10 +4,13 @@ import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ShieldAlert, KeyRound } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { authService } from "@/features/auth/api";
+import type { ApiErrorBody } from "@/lib/api-client";
 
 export function ForbiddenView() {
   const router = useRouter();
@@ -15,23 +18,35 @@ export function ForbiddenView() {
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleAuthorize(e: React.FormEvent) {
+  async function handleAuthorize(e: React.FormEvent) {
     e.preventDefault();
     if (supervisorPin.length < 4) {
       setError("PIN supervisor minimal 4 digit.");
       return;
     }
+
     setError("");
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      const res = await authService.verifyPin({
+        pin: supervisorPin,
+        permission: "orders.void",
+      });
+      toast.success("Otorisasi Supervisor Berhasil", {
+        description: `Disetujui oleh ${res.authorizer.name}.`,
+      });
       router.back();
-    }, 600);
+    } catch (err) {
+      const apiErr = err as ApiErrorBody;
+      setError(apiErr.message || "PIN supervisor tidak valid.");
+      setSupervisorPin("");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
     <>
-      {/* Logo */}
       <div className="mb-4 flex justify-center">
         <Image
           src="/images/auth/JamejaLogo.png"
@@ -43,28 +58,23 @@ export function ForbiddenView() {
         />
       </div>
 
-      {/* Title Group */}
       <div className="mb-5 text-center">
-        <h1 className="text-2xl font-bold tracking-tight text-[#09090B]">
-          Hak Akses Ditolak (403)
-        </h1>
+        <h1 className="text-2xl font-bold tracking-tight text-[#09090B]">Otorisasi Supervisor</h1>
         <p className="mt-1 text-[13px] font-normal text-[#71717A]">
-          Tindakan &ldquo;Void Nota &amp; Diskon Khusus&rdquo; memerlukan otorisasi manajer.
+          Tindakan sensitif (Void Nota / Diskon / Tutup Paksa) memerlukan PIN Supervisor.
         </p>
       </div>
 
-      {/* Warning Banner */}
       <div className="border-specular-status mb-5 flex items-start gap-3 rounded-xl bg-amber-50 p-3.5 text-amber-900 [--specular-color:#F59E0B]">
         <ShieldAlert className="mt-0.5 size-5 shrink-0 text-amber-600" />
         <div>
           <p className="text-xs font-semibold">Akses Dibatasi: Otorisasi Supervisor Diperlukan</p>
           <p className="mt-0.5 text-[11px] text-amber-700">
-            Hanya akun dengan peran Supervisor atau Outlet Manager yang berhak menyetujui aksi ini.
+            Hanya akun dengan peran Supervisor atau Admin yang berhak menyetujui aksi ini.
           </p>
         </div>
       </div>
 
-      {/* Supervisor PIN Form */}
       <form onSubmit={handleAuthorize} className="flex flex-col gap-4">
         {error && (
           <p
@@ -83,10 +93,14 @@ export function ForbiddenView() {
             <Input
               id="supervisorPin"
               type="password"
-              maxLength={6}
+              inputMode="numeric"
+              maxLength={8}
               value={supervisorPin}
-              onChange={(e) => setSupervisorPin(e.target.value.replace(/\D/g, ""))}
-              placeholder="Masukkan 6-digit PIN"
+              onChange={(e) => {
+                setError("");
+                setSupervisorPin(e.target.value.replace(/\D/g, ""));
+              }}
+              placeholder="Masukkan 4–6 digit PIN"
               className="h-10 rounded-lg bg-white px-3 pr-10 text-center text-base tracking-widest text-[#09090B] tabular-nums placeholder:tracking-normal placeholder:text-[#A1A1AA]"
               autoFocus
             />
@@ -94,19 +108,18 @@ export function ForbiddenView() {
           </div>
         </div>
 
-        {/* Actions */}
         <div className="mt-2 flex flex-col gap-2.5">
           <Button
             type="submit"
             disabled={isSubmitting || supervisorPin.length < 4}
-            className="border-specular-primary h-10 w-full rounded-lg bg-[#09090B] text-sm font-semibold text-white hover:bg-[#09090B]/90"
+            className="border-specular-primary h-10 w-full cursor-pointer rounded-lg bg-[#09090B] text-sm font-semibold text-white hover:bg-[#09090B]/90"
           >
             {isSubmitting ? "Memverifikasi..." : "Otorisasi & Lanjutkan"}
           </Button>
           <button
             type="button"
             onClick={() => router.back()}
-            className="text-center text-xs text-[#71717A] underline-offset-2 hover:text-[#09090B] hover:underline"
+            className="cursor-pointer text-center text-xs text-[#71717A] underline-offset-2 hover:text-[#09090B] hover:underline"
           >
             Batal &amp; Kembali
           </button>

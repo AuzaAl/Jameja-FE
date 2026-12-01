@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
+import { useSession } from "@/features/auth/hooks";
 import { getSessionRole } from "@/lib/auth-cookie";
 import { ROLE_LABEL, type Role } from "@/lib/constants";
 
@@ -12,6 +13,7 @@ interface SessionProfile {
   initials: string;
   roleLabel: string;
   role: Role | null;
+  outletName: string | null;
 }
 
 const DEFAULT_PROFILE: SessionProfile = {
@@ -19,28 +21,50 @@ const DEFAULT_PROFILE: SessionProfile = {
   initials: "AO",
   roleLabel: "Admin",
   role: null,
+  outletName: null,
 };
 
-function buildProfile(role: Role | null): SessionProfile {
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "ST";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+function buildCookieFallback(role: Role | null): SessionProfile {
   if (!role) return DEFAULT_PROFILE;
   const label = ROLE_LABEL[role] ?? "Staff";
-  const initials = label.slice(0, 2).toUpperCase();
   return {
     name: `${label} Outlet`,
-    initials,
+    initials: label.slice(0, 2).toUpperCase(),
     roleLabel: `Shift · ${label}`,
     role,
+    outletName: null,
   };
 }
 
 /**
- * SSR-safe hook returning display profile metadata derived from the active session role cookie.
+ * Returns live authenticated user profile from `GET /api/auth/me` (via `useSession`),
+ * with SSR-safe cookie marker fallback while loading.
  */
 export function useSessionProfile(): SessionProfile {
-  const role = useSyncExternalStore(
+  const { user, currentOutlet } = useSession();
+  const cookieRole = useSyncExternalStore(
     emptySubscribe,
     () => getSessionRole(),
     () => null,
   );
-  return buildProfile(role);
+
+  if (user) {
+    const label = ROLE_LABEL[user.role] ?? "Staff";
+    return {
+      name: user.name,
+      initials: getInitials(user.name),
+      roleLabel: currentOutlet ? `${label} · ${currentOutlet.name}` : label,
+      role: user.role,
+      outletName: currentOutlet?.name ?? null,
+    };
+  }
+
+  return buildCookieFallback(cookieRole);
 }

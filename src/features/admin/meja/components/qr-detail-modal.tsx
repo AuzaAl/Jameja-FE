@@ -1,8 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { X, Printer, Download, QrCode, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
+import { downloadTableQrSvg, fetchTableQr } from "../api";
 import type { AdminTableItem } from "../types";
 
 interface QrDetailModalProps {
@@ -15,6 +19,12 @@ interface QrDetailModalProps {
 export function QrDetailModal({ table, isOpen, onClose, onToggleStatus }: QrDetailModalProps) {
   const [isCopied, setIsCopied] = useState(false);
 
+  const qrQuery = useQuery({
+    queryKey: queryKeys.tables.qr(table?.id ?? ""),
+    queryFn: () => fetchTableQr(table!.id),
+    enabled: isOpen && Boolean(table),
+  });
+
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -26,7 +36,13 @@ export function QrDetailModal({ table, isOpen, onClose, onToggleStatus }: QrDeta
 
   if (!isOpen || !table) return null;
 
-  const qrUrl = `https://jameja.id/qr/${table.code.toLowerCase()}`;
+  const qrUrl =
+    qrQuery.data?.qr.payload ??
+    table.qrCodeUrl ??
+    `https://jameja.id/qr/${table.code.toLowerCase()}`;
+  const qrSvgDataUrl = qrQuery.data?.qr.svg
+    ? `data:image/svg+xml;utf8,${encodeURIComponent(qrQuery.data.qr.svg)}`
+    : null;
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(qrUrl);
@@ -38,8 +54,13 @@ export function QrDetailModal({ table, isOpen, onClose, onToggleStatus }: QrDeta
     window.print();
   };
 
-  const handleDownload = () => {
-    toast.success(`Kartu QR Meja ${table.code} siap diunduh`);
+  const handleDownload = async () => {
+    try {
+      await downloadTableQrSvg(table.id, qrQuery.data?.qr.file_name);
+      toast.success(`Kartu QR Meja ${table.code} berhasil diunduh`);
+    } catch (err) {
+      toast.error(toApiError(err).message);
+    }
   };
 
   return (
@@ -81,24 +102,35 @@ export function QrDetailModal({ table, isOpen, onClose, onToggleStatus }: QrDeta
 
         {/* QR Code Graphic Frame */}
         <div className="border-specular-neutral flex flex-col items-center justify-center gap-3 rounded-[12px] bg-[#FAFAFA] p-6">
-          {/* Simulated QR Code SVG Card */}
           <div className="border-specular-neutral relative flex h-[180px] w-[180px] flex-col items-center justify-center rounded-[12px] bg-white p-3 shadow-sm">
-            {/* Corner Markers */}
-            <div className="relative flex h-full w-full items-center justify-center">
-              <QrCode className="h-full w-full stroke-[1.25] text-[#09090B]" />
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="flex h-8 w-8 items-center justify-center rounded-[6px] border-2 border-white bg-black shadow-md">
-                  <span className="text-[10px] font-semibold tracking-tighter text-white">JM</span>
+            {qrSvgDataUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={qrSvgDataUrl}
+                alt={`QR Code Meja ${table.code}`}
+                className="h-full w-full object-contain"
+              />
+            ) : (
+              <div className="relative flex h-full w-full items-center justify-center">
+                <QrCode className="h-full w-full stroke-[1.25] text-[#09090B]" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-[6px] border-2 border-white bg-black shadow-md">
+                    <span className="text-[10px] font-semibold tracking-tighter text-white">
+                      JM
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
           </div>
 
-          <div className="text-center">
+          <div className="w-full text-center">
             <span className="text-[12px] font-semibold text-[#09090B]">
               Pindai untuk Pesan Mandiri
             </span>
-            <p className="mt-0.5 text-[11px] text-[#71717A]">URL: {qrUrl}</p>
+            <p className="mt-0.5 truncate text-[11px] text-[#71717A]" title={qrUrl}>
+              URL: {qrUrl}
+            </p>
           </div>
         </div>
 
@@ -136,7 +168,7 @@ export function QrDetailModal({ table, isOpen, onClose, onToggleStatus }: QrDeta
             className="border-specular-neutral flex h-[36px] items-center justify-center gap-2 rounded-[8px] bg-white text-[12px] font-semibold text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
           >
             <Download className="h-3.5 w-3.5" />
-            <span>Download PNG</span>
+            <span>Download SVG</span>
           </button>
 
           <button

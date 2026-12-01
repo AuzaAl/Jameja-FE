@@ -5,9 +5,12 @@ import Image from "next/image";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Utensils, Coffee, Sparkles, Bell } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { callQrWaiter } from "@/features/customer/api";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
+import { toApiError } from "@/lib/api-client";
 
 function BillIcon({ className }: { className?: string }) {
   return (
@@ -78,12 +81,25 @@ export function CallWaiterView({ tableId }: CallWaiterViewProps) {
   const [selectedReason, setSelectedReason] = useState<string>("Minta Alat Makan");
   const [customNote, setCustomNote] = useState<string>("");
 
+  const callMutation = useMutation({
+    mutationFn: () =>
+      callQrWaiter(
+        tableId,
+        customNote.trim() ? `${selectedReason}: ${customNote.trim()}` : selectedReason,
+      ),
+    onSuccess: () => {
+      callWaiter(selectedReason, customNote);
+      toast.success("Panggilan terkirim ke staf pelayan!", {
+        description: `Staf segera menuju Meja ${formattedTable}`,
+      });
+      router.push(`/qr/${encodeURIComponent(tableId)}/panggil/feedback` as Route);
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
+
   const handleCall = () => {
-    callWaiter(selectedReason, customNote);
-    toast.success("Panggilan terkirim ke staf pelayan!", {
-      description: `Rian S. segera menuju Meja ${formattedTable}`,
-    });
-    router.push(`/qr/${tableId}/panggil/feedback` as Route);
+    if (callMutation.isPending) return;
+    callMutation.mutate();
   };
 
   return (

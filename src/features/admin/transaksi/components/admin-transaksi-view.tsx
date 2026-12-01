@@ -1,31 +1,40 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import { useMemo, useState } from "react";
+import type { Route } from "next";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AdminTopbar } from "@/features/admin/components/admin-topbar";
+import {
+  downloadReportExport,
+  mapOrdersToAdminTransactions,
+  mapShiftsToCashierRecords,
+  mapTableSummariesToAdminSessions,
+} from "@/features/admin/reports/api";
+import { useSession } from "@/features/auth/hooks";
+import { fetchOrders, fetchPosTables, fetchTableSummary } from "@/features/pos/api";
+import { shiftService } from "@/features/shifts/api";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
+import { printOrderReceipt } from "@/lib/thermal-print";
 import { TransaksiTabSwitcher } from "./transaksi-tab-switcher";
 import { TransaksiKpiCards } from "./transaksi-kpi-cards";
 import { TransaksiFilterToolbar } from "./transaksi-filter-toolbar";
 import { TransaksiTable } from "./transaksi-table";
 import { SesiKasirView } from "./sesi-kasir-view";
 import { TransaksiDetailModal } from "./transaksi-detail-modal";
-import {
-  INITIAL_ADMIN_TRANSACTIONS,
-  INITIAL_TABLE_SESSIONS,
-  INITIAL_CASHIER_SHIFTS,
-} from "../data";
-import type { AdminTransaction, AdminTableSession, TransactionFilterTab } from "../types";
+import type { AdminTableSession, AdminTransaction, TransactionFilterTab } from "../types";
 
 export function AdminTransaksiView() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const tabQuery = searchParams.get("tab");
+  const { user, currentOutlet } = useSession();
 
   const [activeTab, setActiveTab] = useState<"transaksi" | "sesi">(
     tabQuery === "sesi" ? "sesi" : "transaksi",
   );
-  const [transactions, setTransactions] = useState<AdminTransaction[]>(INITIAL_ADMIN_TRANSACTIONS);
-  const [sessions] = useState<AdminTableSession[]>(INITIAL_TABLE_SESSIONS);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<TransactionFilterTab>("Semua");
   const [currentPage, setCurrentPage] = useState(1);
@@ -33,6 +42,41 @@ export function AdminTransaksiView() {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
   const pageSize = 10;
+
+  const ordersQuery = useQuery({
+    queryKey: queryKeys.orders.list({ scope: "admin-transaksi", outletId: currentOutlet?.id }),
+    queryFn: () => fetchOrders({ per_page: 50 }),
+    enabled: Boolean(currentOutlet?.id),
+  });
+
+  const shiftsQuery = useQuery({
+    queryKey: queryKeys.shifts.list({ outletId: currentOutlet?.id }),
+    queryFn: () => shiftService.list({ per_page: 20 }),
+    enabled: Boolean(currentOutlet?.id),
+  });
+
+  const tableSummariesQuery = useQuery({
+    queryKey: [...queryKeys.tables.all, "admin-sessions", currentOutlet?.id],
+    queryFn: async () => {
+      const tables = await fetchPosTables();
+      const occupied = tables.filter((t) => t.status !== "available");
+      return Promise.all(occupied.map((table) => fetchTableSummary(table.id)));
+    },
+    enabled: Boolean(currentOutlet?.id),
+  });
+
+  const transactions = useMemo(
+    () => mapOrdersToAdminTransactions(ordersQuery.data ?? []),
+    [ordersQuery.data],
+  );
+  const sessions = useMemo(
+    () => mapTableSummariesToAdminSessions(tableSummariesQuery.data ?? []),
+    [tableSummariesQuery.data],
+  );
+  const shifts = useMemo(
+    () => mapShiftsToCashierRecords(shiftsQuery.data ?? []),
+    [shiftsQuery.data],
+  );
 
   const showToast = (msg: string) => {
     toast.success(msg);
@@ -80,22 +124,27 @@ export function AdminTransaksiView() {
   };
 
   const handleMarkPaid = (txId: string) => {
-    setTransactions((prev) =>
-      prev.map((tx) =>
-        tx.id === txId
-          ? { ...tx, status: "Lunas", paymentMethod: "QRIS", paidAt: "Baru saja" }
-          : tx,
-      ),
-    );
-    showToast("Transaksi berhasil ditandai Lunas.");
+    setIsDetailOpen(false);
+    router.push(`/pos/bayar?orderId=${encodeURIComponent(txId)}` as Route);
   };
 
-  const handlePrintReceipt = (tx: AdminTransaction) => {
-    showToast(`Salinan struk ${tx.orderCode} dikirim ke printer kasir.`);
+  const handlePrintReceipt = async (tx: AdminTransaction) => {
+    try {
+      const res = await printOrderReceipt(tx.id);
+      showToast(
+        res.dispatched
+          ? `Salinan struk ${tx.orderCode} dikirim ke Print Agent.`
+          : `Preview cetak struk ${tx.orderCode} (${tx.tableCode}) dibuka.`,
+      );
+    } catch (error) {
+      toast.error(toApiError(error).message);
+    }
   };
 
   const handleInspectSession = (session: AdminTableSession) => {
-    const relatedTx = transactions.find((t) => t.sessionCode === session.sessionCode);
+    const relatedTx = transactions.find(
+      (t) => t.orderCode === session.sessionCode || t.tableCode === session.tableCode,
+    );
     if (relatedTx) {
       setSelectedTx(relatedTx);
       setIsDetailOpen(true);
@@ -104,8 +153,13 @@ export function AdminTransaksiView() {
     }
   };
 
-  const handleExportCsv = () => {
-    showToast(`Ekspor ${filteredTransactions.length} data transaksi (.csv) dimulai.`);
+  const handleExportCsv = async () => {
+    try {
+      const fileName = await downloadReportExport("sales", { period: "daily" }, "csv");
+      showToast(`Laporan transaksi (${fileName}) berhasil diunduh.`);
+    } catch (error) {
+      toast.error(toApiError(error).message);
+    }
   };
 
   return (
@@ -113,8 +167,8 @@ export function AdminTransaksiView() {
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden pr-3.5 pb-3.5">
         <AdminTopbar
           greeting="Transaksi & Sesi Operasional"
-          userName="Ana R."
-          userRole="Shift · Counter"
+          userName={user?.name}
+          userRole={user?.role}
         />
 
         <main className="border-specular-neutral relative flex min-h-0 flex-1 flex-col gap-4 overflow-hidden rounded-[16px] bg-[#F8F8FA] p-4 lg:p-5">
@@ -167,7 +221,7 @@ export function AdminTransaksiView() {
           ) : (
             <SesiKasirView
               sessions={sessions}
-              shifts={INITIAL_CASHIER_SHIFTS}
+              shifts={shifts}
               onInspectSession={handleInspectSession}
             />
           )}

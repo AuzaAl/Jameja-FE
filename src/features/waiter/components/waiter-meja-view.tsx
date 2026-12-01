@@ -1,9 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { Route } from "next";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useSession } from "@/features/auth/hooks";
+import {
+  closeTableSession,
+  forceCloseTableSession,
+  openTableSession,
+  updateTableSessionStatus,
+  type OrderDto,
+} from "@/features/pos/api";
+import { useOutletRealtime } from "@/features/pos/hooks/use-outlet-realtime";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
+import { cn } from "cn";
+import { mapDiningTableToWaiterCard, useWaiterData } from "../api";
 import {
   WaiterMobileShell,
   WAITER_CARD_BORDER,
@@ -11,16 +25,7 @@ import {
   WAITER_PRIMARY_BTN_STYLE,
 } from "./waiter-mobile-shell";
 import { WaiterOpenTableSheet, WaiterBillQrisSheet } from "./waiter-sheets";
-import { INITIAL_WAITER_TABLES } from "../mock-data";
 import type { WaiterFloorFilter, WaiterTableCardData, WaiterTableStatus } from "../types";
-import { cn } from "cn";
-
-const FLOOR_FILTERS: Array<{ id: WaiterFloorFilter; label: string }> = [
-  { id: "Semua", label: "Semua (14)" },
-  { id: "Lantai 1", label: "Lantai 1" },
-  { id: "Lantai 2", label: "Lantai 2" },
-  { id: "Terrace", label: "Terrace" },
-];
 
 function getStatusVisuals(status: WaiterTableStatus) {
   switch (status) {
@@ -42,19 +47,101 @@ function getStatusVisuals(status: WaiterTableStatus) {
 export function WaiterMejaView() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
+  const { currentOutlet } = useSession();
   const initialSheet = searchParams.get("sheet");
 
-  const [tables, setTables] = useState<WaiterTableCardData[]>(INITIAL_WAITER_TABLES);
+  useOutletRealtime({
+    outletId: currentOutlet?.id,
+    listenTables: true,
+    listenWaiter: true,
+  });
+
+  const { tablesQuery, ordersQuery, requestsQuery, readyCount, callCount } = useWaiterData();
+
+  const tables: WaiterTableCardData[] = useMemo(() => {
+    const rawTables = tablesQuery.data ?? [];
+    const activeOrders = ordersQuery.data ?? [];
+    const pendingRequests = requestsQuery.data ?? [];
+
+    const orderByTableId = new Map<number, OrderDto>();
+    for (const order of activeOrders) {
+      if (order.dining_table_id) orderByTableId.set(order.dining_table_id, order);
+    }
+
+    return rawTables.map((dto) =>
+      mapDiningTableToWaiterCard(dto, {
+        activeOrder: orderByTableId.get(dto.id) ?? null,
+        pendingRequests,
+      }),
+    );
+  }, [tablesQuery.data, ordersQuery.data, requestsQuery.data]);
+
   const [activeFilter, setActiveFilter] = useState<WaiterFloorFilter>("Semua");
-  const [openTableCode, setOpenTableCode] = useState<string | null>(
-    initialSheet === "open-table" ? "T-02" : null,
-  );
+  const [openTableCode, setOpenTableCode] = useState<string | null>(null);
   const [billTableCode, setBillTableCode] = useState<string | null>(
-    initialSheet === "bill" ? "T-08" : null,
+    initialSheet === "bill" ? (tables[0]?.code ?? null) : null,
   );
 
   const visibleTables =
     activeFilter === "Semua" ? tables : tables.filter((t) => t.floor === activeFilter);
+  const activeCount = tables.filter((t) => t.status !== "available").length;
+
+  const floorFilters: Array<{ id: WaiterFloorFilter; label: string }> = [
+    { id: "Semua", label: `Semua (${tables.length})` },
+    { id: "Lantai 1", label: "Lantai 1" },
+    { id: "Lantai 2", label: "Lantai 2" },
+    { id: "Terrace", label: "Terrace" },
+  ];
+
+  const invalidateAll = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.tables.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerRequests.all }),
+    ]);
+  };
+
+  const openTableMutation = useMutation({
+    mutationFn: async ({ tableId, pax }: { tableId: string; pax: number }) =>
+      openTableSession(tableId, `Waiter open table (${pax} tamu)`),
+    onSuccess: async (res, vars) => {
+      await invalidateAll();
+      setOpenTableCode(null);
+      toast.success(`Meja ${res.table.code} dibuka (${vars.pax} tamu).`);
+      router.push(`/waiter/order?meja=${res.table.code}` as Route);
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
+
+  const cleanTableMutation = useMutation({
+    mutationFn: async (tableId: string) => {
+      try {
+        return await closeTableSession(tableId, "Waiter tandai meja bersih");
+      } catch (err) {
+        const apiErr = toApiError(err);
+        if (apiErr.status === 409 || apiErr.status === 422) {
+          return forceCloseTableSession(tableId, "Waiter tandai meja bersih");
+        }
+        throw err;
+      }
+    },
+    onSuccess: async () => {
+      await invalidateAll();
+      toast.success("Meja ditandai bersih & siap digunakan.");
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
+
+  const billTableMutation = useMutation({
+    mutationFn: async (tableId: string) => updateTableSessionStatus(tableId, "payment"),
+    onSuccess: async (res) => {
+      await invalidateAll();
+      setBillTableCode(null);
+      toast.success(`Tagihan Meja ${res.table.code} diteruskan ke kasir.`);
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
 
   function handleTableAction(tbl: WaiterTableCardData) {
     switch (tbl.status) {
@@ -71,20 +158,7 @@ export function WaiterMejaView() {
         router.push("/waiter/siap-antar" as Route);
         break;
       case "dirty":
-        setTables((prev) =>
-          prev.map((item) =>
-            item.id === tbl.id
-              ? {
-                  ...item,
-                  status: "available",
-                  statusLabel: "Kosong · Available",
-                  actionLabel: "Open Table",
-                  actionVariant: "secondary",
-                }
-              : item,
-          ),
-        );
-        toast.success(`Meja ${tbl.code} ditandai bersih & siap digunakan.`);
+        cleanTableMutation.mutate(tbl.id);
         break;
       case "billed":
         setBillTableCode(tbl.code);
@@ -95,14 +169,14 @@ export function WaiterMejaView() {
   return (
     <WaiterMobileShell
       headerTitle="Denah Meja"
-      headerMeta="14 Meja · 6 Aktif"
+      headerMeta={`${tables.length} Meja · ${activeCount} Aktif`}
       activeTab="meja"
-      readyCount={3}
-      callCount={2}
+      readyCount={readyCount}
+      callCount={callCount}
     >
       <div className="flex flex-col gap-3 p-4">
         <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
-          {FLOOR_FILTERS.map((f) => {
+          {floorFilters.map((f) => {
             const isActive = activeFilter === f.id;
             return (
               <button
@@ -167,36 +241,23 @@ export function WaiterMejaView() {
 
       <WaiterOpenTableSheet
         isOpen={Boolean(openTableCode)}
-        tableCode={openTableCode ?? "T-02"}
+        tableCode={openTableCode ?? tables[0]?.code ?? "T-01"}
         onClose={() => setOpenTableCode(null)}
         onConfirmOpen={({ tableCode, pax }) => {
-          setTables((prev) =>
-            prev.map((item) =>
-              item.code === tableCode
-                ? {
-                    ...item,
-                    status: "occupied",
-                    statusLabel: "1 mnt · Occupied",
-                    actionLabel: "+ Order",
-                    actionVariant: "secondary",
-                    guestCount: pax,
-                  }
-                : item,
-            ),
-          );
-          setOpenTableCode(null);
-          toast.success(`Meja ${tableCode} dibuka (${pax} tamu).`);
-          router.push(`/waiter/order?meja=${tableCode}` as Route);
+          const target = tables.find((t) => t.code === tableCode);
+          if (!target) return;
+          openTableMutation.mutate({ tableId: target.id, pax });
         }}
       />
 
       <WaiterBillQrisSheet
         isOpen={Boolean(billTableCode)}
-        tableCode={billTableCode ?? "T-08"}
+        tableCode={billTableCode ?? tables[0]?.code ?? "T-01"}
         onClose={() => setBillTableCode(null)}
         onSendToCashier={(code) => {
-          setBillTableCode(null);
-          toast.success(`Tagihan Meja ${code} diteruskan ke kasir.`);
+          const target = tables.find((t) => t.code === code);
+          if (!target) return;
+          billTableMutation.mutate(target.id);
         }}
       />
     </WaiterMobileShell>

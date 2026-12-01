@@ -4,15 +4,23 @@ import { useState } from "react";
 import { Plus, Armchair } from "lucide-react";
 import { SelectField } from "@/components/shared/form-field";
 import { RightOverlayDrawer } from "@/components/shared/right-overlay-drawer";
+import { inferAreaGroup, type AreaDto } from "../api";
 import type { AdminTableItem } from "../types";
+
+export interface AddTableSubmitMeta {
+  areaId?: number | null;
+}
 
 interface AddTableModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAddTable: (
     table: Omit<AdminTableItem, "id" | "todayScans" | "floorStatus" | "x" | "y">,
-  ) => void;
+    meta?: AddTableSubmitMeta,
+  ) => void | Promise<void>;
   nextTableNumber: number;
+  areas?: AreaDto[];
+  isSubmitting?: boolean;
 }
 
 export function AddTableModal({
@@ -20,27 +28,41 @@ export function AddTableModal({
   onClose,
   onAddTable,
   nextTableNumber,
+  areas,
+  isSubmitting = false,
 }: AddTableModalProps) {
   const defaultCode = `T-${String(nextTableNumber).padStart(2, "0")}`;
   const [code, setCode] = useState(defaultCode);
   const [name, setName] = useState(`Meja ${defaultCode}`);
+  const [selectedAreaId, setSelectedAreaId] = useState<string>(
+    areas && areas.length > 0 ? String(areas[0].id) : "",
+  );
   const [areaGroup, setAreaGroup] = useState<"Lantai 1" | "Lantai 2" | "Terrace">("Lantai 1");
   const [subArea, setSubArea] = useState("Main Hall");
   const [capacity, setCapacity] = useState<number>(4);
   const [status, setStatus] = useState<"QR Aktif" | "Nonaktif">("QR Aktif");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const finalArea = `${areaGroup} · ${subArea}`;
-    onAddTable({
-      code: code.trim() || defaultCode,
-      name: name.trim() || `Meja ${code}`,
-      area: finalArea,
-      areaGroup,
-      capacity,
-      status,
-    });
-    onClose();
+    const matchedArea = areas?.find((a) => String(a.id) === selectedAreaId);
+    const finalArea = matchedArea ? matchedArea.name : `${areaGroup} · ${subArea}`;
+    const resolvedGroup = matchedArea ? inferAreaGroup(matchedArea.name) : areaGroup;
+    try {
+      await onAddTable(
+        {
+          code: code.trim() || defaultCode,
+          name: name.trim() || `Meja ${code}`,
+          area: finalArea,
+          areaGroup: resolvedGroup,
+          capacity,
+          status,
+        },
+        { areaId: matchedArea ? matchedArea.id : null },
+      );
+      onClose();
+    } catch {
+      // Error feedback is handled by mutation onError.
+    }
   };
 
   return (
@@ -84,39 +106,53 @@ export function AddTableModal({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        {areas && areas.length > 0 ? (
           <SelectField
-            label="Lantai / Area"
-            value={areaGroup}
-            onValueChange={(value) => {
-              const val = value as "Lantai 1" | "Lantai 2" | "Terrace";
-              setAreaGroup(val);
-              if (val === "Terrace") setSubArea("Outdoor");
-              else if (val === "Lantai 2") setSubArea("Indoor");
-              else setSubArea("Main Hall");
-            }}
-            options={[
-              { value: "Lantai 1", label: "Lantai 1" },
-              { value: "Lantai 2", label: "Lantai 2" },
-              { value: "Terrace", label: "Terrace" },
-            ]}
+            label="Area Meja"
+            value={selectedAreaId}
+            onValueChange={setSelectedAreaId}
+            options={areas.map((area) => ({
+              value: String(area.id),
+              label: area.name,
+            }))}
             className="gap-1 [&_label]:text-[12px] [&_label]:text-[#09090B]"
             triggerClassName="h-[36px] rounded-[8px] border border-[#D4D4D8] bg-[#F8F8FA] px-2.5 text-[13px] font-medium text-[#09090B] transition-all focus-visible:border-[#71717A] focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-[#09090B]/10"
           />
-          <div>
-            <label className="mb-1 block text-[12px] font-medium text-[#09090B]">
-              Zona Sub-Area
-            </label>
-            <input
-              type="text"
-              value={subArea}
-              onChange={(e) => setSubArea(e.target.value)}
-              required
-              className="h-[36px] w-full rounded-[8px] border border-[#D4D4D8] bg-[#F8F8FA] px-3 text-[13px] font-medium text-[#09090B] transition-all outline-none placeholder:text-[#71717A] focus:border-[#71717A] focus:bg-white focus:ring-2 focus:ring-[#09090B]/10"
-              placeholder="Main Hall / Outdoor"
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            <SelectField
+              label="Lantai / Area"
+              value={areaGroup}
+              onValueChange={(value) => {
+                const val = value as "Lantai 1" | "Lantai 2" | "Terrace";
+                setAreaGroup(val);
+                if (val === "Terrace") setSubArea("Outdoor");
+                else if (val === "Lantai 2") setSubArea("Indoor");
+                else setSubArea("Main Hall");
+              }}
+              options={[
+                { value: "Lantai 1", label: "Lantai 1" },
+                { value: "Lantai 2", label: "Lantai 2" },
+                { value: "Terrace", label: "Terrace" },
+              ]}
+              className="gap-1 [&_label]:text-[12px] [&_label]:text-[#09090B]"
+              triggerClassName="h-[36px] rounded-[8px] border border-[#D4D4D8] bg-[#F8F8FA] px-2.5 text-[13px] font-medium text-[#09090B] transition-all focus-visible:border-[#71717A] focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-[#09090B]/10"
             />
+            <div>
+              <label className="mb-1 block text-[12px] font-medium text-[#09090B]">
+                Zona Sub-Area
+              </label>
+              <input
+                type="text"
+                value={subArea}
+                onChange={(e) => setSubArea(e.target.value)}
+                required
+                className="h-[36px] w-full rounded-[8px] border border-[#D4D4D8] bg-[#F8F8FA] px-3 text-[13px] font-medium text-[#09090B] transition-all outline-none placeholder:text-[#71717A] focus:border-[#71717A] focus:bg-white focus:ring-2 focus:ring-[#09090B]/10"
+                placeholder="Main Hall / Outdoor"
+              />
+            </div>
           </div>
-        </div>
+        )}
 
         <div>
           <label className="mb-1.5 block text-[12px] font-medium text-[#09090B]">
@@ -183,13 +219,14 @@ export function AddTableModal({
           </button>
           <button
             type="submit"
-            className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-1.5 rounded-[10px] px-4 text-[13px] font-semibold text-white shadow-sm transition-all hover:opacity-95 active:scale-95"
+            disabled={isSubmitting}
+            className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-1.5 rounded-[10px] px-4 text-[13px] font-semibold text-white shadow-sm transition-all hover:opacity-95 active:scale-95 disabled:opacity-60"
             style={{
               background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
             }}
           >
             <Plus className="h-4 w-4" />
-            <span>Simpan Meja</span>
+            <span>{isSubmitting ? "Menyimpan..." : "Simpan Meja"}</span>
           </button>
         </div>
       </form>

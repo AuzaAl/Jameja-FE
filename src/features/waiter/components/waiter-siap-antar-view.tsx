@@ -1,14 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useSession } from "@/features/auth/hooks";
+import { updateOrderStatus } from "@/features/pos/api";
+import { useOutletRealtime } from "@/features/pos/hooks/use-outlet-realtime";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
+import { toastAction } from "@/lib/toast-action";
+import { useWaiterData } from "../api";
 import {
   WaiterMobileShell,
   WAITER_CARD_BORDER,
   WAITER_PRIMARY_BTN_STYLE,
 } from "./waiter-mobile-shell";
 import { WaiterEmptyState } from "./waiter-empty-state";
-import { INITIAL_WAITER_READY_TICKETS } from "../mock-data";
 import type { WaiterReadyTicket } from "../types";
 
 export interface WaiterSiapAntarViewProps {
@@ -16,14 +22,32 @@ export interface WaiterSiapAntarViewProps {
 }
 
 export function WaiterSiapAntarView({ empty = false }: WaiterSiapAntarViewProps) {
-  const [tickets, setTickets] = useState<WaiterReadyTicket[]>(
-    empty ? [] : INITIAL_WAITER_READY_TICKETS,
-  );
+  const queryClient = useQueryClient();
+  const { currentOutlet } = useSession();
 
-  function handleMarkServed(ticket: WaiterReadyTicket) {
-    setTickets((prev) => prev.filter((item) => item.id !== ticket.id));
-    toast.success(`Pesanan ${ticket.tableCode} (${ticket.station}) ditandai sudah disajikan.`);
-  }
+  useOutletRealtime({
+    outletId: currentOutlet?.id,
+    listenWaiter: true,
+    listenOrders: true,
+  });
+
+  const { readyTickets, callCount } = useWaiterData();
+  const tickets: WaiterReadyTicket[] = empty ? [] : readyTickets;
+
+  const markServedMutation = useMutation({
+    mutationFn: async (ticket: WaiterReadyTicket) => {
+      await updateOrderStatus(ticket.id, "served");
+      return ticket;
+    },
+    onSuccess: async (ticket) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.tables.all }),
+      ]);
+      toastAction("save", `Pesanan ${ticket.tableCode} ditandai sudah disajikan`);
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
 
   return (
     <WaiterMobileShell
@@ -31,7 +55,7 @@ export function WaiterSiapAntarView({ empty = false }: WaiterSiapAntarViewProps)
       headerMeta={tickets.length > 0 ? "Urutan FIFO Terlama" : "0 Antrean"}
       activeTab="siap"
       readyCount={tickets.length}
-      callCount={2}
+      callCount={callCount}
     >
       {tickets.length === 0 ? (
         <WaiterEmptyState
@@ -65,9 +89,10 @@ export function WaiterSiapAntarView({ empty = false }: WaiterSiapAntarViewProps)
 
               <button
                 type="button"
-                onClick={() => handleMarkServed(ticket)}
+                disabled={markServedMutation.isPending}
+                onClick={() => markServedMutation.mutate(ticket)}
                 style={WAITER_PRIMARY_BTN_STYLE}
-                className="flex h-[44px] w-full cursor-pointer items-center justify-center rounded-[10px] text-[13px] font-semibold text-white transition hover:opacity-95 active:scale-[0.98]"
+                className="flex h-[44px] w-full cursor-pointer items-center justify-center rounded-[10px] text-[13px] font-semibold text-white transition hover:opacity-95 active:scale-[0.98] disabled:opacity-50"
               >
                 Tandai Disajikan (Served)
               </button>

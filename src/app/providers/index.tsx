@@ -1,6 +1,7 @@
 "use client";
 
 import { ThemeProvider } from "next-themes";
+import { NetworkStatusBanner } from "@/components/shared/network-status-banner";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -18,6 +19,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <QueryProvider>
         <TooltipProvider delayDuration={200}>
           {children}
+          <NetworkStatusBanner />
           <Toaster
             position="top-right"
             offset={{ top: 16, right: 16 }}

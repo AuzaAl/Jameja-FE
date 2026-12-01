@@ -1,10 +1,13 @@
 export type KitchenStation =
+  | "Dapur"
+  | "Bar"
   | "Curry Station"
   | "Grill Station"
   | "Tandoor Station"
   | "Bar & Drinks"
   | "Fry Station"
-  | "Dessert Station";
+  | "Dessert Station"
+  | (string & {});
 
 export type MenuCategory =
   | "Curries & Mains"
@@ -12,12 +15,14 @@ export type MenuCategory =
   | "Breads & Naan"
   | "Beverages"
   | "Appetizers & Snacks"
-  | "Desserts";
+  | "Desserts"
+  | (string & {});
 
 export type MenuStockStatus = "available" | "sold_out";
 
 export interface AdminMenuItem {
   id: string;
+  categoryId?: number;
   sku: string;
   name: string;
   category: MenuCategory;
@@ -27,6 +32,7 @@ export interface AdminMenuItem {
   station: KitchenStation;
   status: MenuStockStatus;
   image: string;
+  photoUrl?: string | null;
   description?: string;
   stockQty?: number;
 }

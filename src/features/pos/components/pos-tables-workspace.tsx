@@ -3,10 +3,40 @@
 import { useState, useMemo, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { FloorWindowHeader } from "./floor-window-header";
-import { useUiStore } from "@/stores/ui-store";
+import { createTable } from "@/features/admin/meja/api";
+import { authService } from "@/features/auth/api";
+import { useSession } from "@/features/auth/hooks";
 import { useSessionProfile } from "@/features/admin/components/use-session-profile";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
+import { useUiStore } from "@/stores/ui-store";
+import {
+  addTableToGroup,
+  applyOrderDiscount,
+  closeTableSession,
+  createBillSplits,
+  createQrisPayment,
+  createTableGroup,
+  fetchOrders,
+  fetchPosTables,
+  fetchServiceRequests,
+  fetchTableGroups,
+  forceCloseTableSession,
+  mapBeFloorZone,
+  mapDiningTableToFloorTable,
+  mapServiceRequestsToInbox,
+  mapUiPaymentMethodToBe,
+  moveTableSession,
+  openTableSession,
+  recordManualPayment,
+  updateServiceRequestStatus,
+  updateTableSessionStatus,
+  type OrderDto,
+} from "../api";
+import { useOutletRealtime } from "../hooks/use-outlet-realtime";
+import { FloorWindowHeader } from "./floor-window-header";
 import { FloorToolbar } from "./floor-toolbar";
 import { FloorLegend } from "./floor-legend";
 import { FloorPlanCanvas } from "./floor-plan-canvas";
@@ -21,8 +51,7 @@ import { PosPaymentModal } from "./modals/pos-payment-modal";
 import { PosTransferMergeModal } from "./modals/pos-transfer-merge-modal";
 import { PosOpenTableModal } from "./modals/pos-open-table-modal";
 import { PosTableStudioModal } from "./modals/pos-table-studio-modal";
-import { INITIAL_TABLES, INITIAL_NOTIFICATIONS } from "../mock-data";
-import type { FloorTable, FloorZone, InboxNotification } from "../types";
+import type { FloorTable, FloorZone } from "../types";
 
 export type PosTableOverlay = "pindah" | "gabung" | "open-table" | "studio" | null;
 type ActiveTableModal = "hold" | "split" | "discount" | "payment" | PosTableOverlay;
@@ -38,6 +67,8 @@ function PosTablesWorkspaceInner({
 }: PosTablesWorkspaceProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
+  const { currentOutlet } = useSession();
   const profile = useSessionProfile();
 
   const roleFromQuery = searchParams.get("role");
@@ -51,23 +82,13 @@ function PosTablesWorkspaceInner({
     return initialOverlay;
   })();
 
-  // Data State
-  const [tables, setTables] = useState<FloorTable[]>(INITIAL_TABLES);
-  const [notifications, setNotifications] = useState<InboxNotification[]>(INITIAL_NOTIFICATIONS);
-
-  // Active Floor Tab: '1st Floor' | '2nd Floor' | 'Rooftop'
   const [activeFloor, setActiveFloor] = useState<FloorZone>("1st Floor");
-
-  // When an overlay modal is open on initial load, mirror the Figcraft backdrop
-  const hasInitialOverlay = Boolean(queryOverlay);
   const sidebarOpen = useUiStore((s) => s.sidebarOpen);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
   const [isInboxOpen, setIsInboxOpen] = useState<boolean>(false);
-  const [selectedTableId, setSelectedTableId] = useState<string | null>(
-    hasInitialOverlay ? "t-04" : null,
-  );
+  const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
   const [openTableTarget, setOpenTableTarget] = useState<{ code: string; capacity: number }>({
-    code: "T-10",
+    code: "T-01",
     capacity: 4,
   });
   const [activityModalTable, setActivityModalTable] = useState<FloorTable | null>(null);
@@ -75,20 +96,91 @@ function PosTablesWorkspaceInner({
   const [activeTableModal, setActiveTableModal] = useState<ActiveTableModal>(queryOverlay);
   const [searchQuery, setSearchQuery] = useState<string>("");
 
+  useOutletRealtime({
+    outletId: currentOutlet?.id,
+    listenTables: true,
+    listenOrders: true,
+    listenCashier: true,
+  });
+
+  const tablesQuery = useQuery({
+    queryKey: queryKeys.tables.list(),
+    queryFn: fetchPosTables,
+  });
+
+  const ordersQuery = useQuery({
+    queryKey: queryKeys.orders.list({ active: true }),
+    queryFn: () => fetchOrders({ active: true, per_page: 100 }),
+  });
+
+  const requestsQuery = useQuery({
+    queryKey: queryKeys.customerRequests.list({ status: "pending" }),
+    queryFn: () => fetchServiceRequests({ status: "pending" }),
+  });
+
+  const groupsQuery = useQuery({
+    queryKey: queryKeys.tables.groups(),
+    queryFn: fetchTableGroups,
+  });
+
+  const tables: FloorTable[] = useMemo(() => {
+    const rawTables = tablesQuery.data ?? [];
+    const activeOrders = ordersQuery.data ?? [];
+    const pendingRequests = requestsQuery.data ?? [];
+    const activeGroups = groupsQuery.data ?? [];
+
+    const orderByTableId = new Map<number, OrderDto>();
+    const orderByGroupId = new Map<number, OrderDto>();
+    for (const order of activeOrders) {
+      if (order.dining_table_id) orderByTableId.set(order.dining_table_id, order);
+      if (order.table_group_id) orderByGroupId.set(order.table_group_id, order);
+    }
+
+    const groupByTableId = new Map<number, number>();
+    for (const group of activeGroups) {
+      for (const tbl of group.tables ?? []) {
+        groupByTableId.set(tbl.id, group.id);
+      }
+    }
+
+    return rawTables.map((dto, index) => {
+      const groupId = groupByTableId.get(dto.id) ?? null;
+      const activeOrder =
+        orderByTableId.get(dto.id) ?? (groupId ? orderByGroupId.get(groupId) : null) ?? null;
+
+      return mapDiningTableToFloorTable(dto, {
+        index,
+        activeOrder,
+        pendingRequests,
+        tableGroupId: groupId,
+      });
+    });
+  }, [tablesQuery.data, ordersQuery.data, requestsQuery.data, groupsQuery.data]);
+
+  const notifications = useMemo(() => {
+    const zoneByTableId = new Map<number, FloorZone>();
+    for (const tbl of tablesQuery.data ?? []) {
+      zoneByTableId.set(tbl.id, mapBeFloorZone(tbl.area?.name));
+    }
+    return mapServiceRequestsToInbox(requestsQuery.data ?? [], zoneByTableId);
+  }, [requestsQuery.data, tablesQuery.data]);
+
   const selectedTable = useMemo(() => {
     return tables.find((t) => t.id === selectedTableId) || null;
   }, [tables, selectedTableId]);
 
-  const floorTables = useMemo(() => {
-    return tables.filter((t) => t.zone === activeFloor);
-  }, [tables, activeFloor]);
+  const floorTables = useMemo(
+    () => tables.filter((t) => t.zone === activeFloor),
+    [tables, activeFloor],
+  );
 
-  // Occupied tables = OCCUPIED (In use) + BILLED + CALLING -> 5 of 14 on 1st Floor
-  const occupiedCount = useMemo(() => {
-    return floorTables.filter(
-      (t) => t.status === "OCCUPIED" || t.status === "BILLED" || t.status === "CALLING",
-    ).length;
-  }, [floorTables]);
+  const occupiedCount = useMemo(
+    () =>
+      floorTables.filter(
+        (t) => t.status === "OCCUPIED" || t.status === "BILLED" || t.status === "CALLING",
+      ).length,
+    [floorTables],
+  );
 
   const filteredTables = useMemo(() => {
     if (!searchQuery.trim()) return [];
@@ -103,7 +195,9 @@ function PosTablesWorkspaceInner({
 
   const selectedTableSubtotalRp = useMemo(() => {
     if (!selectedTable) return 0;
-    return selectedTable.orders.reduce((sum, o) => sum + o.price * o.qty, 0);
+    return selectedTable.subtotal > 0
+      ? selectedTable.subtotal
+      : selectedTable.orders.reduce((sum, o) => sum + o.price * o.qty, 0);
   }, [selectedTable]);
 
   const selectedTableDiscountPct = useMemo(() => {
@@ -119,6 +213,135 @@ function PosTablesWorkspaceInner({
       ? `table-${selectedTable.id}`
       : "closed";
 
+  const invalidateAllPos = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.tables.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.customerRequests.all }),
+    ]);
+  };
+
+  const openSessionMutation = useMutation({
+    mutationFn: async ({
+      tableId,
+      notes,
+    }: {
+      tableId: string;
+      notes?: string;
+      goToOrder?: boolean;
+    }) => openTableSession(tableId, notes),
+    onSuccess: async (res, vars) => {
+      await invalidateAllPos();
+      toast.success(`Sesi meja ${res.table.code} dibuka.`);
+      if (vars.goToOrder) {
+        setActiveTableModal(null);
+        router.push(`/pos/order/baru?meja=${res.table.id}`);
+      } else {
+        handleCloseOverlay();
+      }
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
+
+  const moveTableMutation = useMutation({
+    mutationFn: async ({ fromId, toId }: { fromId: string; toId: string }) =>
+      moveTableSession(fromId, toId),
+    onSuccess: async (res) => {
+      await invalidateAllPos();
+      toast.success(`Sesi ${res.table.code} berhasil dipindahkan ke ${res.target_table.code}.`);
+      handleCloseOverlay();
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
+
+  const mergeTableMutation = useMutation({
+    mutationFn: async ({
+      masterTable,
+      partnerTable,
+    }: {
+      masterTable: FloorTable;
+      partnerTable: FloorTable;
+    }) => {
+      if (masterTable.tableGroupId) {
+        return addTableToGroup(masterTable.tableGroupId, partnerTable.id);
+      }
+      return createTableGroup([masterTable.id, partnerTable.id]);
+    },
+    onSuccess: async (group) => {
+      await invalidateAllPos();
+      toast.success(`Meja berhasil digabungkan ke ${group.display_name}.`);
+      handleCloseOverlay();
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
+
+  const closeTableMutation = useMutation({
+    mutationFn: async (tableId: string) => {
+      try {
+        return await closeTableSession(tableId, "Tandai bersih dari denah POS");
+      } catch (err) {
+        const apiErr = toApiError(err);
+        if (apiErr.status === 409 || apiErr.status === 422) {
+          return forceCloseTableSession(tableId, "Tutup meja dari denah kasir");
+        }
+        throw err;
+      }
+    },
+    onSuccess: async () => {
+      await invalidateAllPos();
+      toast.success("Meja ditandai bersih & siap menerima tamu baru.");
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
+
+  const resolveRequestMutation = useMutation({
+    mutationFn: async (requestId: number) => updateServiceRequestStatus(requestId, "completed"),
+    onSuccess: async () => {
+      await invalidateAllPos();
+      toast.success("Permintaan meja telah diselesaikan.");
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
+
+  const applyDiscountMutation = useMutation({
+    mutationFn: async ({
+      orderId,
+      discountAmountRp,
+      reason,
+      pin,
+    }: {
+      orderId: number;
+      discountAmountRp: number;
+      reason: string;
+      pin?: string;
+    }) => {
+      if (pin && /^\d{6}$/.test(pin)) {
+        await authService.verifyPin({ pin, permission: "orders.discount" });
+      }
+      return applyOrderDiscount({
+        order_id: orderId,
+        discount_amount: discountAmountRp,
+        reason: reason || "Diskon POS",
+      });
+    },
+    onSuccess: async () => {
+      await invalidateAllPos();
+      setActiveTableModal(null);
+      toast.success("Diskon berhasil diterapkan pada pesanan.");
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
+
+  const addTableMutation = useMutation({
+    mutationFn: async ({ code, capacity }: { code: string; capacity: number }) =>
+      createTable({ code, name: `Meja ${code}`, capacity, is_active: true }),
+    onSuccess: async (created) => {
+      await invalidateAllPos();
+      toast.success(`Meja ${created.code} berhasil ditambahkan.`);
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
+
   function handleCloseOverlay() {
     setActiveTableModal(null);
     if (returnToPosOnClose) {
@@ -129,7 +352,6 @@ function PosTablesWorkspaceInner({
   function handleSelectTable(table: FloorTable) {
     setSelectedTableId((prev) => (prev === table.id && !isInboxOpen ? null : table.id));
     setIsInboxOpen(false);
-
     if (table.zone !== activeFloor) {
       setActiveFloor(table.zone);
     }
@@ -144,8 +366,10 @@ function PosTablesWorkspaceInner({
   }
 
   function handleDismissNotification(id: string) {
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
-    toast.success("Notifikasi berhasil ditangani.");
+    const target = notifications.find((n) => n.id === id);
+    if (target?.serviceRequestId) {
+      resolveRequestMutation.mutate(target.serviceRequestId);
+    }
   }
 
   function handleSelectTableFromInbox(tableNumber: string) {
@@ -162,194 +386,19 @@ function PosTablesWorkspaceInner({
     }
   }
 
-  function handleUpdateQty(tableId: string, orderItemId: string, delta: number) {
-    setTables((prev) =>
-      prev.map((tbl) => {
-        if (tbl.id !== tableId) return tbl;
-        const updatedOrders = tbl.orders
-          .map((item) => {
-            if (item.id !== orderItemId) return item;
-            const newQty = item.qty + delta;
-            return newQty > 0 ? { ...item, qty: newQty } : null;
-          })
-          .filter(Boolean) as typeof tbl.orders;
-
-        const newSubtotal = updatedOrders.reduce((acc, o) => acc + o.price * o.qty, 0);
-        return {
-          ...tbl,
-          orders: updatedOrders,
-          subtotal: newSubtotal,
-        };
-      }),
-    );
-  }
-
-  function handleRemoveItem(tableId: string, orderItemId: string) {
-    setTables((prev) =>
-      prev.map((tbl) => {
-        if (tbl.id !== tableId) return tbl;
-        const updatedOrders = tbl.orders.filter((item) => item.id !== orderItemId);
-        const newSubtotal = updatedOrders.reduce((acc, o) => acc + o.price * o.qty, 0);
-        return {
-          ...tbl,
-          orders: updatedOrders,
-          subtotal: newSubtotal,
-        };
-      }),
-    );
-    toast.success("Item pesanan dihapus dari meja.");
-  }
-
-  function handleSaveItemNote(tableId: string, orderItemId: string, note: string) {
-    setTables((prev) =>
-      prev.map((tbl) => {
-        if (tbl.id !== tableId) return tbl;
-        return {
-          ...tbl,
-          orders: tbl.orders.map((item) =>
-            item.id === orderItemId ? { ...item, notes: note || undefined } : item,
-          ),
-        };
-      }),
-    );
-    toast.success(note ? "Catatan dapur disimpan." : "Catatan item dihapus.");
-  }
-
-  function handleUpdateGuestInfo(
-    tableId: string,
-    payload: { guestName: string; isMember: boolean },
-  ) {
-    setTables((prev) =>
-      prev.map((tbl) =>
-        tbl.id === tableId
-          ? {
-              ...tbl,
-              guestName: payload.guestName,
-              isMember: payload.isMember,
-              discountPercent: payload.isMember ? 10 : 0,
-            }
-          : tbl,
-      ),
-    );
-    toast.success(`Data tamu diperbarui: ${payload.guestName}`);
-  }
-
-  function handleMarkTableClean(tableId: string) {
-    setTables((prev) =>
-      prev.map((tbl) =>
-        tbl.id === tableId
-          ? {
-              ...tbl,
-              status: "AVAILABLE",
-              statusTag: undefined,
-              guestName: undefined,
-              isMember: false,
-              discountPercent: 0,
-              orders: [],
-              subtotal: 0,
-            }
-          : tbl,
-      ),
-    );
-    toast.success("Meja ditandai bersih & siap menerima tamu baru.");
-  }
-
   function handleResolveCall(tableId: string) {
-    setTables((prev) =>
-      prev.map((tbl) => {
-        if (tbl.id !== tableId) return tbl;
-        const nextStatus = tbl.hasBillRequest
-          ? "BILLED"
-          : tbl.orders.length > 0
-            ? "OCCUPIED"
-            : "AVAILABLE";
-        return {
-          ...tbl,
-          hasCall: false,
-          status: nextStatus,
-          statusTag:
-            nextStatus === "BILLED" ? "Billed" : nextStatus === "OCCUPIED" ? "In use" : undefined,
-        };
-      }),
+    const req = (requestsQuery.data ?? []).find(
+      (r) => r.status === "pending" && String(r.table?.id) === tableId && r.type === "call_waiter",
     );
-    toast.success("Panggilan meja telah diselesaikan.");
-  }
-
-  function handleCancelReservation(tableId: string) {
-    setTables((prev) =>
-      prev.map((tbl) =>
-        tbl.id === tableId
-          ? {
-              ...tbl,
-              status: "AVAILABLE",
-              statusTag: undefined,
-              guestName: undefined,
-              guestCount: undefined,
-            }
-          : tbl,
-      ),
-    );
-    toast.info("Reservasi dibatalkan, meja kembali tersedia.");
-  }
-
-  function handleRequestBillFromWaiter(table: FloorTable) {
-    setTables((prev) =>
-      prev.map((t) =>
-        t.id === table.id
-          ? { ...t, status: "BILLED", statusTag: "Billed", hasBillRequest: true }
-          : t,
-      ),
-    );
-    setNotifications((prev) => [
-      {
-        id: `notif-bill-${Date.now()}`,
-        tableNumber: table.number,
-        zone: table.zone,
-        type: "billing",
-        title: "Minta Tagihan (Waiter)",
-        description: `Waiter mengajukan permintaan bill untuk meja ${table.number}.`,
-        timeAgo: "Baru saja",
-        primaryActionLabel: "Proses Kasir ↵",
-      },
-      ...prev,
-    ]);
-    toast.success(`Permintaan bill meja ${table.number} dikirim ke Kasir & Inbox.`);
-  }
-
-  function handleAddTable(tableNumber: string, capacity: number, zone: FloorZone = activeFloor) {
-    const floorList = tables.filter((t) => t.zone === zone);
-    const idx = floorList.length;
-    const col = idx % 6;
-    const row = Math.floor(idx / 6) % 3;
-    const newId = `t-${Date.now().toString().slice(-4)}`;
-    const newTable: FloorTable = {
-      id: newId,
-      number: tableNumber,
-      zone,
-      section:
-        zone === "1st Floor" ? "Main dining" : zone === "2nd Floor" ? "VIP Balcony" : "Sunset Deck",
-      capacity,
-      status: "AVAILABLE",
-      x: 48 + col * 176,
-      y: 96 + row * 160,
-      subtotal: 0,
-      orders: [],
-    };
-    setTables((prev) => [...prev, newTable]);
-    toast.success(`Meja ${tableNumber} berhasil ditambahkan ke ${zone}.`);
-  }
-
-  function handlePrintBill(tableId: string) {
-    const tbl = tables.find((t) => t.id === tableId);
-    toast.info(`Perintah cetak bill ${tbl?.number ?? tableId} dikirim ke printer kasir...`);
+    if (req) {
+      resolveRequestMutation.mutate(req.id);
+    }
   }
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex h-full w-full overflow-hidden bg-white font-sans antialiased select-none dark:bg-zinc-950">
-        {/* Content Column (Sidebar lives in persistent PosShell) */}
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-white dark:bg-zinc-950">
-          {/* Header Title Bar (52px) */}
           <FloorWindowHeader
             isSidebarOpen={sidebarOpen}
             onToggleSidebar={toggleSidebar}
@@ -359,7 +408,6 @@ function PosTablesWorkspaceInner({
             selectedTableNumber={selectedTable?.number}
           />
 
-          {/* Floor Toolbar */}
           <FloorToolbar
             activeFloor={activeFloor}
             onFloorChange={setActiveFloor}
@@ -389,22 +437,28 @@ function PosTablesWorkspaceInner({
             canAddTable={!isWaiterRole}
           />
 
-          {/* Status Legend Row */}
           <FloorLegend selectedTableNumber={selectedTable?.number} />
 
-          {/* Floor Canvas & Smooth Sliding Right Drawer Container */}
           <div className="relative flex min-h-0 flex-1 overflow-hidden">
-            <FloorPlanCanvas
-              activeFloor={activeFloor}
-              tables={tables}
-              selectedTableId={selectedTableId}
-              onSelectTable={handleSelectTable}
-              onClearSelection={() => setSelectedTableId(null)}
-              searchQuery={searchQuery}
-              isWaiterMode={true}
-            />
+            {tablesQuery.isError ? (
+              <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
+                <p className="text-sm font-semibold text-zinc-900">Gagal memuat denah meja POS</p>
+                <p className="mt-1 text-xs text-zinc-500">
+                  {toApiError(tablesQuery.error).message}
+                </p>
+              </div>
+            ) : (
+              <FloorPlanCanvas
+                activeFloor={activeFloor}
+                tables={tables}
+                selectedTableId={selectedTableId}
+                onSelectTable={handleSelectTable}
+                onClearSelection={() => setSelectedTableId(null)}
+                searchQuery={searchQuery}
+                isWaiterMode={true}
+              />
+            )}
 
-            {/* Smooth Push/Slide Reveal Sidebar Drawer (Zero quick-flick mount!) */}
             <AnimatePresence initial={false}>
               {isRightPanelOpen && (
                 <motion.div
@@ -437,19 +491,46 @@ function PosTablesWorkspaceInner({
                             table={selectedTable}
                             isWaiterRole={isWaiterRole}
                             onClose={() => setSelectedTableId(null)}
-                            onOpenAddItem={(tblId) =>
-                              router.push(`/pos/order/${tblId}/tambah-item` as `/pos/order/baru`)
-                            }
+                            onOpenAddItem={(tblId) => {
+                              const tbl = tables.find((t) => t.id === tblId);
+                              if (tbl?.activeOrderId) {
+                                router.push(
+                                  `/pos/order/${tbl.activeOrderId}/tambah-item` as `/pos/order/baru`,
+                                );
+                              } else {
+                                router.push(`/pos/order/baru?meja=${tblId}`);
+                              }
+                            }}
                             onOpenActivityModal={(tbl) => setActivityModalTable(tbl)}
-                            onUpdateQty={handleUpdateQty}
-                            onRemoveItem={handleRemoveItem}
-                            onSaveItemNote={handleSaveItemNote}
-                            onUpdateGuestInfo={handleUpdateGuestInfo}
-                            onMarkTableClean={handleMarkTableClean}
+                            onUpdateQty={() => {
+                              toast.info("Gunakan Detail Order untuk perubahan atau void item.");
+                            }}
+                            onRemoveItem={() => {
+                              if (selectedTable.activeOrderId) {
+                                router.push(
+                                  `/pos/order/${selectedTable.activeOrderId}` as `/pos/order/baru`,
+                                );
+                              }
+                            }}
+                            onMarkTableClean={(tblId) => closeTableMutation.mutate(tblId)}
                             onResolveCall={handleResolveCall}
-                            onCancelReservation={handleCancelReservation}
-                            onRequestBillFromWaiter={handleRequestBillFromWaiter}
-                            onPrintBill={handlePrintBill}
+                            onCancelReservation={(tblId) => {
+                              void updateTableSessionStatus(tblId, "available").then(() =>
+                                invalidateAllPos(),
+                              );
+                            }}
+                            onRequestBillFromWaiter={(tbl) => {
+                              void updateTableSessionStatus(tbl.id, "payment").then(() => {
+                                void invalidateAllPos();
+                                toast.success(`Status meja ${tbl.number} diubah ke Pembayaran.`);
+                              });
+                            }}
+                            onPrintBill={(tblId) => {
+                              const tbl = tables.find((t) => t.id === tblId);
+                              toast.info(
+                                `Ringkasan bill ${tbl?.number ?? tblId} siap dicetak dari kasir.`,
+                              );
+                            }}
                             onOpenHoldModal={() => setActiveTableModal("hold")}
                             onOpenSplitModal={() => setActiveTableModal("split")}
                             onOpenDiscountModal={() => setActiveTableModal("discount")}
@@ -474,41 +555,45 @@ function PosTablesWorkspaceInner({
           </div>
         </div>
 
-        {/* Table Activity Timeline Modal Dialog */}
         <TableActivityModal
           table={activityModalTable}
           isOpen={Boolean(activityModalTable)}
           onClose={() => setActivityModalTable(null)}
         />
 
-        {/* Quick Add Table Dialog (for Kasir / Admin) */}
         <AddTableDialog
           isOpen={isAddTableOpen}
           onClose={() => setIsAddTableOpen(false)}
           activeFloor={activeFloor}
-          onAdd={(num, cap, zone) => handleAddTable(num, cap, zone)}
+          onAdd={(num, cap) => addTableMutation.mutate({ code: num, capacity: cap })}
         />
 
-        {/* 1 & 3. Pindah & Gabung Meja Modal */}
         <PosTransferMergeModal
           key={activeTableModal === "gabung" ? "gabung" : "pindah"}
           isOpen={activeTableModal === "pindah" || activeTableModal === "gabung"}
           initialMode={activeTableModal === "gabung" ? "gabung" : "pindah"}
-          sourceTableCode={selectedTable?.number ?? "T-04"}
+          sourceTableCode={
+            selectedTable?.number ??
+            tables.find((t) => t.status === "OCCUPIED")?.number ??
+            tables[0]?.number ??
+            "T-01"
+          }
+          floorTables={tables}
           onClose={handleCloseOverlay}
           onConfirmTransfer={({ fromCode, toCode }) => {
-            toast.success(`Sesi & tagihan ${fromCode} berhasil dipindahkan ke ${toCode}.`);
-            handleCloseOverlay();
+            const from = tables.find((t) => t.number === fromCode);
+            const to = tables.find((t) => t.number === toCode);
+            if (!from || !to) return;
+            moveTableMutation.mutate({ fromId: from.id, toId: to.id });
           }}
-          onConfirmMerge={({ masterCode, partnerCode, combinedTotalRp }) => {
-            toast.success(
-              `Meja ${partnerCode} digabung ke Master ${masterCode} (Total Rp ${combinedTotalRp.toLocaleString("id-ID")}).`,
-            );
-            handleCloseOverlay();
+          onConfirmMerge={({ masterCode, partnerCode }) => {
+            const master = tables.find((t) => t.number === masterCode);
+            const partner = tables.find((t) => t.number === partnerCode);
+            if (!master || !partner) return;
+            mergeTableMutation.mutate({ masterTable: master, partnerTable: partner });
           }}
         />
 
-        {/* 2. Buka Sesi Meja Baru Modal */}
         <PosOpenTableModal
           key={`open-table-${openTableTarget.code}`}
           isOpen={activeTableModal === "open-table"}
@@ -516,71 +601,50 @@ function PosTablesWorkspaceInner({
           tableCapacity={openTableTarget.capacity}
           zoneLabel={`${activeFloor} · ${selectedTable?.section ?? "Main dining"}`}
           onClose={handleCloseOverlay}
-          onOpenTableOnly={({ tableCode, guestCount, customerName, waiterName }) => {
-            const nowTime = new Date().toLocaleTimeString("id-ID", {
-              hour: "2-digit",
-              minute: "2-digit",
+          onOpenTableOnly={({ tableCode, guestCount, customerName }) => {
+            const target = tables.find((t) => t.number.toUpperCase() === tableCode.toUpperCase());
+            if (!target) return;
+            openSessionMutation.mutate({
+              tableId: target.id,
+              notes: `${customerName} (${guestCount} tamu)`,
+              goToOrder: false,
             });
-            setTables((prev) =>
-              prev.map((t) =>
-                t.number.toUpperCase() === tableCode.toUpperCase()
-                  ? {
-                      ...t,
-                      status: "OCCUPIED",
-                      statusTag: "In use",
-                      guestName: customerName,
-                      guestCount,
-                      serverName: waiterName.split(" (")[0],
-                      openedAt: nowTime,
-                      durationMinutes: 1,
-                    }
-                  : t,
-              ),
-            );
-            toast.success(
-              `Sesi meja ${tableCode} dibuka untuk ${customerName} (${guestCount} tamu).`,
-            );
-            handleCloseOverlay();
           }}
-          onOpenAndOrder={({ tableCode, guestCount, customerName, waiterName }) => {
-            toast.success(
-              `Meja ${tableCode} dibuka (${guestCount} tamu · ${customerName} · ${waiterName.split(" (")[0]}). Membuka Order Builder...`,
-            );
-            setActiveTableModal(null);
-            router.push(`/pos/order/baru?meja=${tableCode.toLowerCase()}`);
+          onOpenAndOrder={({ tableCode, guestCount, customerName }) => {
+            const target = tables.find((t) => t.number.toUpperCase() === tableCode.toUpperCase());
+            if (!target) return;
+            openSessionMutation.mutate({
+              tableId: target.id,
+              notes: `${customerName} (${guestCount} tamu)`,
+              goToOrder: true,
+            });
           }}
         />
 
-        {/* 4. Interactive Canvas Studio Modal (accessible via /pos/meja/studio) */}
         <PosTableStudioModal
           isOpen={activeTableModal === "studio"}
           tables={tables}
           onClose={handleCloseOverlay}
-          onAddTable={(num, cap) => handleAddTable(num, cap, activeFloor)}
+          onAddTable={(num, cap) => addTableMutation.mutate({ code: num, capacity: cap })}
           onOpenSplitBill={() => setActiveTableModal("split")}
           onSaveStudioChanges={({ selectedIds }) => {
             toast.success(
-              `Perubahan denah (${selectedIds.length} meja dipilih) berhasil diterapkan ke terminal kasir.`,
+              `Perubahan denah (${selectedIds.length} meja dipilih) diterapkan ke sesi kasir.`,
             );
             handleCloseOverlay();
           }}
         />
 
-        {/* Order Action Modals synchronized with selectedTable */}
         <PosHoldOrderModal
           key={`hold-${selectedTable?.id ?? "none"}`}
           isOpen={activeTableModal === "hold"}
           onClose={() => setActiveTableModal(null)}
           orderCode={selectedTable?.orderCode ?? "#JM-ACTIVE"}
-          tableName={selectedTable ? `Table ${selectedTable.number}` : "Table T-04"}
+          tableName={selectedTable ? `Table ${selectedTable.number}` : "Table"}
           guestCount={selectedTable?.guestCount ?? 2}
-          onConfirmHold={({ label, mode }) => {
+          onConfirmHold={({ label }) => {
             setActiveTableModal(null);
-            toast.success(
-              mode === "send-kds"
-                ? `Order "${label}" dikirim ke KDS & disimpan sebagai Open Bill.`
-                : `Order "${label}" disimpan sebagai Draft Kasir.`,
-            );
+            toast.info(`Pesanan "${label}" disimpan sebagai referensi sesi meja.`);
           }}
         />
 
@@ -589,14 +653,27 @@ function PosTablesWorkspaceInner({
           isOpen={activeTableModal === "split"}
           onClose={() => setActiveTableModal(null)}
           orderCode={selectedTable?.orderCode ?? "#JM-ACTIVE"}
-          tableName={selectedTable ? `Table ${selectedTable.number}` : "Table T-04"}
-          guestCount={selectedTable?.guestCount ?? 2}
-          totalBillRp={selectedTableSubtotalRp || 554400}
-          onConfirmSplit={({ payCode, holdCode, payAmountRp }) => {
+          tableName={selectedTable ? `Table ${selectedTable.number}` : "Table"}
+          guestCount={Math.max(2, selectedTable?.guestCount ?? 2)}
+          totalBillRp={selectedTableSubtotalRp}
+          onConfirmSplit={async ({ paySeatNumber }) => {
             setActiveTableModal(null);
-            toast.success(
-              `Tagihan ${payCode} (Rp ${payAmountRp.toLocaleString("id-ID")}) dibayar; ${holdCode} disimpan.`,
-            );
+            if (!selectedTable?.activeOrderId) return;
+            try {
+              const splitRes = await createBillSplits(selectedTable.activeOrderId, {
+                type: "person",
+                person_count: Math.max(2, selectedTable.guestCount ?? 2),
+              });
+              const chosenSplit = splitRes.splits[paySeatNumber - 1] ?? splitRes.splits[0];
+              await invalidateAllPos();
+              router.push(
+                `/pos/bayar?orderId=${selectedTable.activeOrderId}${
+                  chosenSplit ? `&billSplitId=${chosenSplit.id}` : ""
+                }` as `/pos/bayar`,
+              );
+            } catch (err) {
+              toast.error(toApiError(err).message);
+            }
           }}
         />
 
@@ -605,21 +682,18 @@ function PosTablesWorkspaceInner({
           isOpen={activeTableModal === "discount"}
           onClose={() => setActiveTableModal(null)}
           orderCode={selectedTable?.orderCode ?? "#JM-ACTIVE"}
-          subtotalRp={selectedTableSubtotalRp || 480000}
-          onApplyDiscount={({ discountPercentEquivalent, reason }) => {
-            if (selectedTable) {
-              setTables((prev) =>
-                prev.map((t) =>
-                  t.id === selectedTable.id
-                    ? { ...t, discountPercent: discountPercentEquivalent }
-                    : t,
-                ),
-              );
+          subtotalRp={selectedTableSubtotalRp}
+          onApplyDiscount={({ discountAmountRp, reason, pin }) => {
+            if (!selectedTable?.activeOrderId) {
+              toast.error("Tidak ada order aktif pada meja ini.");
+              return;
             }
-            setActiveTableModal(null);
-            toast.success(
-              `Diskon ${discountPercentEquivalent}% (${reason || "Promo"}) berhasil diterapkan.`,
-            );
+            applyDiscountMutation.mutate({
+              orderId: selectedTable.activeOrderId,
+              discountAmountRp,
+              reason,
+              pin,
+            });
           }}
         />
 
@@ -627,41 +701,37 @@ function PosTablesWorkspaceInner({
           key={`payment-${selectedTable?.id ?? "none"}-${selectedTableSubtotalRp}-${selectedTableDiscountPct}`}
           isOpen={activeTableModal === "payment"}
           onClose={() => setActiveTableModal(null)}
-          orderCode={selectedTable?.orderCode ?? "#JM-8492"}
-          tableLabel={
-            selectedTable ? `Meja ${selectedTable.number} · Dine In` : "Meja T-04 · Dine In"
-          }
+          orderCode={selectedTable?.orderCode ?? "#JM-ACTIVE"}
+          tableLabel={selectedTable ? `Meja ${selectedTable.number} · Dine In` : "Meja · Dine In"}
           guestInfo={`${selectedTable?.guestName ?? "Walk-in Guest"} · ${selectedTable?.guestCount ?? 2} Tamu`}
           itemCount={selectedTable?.orders.length || 0}
           subtotalRp={selectedTableSubtotalRp}
           discountPercent={selectedTableDiscountPct}
           onOpenSplitBill={() => setActiveTableModal("split")}
-          onConfirmPaid={({ method, totalPaidRp }) => {
+          onConfirmPaid={async ({ method, totalPaidRp, reference, notes }) => {
             setActiveTableModal(null);
-            if (selectedTable) {
-              setTables((prev) =>
-                prev.map((t) =>
-                  t.id === selectedTable.id
-                    ? {
-                        ...t,
-                        status: "DIRTY",
-                        statusTag: "Dirty",
-                        hasBillRequest: false,
-                        hasCall: false,
-                        guestName: undefined,
-                        isMember: false,
-                        discountPercent: 0,
-                        orders: [],
-                        subtotal: 0,
-                      }
-                    : t,
-                ),
+            if (!selectedTable?.activeOrderId) return;
+            try {
+              const mapped = mapUiPaymentMethodToBe(method);
+              if (mapped.kind === "qris") {
+                await createQrisPayment(selectedTable.activeOrderId);
+                await invalidateAllPos();
+                router.push(`/pos/bayar?orderId=${selectedTable.activeOrderId}` as `/pos/bayar`);
+                return;
+              }
+              await recordManualPayment(selectedTable.activeOrderId, {
+                amount: totalPaidRp,
+                method: mapped.manualMethod,
+                reference: reference ?? null,
+                notes: notes ?? null,
+              });
+              await invalidateAllPos();
+              toast.success(
+                `Pembayaran Rp ${totalPaidRp.toLocaleString("id-ID")} (${method.toUpperCase()}) tercatat lunas.`,
               );
-              setSelectedTableId(null);
+            } catch (err) {
+              toast.error(toApiError(err).message);
             }
-            toast.success(
-              `Pembayaran Rp ${totalPaidRp.toLocaleString("id-ID")} (${method.toUpperCase()}) lunas!`,
-            );
           }}
         />
       </div>

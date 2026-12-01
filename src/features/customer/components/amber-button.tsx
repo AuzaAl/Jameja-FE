@@ -28,7 +28,7 @@ export function AmberButton({
 
   const variantStyles = {
     primary:
-      "bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] text-white border-specular-status [--specular-color:#F59E0B] hover:brightness-105 active:brightness-95 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_8px_rgba(245,158,11,0.25)]",
+      "bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] text-white border-specular-status [--specular-color:#F59E0B] hover:brightness-105 active:brightness-95 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]",
     secondary:
       "bg-[#09090B] text-white border-specular-primary hover:bg-[#18181B] active:bg-black shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]",
     outline:

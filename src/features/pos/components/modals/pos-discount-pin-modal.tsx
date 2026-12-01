@@ -19,6 +19,7 @@ export interface PosDiscountPinModalProps {
     discountAmountRp: number;
     reason: string;
     pinVerified: boolean;
+    pin?: string;
   }) => void;
 }
 
@@ -108,6 +109,7 @@ export function PosDiscountPinModal({
       discountAmountRp,
       reason,
       pinVerified: !requiresPin || pin.length >= 4,
+      pin,
     });
     onClose();
   };

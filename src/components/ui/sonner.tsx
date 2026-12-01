@@ -25,23 +25,23 @@ const Toaster = ({ ...props }: ToasterProps) => {
           </span>
         ),
         info: (
-          <span className="border-specular-status flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-[#EFF6FF] text-[#1E40AF] [--specular-color:#2563EB]">
-            <Info className="h-4 w-4" />
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center text-[#2563EB] dark:text-blue-400">
+            <Info className="h-[18px] w-[18px]" />
           </span>
         ),
         warning: (
-          <span className="border-specular-status flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-[#FEF3C7] text-[#92400E] [--specular-color:#F59E0B]">
-            <AlertTriangle className="h-4 w-4" />
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center text-[#D97706] dark:text-amber-400">
+            <AlertTriangle className="h-[18px] w-[18px]" />
           </span>
         ),
         error: (
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-[#F43F5E]/40 bg-[#FFE4E6] text-[#9F1239]">
-            <OctagonAlert className="h-4 w-4" />
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center text-[#DC2626] dark:text-rose-400">
+            <OctagonAlert className="h-[18px] w-[18px]" />
           </span>
         ),
         loading: (
-          <span className="border-specular-neutral flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-[#F4F4F5] text-[#52525B]">
-            <Loader2 className="h-4 w-4 animate-spin" />
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center text-[#52525B] dark:text-zinc-400">
+            <Loader2 className="h-[18px] w-[18px] animate-spin" />
           </span>
         ),
       }}

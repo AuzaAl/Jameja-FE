@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import type { Route } from "next";
+import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 
@@ -14,18 +16,17 @@ import { PinPad } from "@/components/shared/pin-pad";
 import { SegmentedControl } from "@/components/shared/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { setSessionMarker } from "@/lib/auth-cookie";
-import {
-  detectRoleFromIdentifier,
-  detectRoleFromPin,
-  resolvePostLoginRoute,
-} from "@/features/auth/routing";
+import { authService } from "@/features/auth/api";
+import { resolvePostLoginRoute } from "@/features/auth/routing";
+import { shiftService } from "@/features/shifts/api";
+import type { ApiErrorBody } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
 import { cn } from "cn";
 
 /* ─────────────────────────── Schemas ─────────────────────────── */
 
 const emailSchema = z.object({
-  identifier: z.string().min(1, { message: "ID Staff atau Email wajib diisi." }),
+  email: z.string().trim().email({ message: "Masukkan alamat email yang valid." }),
   password: z.string().min(1, { message: "Kata sandi wajib diisi." }),
 });
 
@@ -34,75 +35,127 @@ type EmailValues = z.infer<typeof emailSchema>;
 type TabType = "email" | "pin";
 
 const DEMO_ROLES = [
-  { label: "Kasir", id: "KSR-01" },
-  { label: "Waiter", id: "WTR-01" },
-  { label: "Supervisor", id: "SPV-01" },
-  { label: "Dapur", id: "KTC-01" },
-  { label: "Admin", id: "ADM-01" },
+  { label: "Kasir", email: "kasir.pusat@jameja.test", pin: "1234" },
+  { label: "Waiter", email: "waiter.pusat@jameja.test", pin: "1234" },
+  { label: "Supervisor", email: "supervisor.pusat@jameja.test", pin: "123456" },
+  { label: "Dapur", email: "kitchen.pusat@jameja.test", pin: "" },
+  { label: "Bar", email: "bar.pusat@jameja.test", pin: "" },
+  { label: "Admin", email: "admin@jameja.test", pin: "" },
 ] as const;
+
+async function resolveNextDestination(
+  role: Parameters<typeof resolvePostLoginRoute>[0],
+  hasOutlet: boolean,
+  mustChangePassword: boolean,
+  nextParam: string | null,
+): Promise<Route> {
+  if (mustChangePassword) return "/auth/ganti-password" as Route;
+  if (!hasOutlet) return `/auth/outlet?role=${role}` as Route;
+  if (nextParam && nextParam.startsWith("/")) return nextParam as Route;
+
+  if (role === "kasir") {
+    try {
+      const activeShift = await shiftService.active();
+      if (activeShift) return "/pos" as Route;
+    } catch {
+      // Fallback to buka-shift if active shift lookup fails.
+    }
+    return "/auth/buka-shift" as Route;
+  }
+
+  return resolvePostLoginRoute(role, true, false);
+}
 
 /* ─────────────────────────── Email Form ─────────────────────── */
 
 function EmailForm({ onSwitchToPin }: { onSwitchToPin: () => void }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
   const [showPassword, setShowPassword] = useState(false);
-  const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
+  const [selectedEmail, setSelectedEmail] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const form = useForm<EmailValues>({
     resolver: zodResolver(emailSchema),
-    defaultValues: { identifier: "", password: "" },
+    defaultValues: { email: "", password: "" },
   });
 
   const { register, handleSubmit, formState, setValue } = form;
   const { errors, isSubmitting } = formState;
 
   async function onSubmit(values: EmailValues) {
-    const role = detectRoleFromIdentifier(values.identifier);
-    setSessionMarker(role);
-    const destination = resolvePostLoginRoute(role);
-    router.push(destination);
+    setServerError(null);
+    try {
+      const session = await authService.login({
+        email: values.email,
+        password: values.password,
+        device_name: "jameja-web",
+      });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.auth.me() });
+      const destination = await resolveNextDestination(
+        session.user.role,
+        !session.requires_outlet_selection,
+        session.must_change_password,
+        searchParams.get("next"),
+      );
+      router.push(destination);
+    } catch (err) {
+      const apiErr = err as ApiErrorBody;
+      setServerError(apiErr.message || "Email atau kata sandi salah.");
+    }
   }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
-      {/* ID Staff / Email */}
+      {serverError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700"
+        >
+          {serverError}
+        </div>
+      )}
+
+      {/* Email Staff */}
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between">
           <label htmlFor="login-identifier" className="text-sm font-medium text-[#09090B]">
-            ID Staff atau Email
+            Email Staff
           </label>
           <span className="text-xs text-[#71717A]">Multi-Role POS</span>
         </div>
         <Input
           id="login-identifier"
-          type="text"
+          type="email"
           autoComplete="username"
-          placeholder="STF-01 atau nama@jameja.id"
-          aria-invalid={!!errors.identifier}
+          placeholder="nama@jameja.test"
+          aria-invalid={!!errors.email}
           className={cn(
             "h-10 rounded-lg px-3 text-sm text-[#09090B] transition-all placeholder:text-[#71717A]",
-            errors.identifier
+            errors.email
               ? "border-[#F43F5E] bg-rose-50/30 focus-visible:border-[#F43F5E] focus-visible:ring-2 focus-visible:ring-rose-500/20"
               : "border border-[#D4D4D8] bg-[#F8F8FA] focus-visible:border-[#71717A] focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-[#09090B]/10",
           )}
-          {...register("identifier")}
+          {...register("email")}
         />
-        {errors.identifier && <p className="text-xs text-red-500">{errors.identifier.message}</p>}
+        {errors.email && <p className="text-xs text-red-500">{errors.email.message}</p>}
 
-        {/* Quick test role helper */}
+        {/* Quick test role helper (dev seeded accounts) */}
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[#71717A]">
-          <span>Cepat pilih role:</span>
+          <span>Akun demo:</span>
           {DEMO_ROLES.map((r) => {
-            const isSelected = selectedRoleId === r.id;
+            const isSelected = selectedEmail === r.email;
             return (
               <button
-                key={r.id}
+                key={r.email}
                 type="button"
                 onClick={() => {
-                  setSelectedRoleId(r.id);
-                  setValue("identifier", r.id, { shouldValidate: true });
-                  setValue("password", "password123", { shouldValidate: true });
-                  toast.info(`Kredensial demo ${r.label} (${r.id}) diisi`);
+                  setSelectedEmail(r.email);
+                  setServerError(null);
+                  setValue("email", r.email, { shouldValidate: true });
+                  setValue("password", "password", { shouldValidate: true });
+                  toast.info(`Kredensial demo ${r.label} diisi (${r.email})`);
                 }}
                 className={cn(
                   "cursor-pointer rounded-md border px-2 py-0.5 font-mono text-[11px] transition-all active:scale-95",
@@ -185,25 +238,60 @@ function EmailForm({ onSwitchToPin }: { onSwitchToPin: () => void }) {
 
 /* ─────────────────────────── PIN Numpad Form ────────────────── */
 
+const PIN_DEMO_USERS = DEMO_ROLES.filter((r) => r.pin.length > 0);
+
 function PinForm({ onSwitchToEmail }: { onSwitchToEmail: () => void }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
+
+  const [email, setEmail] = useState("kasir.pusat@jameja.test");
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
+  const [lockSeconds, setLockSeconds] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (lockSeconds <= 0) return;
+    const timer = setInterval(() => {
+      setLockSeconds((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [lockSeconds]);
+
   async function handleSubmit() {
+    if (!email.trim()) {
+      setError("Masukkan email staff terlebih dahulu.");
+      return;
+    }
     if (pin.length < 4) {
       setError("PIN minimal 4 digit.");
       return;
     }
+    if (lockSeconds > 0) return;
+
+    setError("");
     setIsSubmitting(true);
     try {
-      const role = detectRoleFromPin(pin);
-      setSessionMarker(role);
-      const destination = resolvePostLoginRoute(role);
+      const session = await authService.loginWithPin({
+        email: email.trim(),
+        pin,
+        device_name: "jameja-web-pin",
+      });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.auth.me() });
+      const destination = await resolveNextDestination(
+        session.user.role,
+        !session.requires_outlet_selection,
+        session.must_change_password,
+        searchParams.get("next"),
+      );
       router.push(destination);
-    } catch {
-      setError("PIN salah. Silakan coba lagi.");
+    } catch (err) {
+      const apiErr = err as ApiErrorBody;
+      if (apiErr.status === 423 && apiErr.retryAfter) {
+        setLockSeconds(apiErr.retryAfter);
+      }
+      setError(apiErr.message || "Email atau PIN salah. Silakan coba lagi.");
       setPin("");
     } finally {
       setIsSubmitting(false);
@@ -212,6 +300,45 @@ function PinForm({ onSwitchToEmail }: { onSwitchToEmail: () => void }) {
 
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="pin-login-email" className="text-xs font-medium text-[#09090B]">
+          Email Staff
+        </label>
+        <Input
+          id="pin-login-email"
+          type="email"
+          value={email}
+          onChange={(e) => {
+            setError("");
+            setEmail(e.target.value);
+          }}
+          placeholder="kasir.pusat@jameja.test"
+          className="h-9 rounded-lg border border-[#D4D4D8] bg-[#F8F8FA] px-3 text-sm text-[#09090B]"
+        />
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#71717A]">
+          <span>Staff PIN:</span>
+          {PIN_DEMO_USERS.map((u) => (
+            <button
+              key={u.email}
+              type="button"
+              onClick={() => {
+                setEmail(u.email);
+                setPin(u.pin);
+                setError("");
+              }}
+              className={cn(
+                "cursor-pointer rounded-md border px-2 py-0.5 font-mono text-[11px] transition-all",
+                email === u.email
+                  ? "border-[#2563EB] bg-[#EFF6FF] font-semibold text-[#1D4ED8]"
+                  : "border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B] hover:text-[#09090B]",
+              )}
+            >
+              {u.label} ({u.pin})
+            </button>
+          ))}
+        </div>
+      </div>
+
       <PinPad
         value={pin}
         onChange={(next) => {
@@ -219,15 +346,19 @@ function PinForm({ onSwitchToEmail }: { onSwitchToEmail: () => void }) {
           setPin(next);
         }}
         onSubmit={handleSubmit}
-        error={error || undefined}
-        disabled={isSubmitting}
+        error={
+          lockSeconds > 0
+            ? `PIN terkunci sementara. Coba lagi dalam ${lockSeconds} detik.`
+            : error || undefined
+        }
+        disabled={isSubmitting || lockSeconds > 0}
         className="mx-auto max-w-none"
       />
 
       <Button
         type="button"
         onClick={handleSubmit}
-        disabled={isSubmitting || pin.length < 4}
+        disabled={isSubmitting || pin.length < 4 || lockSeconds > 0}
         style={{
           background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
         }}
@@ -261,7 +392,7 @@ export function LoginForm({ defaultTab = "email" }: { defaultTab?: TabType }) {
         onValueChange={(v) => setTab(v as TabType)}
         fullWidth
         options={[
-          { value: "email", label: "ID Staff / Email" },
+          { value: "email", label: "Email Staff" },
           { value: "pin", label: "PIN Cepat (Numpad)" },
         ]}
       />

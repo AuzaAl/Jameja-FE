@@ -1,41 +1,50 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { Route } from "next";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { fetchMenus } from "@/features/admin/menu/api";
+import { queryKeys } from "@/lib/query-keys";
+import { mapMenuDtoToWaiterItem } from "../api";
 import { WaiterMobileShell, WAITER_CARD_BORDER, WAITER_BLUE_BORDER } from "./waiter-mobile-shell";
 import { WaiterMenuDetailDrawer } from "./waiter-sheets";
-import { WAITER_MENU_ITEMS, WAITER_RECENT_SEARCHES } from "../mock-data";
+import { WAITER_RECENT_SEARCHES } from "../mock-data";
 import type { WaiterMenuItem } from "../types";
-
-const SEARCH_DEFAULT_ITEMS = [
-  WAITER_MENU_ITEMS[0],
-  WAITER_MENU_ITEMS[1],
-  WAITER_MENU_ITEMS[3],
-  WAITER_MENU_ITEMS[4],
-];
 
 export function WaiterOrderSearchView() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialQuery = searchParams.get("q") ?? "Chicken";
+  const initialQuery = searchParams.get("q") ?? "";
+
+  const menusQuery = useQuery({
+    queryKey: queryKeys.menu.list(),
+    queryFn: fetchMenus,
+  });
+
+  const allItems = useMemo(
+    () =>
+      (menusQuery.data ?? [])
+        .filter((m) => m.is_available && !m.is_sold_out)
+        .map(mapMenuDtoToWaiterItem),
+    [menusQuery.data],
+  );
 
   const [query, setQuery] = useState<string>(initialQuery);
   const [detailItem, setDetailItem] = useState<WaiterMenuItem | null>(null);
 
   const trimmed = query.trim();
-  const results =
-    trimmed.toLowerCase() === "chicken"
-      ? SEARCH_DEFAULT_ITEMS
-      : WAITER_MENU_ITEMS.filter(
-          (item) =>
-            item.name.toLowerCase().includes(trimmed.toLowerCase()) ||
-            item.subLabel.toLowerCase().includes(trimmed.toLowerCase()),
-        );
+  const results = useMemo(() => {
+    if (!trimmed) return [];
+    const q = trimmed.toLowerCase();
+    return allItems.filter(
+      (item) => item.name.toLowerCase().includes(q) || item.subLabel.toLowerCase().includes(q),
+    );
+  }, [allItems, trimmed]);
 
   return (
     <WaiterMobileShell

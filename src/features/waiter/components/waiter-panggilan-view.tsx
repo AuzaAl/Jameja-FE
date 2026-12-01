@@ -1,14 +1,21 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useSession } from "@/features/auth/hooks";
+import { updateServiceRequestStatus } from "@/features/pos/api";
+import { useOutletRealtime } from "@/features/pos/hooks/use-outlet-realtime";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
+import { toastAction } from "@/lib/toast-action";
+import { useWaiterData } from "../api";
 import {
   WaiterMobileShell,
   WAITER_CARD_BORDER,
   WAITER_PRIMARY_BTN_STYLE,
 } from "./waiter-mobile-shell";
 import { WaiterEmptyState } from "./waiter-empty-state";
-import { INITIAL_WAITER_GUEST_CALLS } from "../mock-data";
 import type { WaiterGuestCall } from "../types";
 
 const CALL_WAITING_BORDER: CSSProperties = {
@@ -22,26 +29,48 @@ export interface WaiterPanggilanViewProps {
 }
 
 export function WaiterPanggilanView({ empty = false }: WaiterPanggilanViewProps) {
-  const [calls, setCalls] = useState<WaiterGuestCall[]>(empty ? [] : INITIAL_WAITER_GUEST_CALLS);
+  const queryClient = useQueryClient();
+  const { currentOutlet } = useSession();
+
+  useOutletRealtime({
+    outletId: currentOutlet?.id,
+    listenWaiter: true,
+    listenTables: true,
+  });
+
+  const { calls: liveCalls, readyCount } = useWaiterData();
+  const [handlingIds, setHandlingIds] = useState<Record<string, boolean>>({});
+
+  const calls: WaiterGuestCall[] = empty
+    ? []
+    : liveCalls.map((call) => (handlingIds[call.id] ? { ...call, status: "handling" } : call));
+
+  const completeCallMutation = useMutation({
+    mutationFn: async (call: WaiterGuestCall) => {
+      await updateServiceRequestStatus(call.id, "completed", "Ditangani waiter");
+      return call;
+    },
+    onSuccess: async (call) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.customerRequests.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.tables.all }),
+      ]);
+      toastAction("save", `Panggilan ${call.tableCode} selesai ditangani`);
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
 
   function handleClaimCall(call: WaiterGuestCall) {
-    setCalls((prev) =>
-      prev.map((item) => (item.id === call.id ? { ...item, status: "handling" } : item)),
-    );
-    toast.info(`Anda sedang menangani panggilan ${call.tableCode}.`);
-  }
-
-  function handleCompleteCall(call: WaiterGuestCall) {
-    setCalls((prev) => prev.filter((item) => item.id !== call.id));
-    toast.success(`Panggilan ${call.tableCode} (${call.title}) selesai ditangani.`);
+    setHandlingIds((prev) => ({ ...prev, [call.id]: true }));
+    toastAction("info", `Anda sedang menangani panggilan ${call.tableCode}`);
   }
 
   return (
     <WaiterMobileShell
       headerTitle="Panggilan Tamu"
-      headerMeta={calls.length > 0 ? `${calls.length} Aktif · Statis (No Pulse)` : "0 Aktif"}
+      headerMeta={calls.length > 0 ? `${calls.length} Aktif` : "0 Aktif"}
       activeTab="panggil"
-      readyCount={3}
+      readyCount={readyCount}
       callCount={calls.length}
     >
       {calls.length === 0 ? (
@@ -90,9 +119,10 @@ export function WaiterPanggilanView({ empty = false }: WaiterPanggilanViewProps)
                 ) : (
                   <button
                     type="button"
-                    onClick={() => handleCompleteCall(call)}
+                    disabled={completeCallMutation.isPending}
+                    onClick={() => completeCallMutation.mutate(call)}
                     style={WAITER_CARD_BORDER}
-                    className="flex h-[44px] w-full cursor-pointer items-center justify-center rounded-[12px] text-[14px] font-semibold text-[#18181B] transition hover:bg-[#FAFAFA] active:scale-[0.98]"
+                    className="flex h-[44px] w-full cursor-pointer items-center justify-center rounded-[12px] text-[14px] font-semibold text-[#18181B] transition hover:bg-[#FAFAFA] active:scale-[0.98] disabled:opacity-50"
                   >
                     Tandai Selesai
                   </button>

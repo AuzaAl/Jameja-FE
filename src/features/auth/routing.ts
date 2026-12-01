@@ -2,8 +2,36 @@ import type { Route } from "next";
 import { ROLE_HOME, type Role } from "@/lib/constants";
 
 /**
- * Heuristik deteksi role untuk development/mock environment saat BE belum terhubung.
- * Mengidentifikasi role berdasarkan awalan ID staf atau teks email.
+ * Menentukan rute selanjutnya setelah login/PIN/pilih outlet berdasarkan status BE & role.
+ *
+ * Aturan Alur:
+ * 1. Jika `mustChangePassword === true` → wajib ganti password di `/auth/ganti-password`
+ * 2. Jika belum memiliki outlet aktif (`!hasSelectedOutlet`) → `/auth/outlet`
+ * 3. Jika Kasir sudah memilih outlet → cek/buka shift (`/auth/buka-shift`) atau `/pos`
+ * 4. Role lain → landing home masing-masing (`ROLE_HOME[role]`)
+ */
+export function resolvePostLoginRoute(
+  role: Role,
+  hasSelectedOutlet: boolean = false,
+  mustChangePassword: boolean = false,
+): Route {
+  if (mustChangePassword) {
+    return "/auth/ganti-password" as Route;
+  }
+
+  if (!hasSelectedOutlet) {
+    return `/auth/outlet?role=${role}` as Route;
+  }
+
+  if (role === "kasir") {
+    return "/auth/buka-shift" as Route;
+  }
+
+  return (ROLE_HOME[role] || "/pos") as Route;
+}
+
+/**
+ * Heuristik deteksi role untuk mode demo / fallback lokal.
  */
 export function detectRoleFromIdentifier(identifier: string): Role {
   const clean = identifier.trim().toLowerCase();
@@ -30,58 +58,13 @@ export function detectRoleFromIdentifier(identifier: string): Role {
     return "admin";
   }
 
-  // Default staf operasional kasir
   return "kasir";
 }
 
-/**
- * Heuristik deteksi role untuk PIN numpad cepat.
- * Format angka awal / pola umum:
- *  - 1xxx = Kasir
- *  - 2xxx = Waiter
- *  - 3xxx = Kitchen / Bar
- *  - 4xxx = Supervisor
- *  - 9xxx = Admin / Owner
- */
 export function detectRoleFromPin(pin: string): Role {
   if (pin.startsWith("2")) return "waiter";
   if (pin.startsWith("3")) return "kitchen";
   if (pin.startsWith("4")) return "supervisor";
   if (pin.startsWith("9")) return "admin";
   return "kasir";
-}
-
-/**
- * Menentukan rute selanjutnya setelah login berhasil berdasarkan role.
- *
- * Aturan Alur:
- * - Kasir: Butuh pilih outlet -> Buka Shift & Modal Kas -> POS
- * - Waiter: Butuh pilih outlet -> Langsung ke Table View Waiter (tanpa buka shift laci)
- * - Supervisor: Butuh pilih outlet -> Dashboard Operasional Supervisor
- * - Kitchen & Bar: Masuk langsung ke KDS Kitchen
- * - Admin & Owner: Masuk langsung ke Dashboard Admin
- */
-export function resolvePostLoginRoute(role: Role, hasSelectedOutlet: boolean = false): Route {
-  if (hasSelectedOutlet) {
-    if (role === "kasir") {
-      return "/auth/buka-shift" as Route;
-    }
-    return (ROLE_HOME[role] || "/pos") as Route;
-  }
-
-  // Tahap awal setelah login:
-  switch (role) {
-    case "kasir":
-    case "waiter":
-    case "supervisor":
-      return `/auth/outlet?role=${role}` as Route;
-    case "kitchen":
-    case "bar":
-      return "/kitchen" as Route;
-    case "owner":
-    case "admin":
-      return "/admin" as Route;
-    default:
-      return `/auth/outlet?role=${role}` as Route;
-  }
 }

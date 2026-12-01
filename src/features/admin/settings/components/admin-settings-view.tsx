@@ -1,18 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { Check } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AdminTopbar } from "@/features/admin/components/admin-topbar";
+import { useSession } from "@/features/auth/hooks";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
+import { testPrintAgent } from "@/lib/thermal-print";
+import { toastAction } from "@/lib/toast-action";
+import { fetchOperationalSettings, updateOperationalSettings } from "../api";
 import { ProfilStrukSection } from "./profil-struk-section";
 import { PrinterRoutingSection } from "./printer-routing-section";
 import { AturanSystemSection } from "./aturan-system-section";
-
-const ResetConfirmationModal = dynamic(
-  () => import("./reset-confirmation-modal").then((m) => m.ResetConfirmationModal),
-  { ssr: false },
-);
 import { DEFAULT_SETTINGS_DATA } from "../data";
 import type {
   AdminSettingsData,
@@ -21,107 +23,186 @@ import type {
   SystemRulesSettings,
 } from "../types";
 
+const ResetConfirmationModal = dynamic(
+  () => import("./reset-confirmation-modal").then((m) => m.ResetConfirmationModal),
+  { ssr: false },
+);
+
 export function AdminSettingsView() {
-  const [settings, setSettings] = useState<AdminSettingsData>(DEFAULT_SETTINGS_DATA);
+  const queryClient = useQueryClient();
+  const { currentOutlet } = useSession();
+
+  const [draftSettings, setDraftSettings] = useState<AdminSettingsData | null>(null);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
 
-  const showToast = (msg: string) => {
-    toast.success(msg.replace(/^✓\s*/, ""));
-  };
+  const operationalQuery = useQuery({
+    queryKey: queryKeys.settings.operational(),
+    queryFn: fetchOperationalSettings,
+  });
+
+  const serverSettings: AdminSettingsData = useMemo(() => {
+    const op = operationalQuery.data;
+    return {
+      ...DEFAULT_SETTINGS_DATA,
+      outletProfile: {
+        ...DEFAULT_SETTINGS_DATA.outletProfile,
+        namaRestoran: currentOutlet?.name ?? DEFAULT_SETTINGS_DATA.outletProfile.namaRestoran,
+        alamatOutlet: currentOutlet?.address ?? DEFAULT_SETTINGS_DATA.outletProfile.alamatOutlet,
+        kontakNIB: currentOutlet?.phone ?? DEFAULT_SETTINGS_DATA.outletProfile.kontakNIB,
+      },
+      rules: {
+        ...DEFAULT_SETTINGS_DATA.rules,
+        taxPercent: op ? op.tax_percent : 10,
+        serviceChargePercent: op ? op.service_charge_percent : 5,
+        roundingIncrement: op ? op.rounding_increment : 100,
+        payAtEnd: op ? op.pay_at_end : true,
+      },
+    };
+  }, [operationalQuery.data, currentOutlet]);
+
+  const settings = draftSettings ?? serverSettings;
+
+  const saveMutation = useMutation({
+    mutationFn: async (current: AdminSettingsData) => {
+      return updateOperationalSettings({
+        tax_percent: Number(current.rules.taxPercent ?? 10),
+        service_charge_percent: Number(current.rules.serviceChargePercent ?? 5),
+        rounding_increment: Number(current.rules.roundingIncrement ?? 0),
+        pay_at_end: Boolean(current.rules.payAtEnd ?? true),
+      });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.settings.operational() });
+      setDraftSettings(null);
+      toastAction("save", "Pengaturan operasional outlet berhasil disimpan");
+    },
+    onError: (err) => {
+      toast.error(toApiError(err).message);
+    },
+  });
 
   const handleProfileChange = (field: keyof OutletProfileSettings, value: string) => {
-    setSettings((prev) => ({
-      ...prev,
-      outletProfile: {
-        ...prev.outletProfile,
-        [field]: value,
-      },
-    }));
+    setDraftSettings({
+      ...settings,
+      outletProfile: { ...settings.outletProfile, [field]: value },
+    });
   };
 
   const handleRuleChange = <K extends keyof SystemRulesSettings>(
     key: K,
     value: SystemRulesSettings[K],
   ) => {
-    setSettings((prev) => ({
-      ...prev,
-      rules: {
-        ...prev.rules,
-        [key]: value,
-      },
-    }));
+    setDraftSettings({
+      ...settings,
+      rules: { ...settings.rules, [key]: value },
+    });
   };
 
-  const handleTestAllPrinters = () => {
-    showToast("Mengirim sinyal tes cetak ke seluruh printer station (3 stasiun)...");
+  const handleTestAllPrinters = async () => {
+    try {
+      const res = await testPrintAgent();
+      if (!res.enabled) {
+        toast.info(
+          `Print Agent belum diaktifkan (PRINT_AGENT_ENABLED=false, target ${res.agent_url}). Siap digunakan bila hardware terpasang.`,
+        );
+        return;
+      }
+      if (res.reachable) {
+        toastAction("print", `Print Agent merespons normal (${res.printer.width})`);
+      } else {
+        toast.error(`Print Agent tidak terjangkau di ${res.agent_url}`);
+      }
+    } catch (err) {
+      toast.error(toApiError(err).message);
+    }
   };
 
-  const handleTestSinglePrinter = (printer: PrinterStationItem) => {
-    showToast(`✓ Perintah tes cetak berhasil dikirim ke ${printer.name}`);
-  };
-
-  const handleSaveChanges = () => {
-    showToast("✓ Pengaturan sistem, outlet & hardware berhasil disimpan!");
+  const handleTestSinglePrinter = async (printer: PrinterStationItem) => {
+    if (printer.status === "Offline") {
+      toast.error(`Printer ${printer.name} sedang offline`);
+      return;
+    }
+    try {
+      const res = await testPrintAgent();
+      if (!res.enabled) {
+        toast.info(
+          `${printer.name}: Print Agent dalam mode siap-pasang (PRINT_AGENT_ENABLED=false).`,
+        );
+        return;
+      }
+      if (res.reachable) {
+        toastAction("print", `Struk uji berhasil dikirim ke ${printer.name}`);
+      } else {
+        toast.error(`${printer.name}: gagal menjangkau bridge di ${res.agent_url}`);
+      }
+    } catch (err) {
+      toast.error(toApiError(err).message);
+    }
   };
 
   const handleResetToDefault = () => {
-    setSettings(DEFAULT_SETTINGS_DATA);
-    showToast("✓ Seluruh pengaturan berhasil dikembalikan ke standar awal outlet.");
+    const resetData: AdminSettingsData = {
+      ...DEFAULT_SETTINGS_DATA,
+      rules: {
+        ...DEFAULT_SETTINGS_DATA.rules,
+        taxPercent: 10,
+        serviceChargePercent: 5,
+        roundingIncrement: 100,
+        payAtEnd: true,
+      },
+    };
+    setDraftSettings(resetData);
+    saveMutation.mutate(resetData);
   };
 
   return (
     <div className="flex h-full min-w-0 flex-1 overflow-hidden bg-[#EEF0F4] font-sans antialiased select-none">
-      {/* Main Content Column */}
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[#EEF0F4]">
-        {/* Topbar Header */}
-        <AdminTopbar
-          greeting="Pengaturan Sistem, Outlet & Hardware"
-          userName="Ana R."
-          userRole="Shift · Counter"
-        />
+        <AdminTopbar greeting="Pengaturan Sistem, Outlet & Hardware" />
 
-        {/* Dashboard Well / Content Scroll Area */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3.5 pb-3.5">
           <main className="border-specular-neutral relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-[16px] bg-[#F5F6F8] p-4 lg:p-5">
-            {/* Top Action Strip */}
             <div className="flex min-h-[38px] shrink-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
-              {/* Left Status Line */}
               <p className="text-[13px] font-normal text-[#52525B]">
-                Outlet aktif: Senopati #01 · Routing otomatis ke Kitchen & Bar Station aktif.
+                Outlet aktif: {currentOutlet?.name ?? "Jameja Outlet"} · Routing Kitchen &amp; Bar
+                aktif.
               </p>
 
-              {/* Right Action Buttons */}
               <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
-                {/* Btn · Reset Default */}
                 <button
                   type="button"
                   onClick={() => setIsResetModalOpen(true)}
-                  className="border-specular-neutral flex h-[38px] cursor-pointer items-center rounded-[8px] bg-white px-4 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98"
+                  disabled={saveMutation.isPending}
+                  className="border-specular-neutral flex h-[38px] cursor-pointer items-center rounded-[8px] bg-white px-4 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98 disabled:opacity-50"
                 >
                   Reset Default
                 </button>
 
-                {/* Btn · Simpan Perubahan */}
                 <button
                   type="button"
-                  onClick={handleSaveChanges}
-                  className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-2 rounded-[8px] px-4 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 active:scale-98"
+                  onClick={() => saveMutation.mutate(settings)}
+                  disabled={saveMutation.isPending}
+                  className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-2 rounded-[8px] px-4 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 active:scale-98 disabled:opacity-60"
                   style={{
                     background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
                   }}
                 >
                   <Check className="h-4 w-4 text-white" />
-                  <span>Simpan Perubahan</span>
+                  <span>{saveMutation.isPending ? "Menyimpan..." : "Simpan Perubahan"}</span>
                 </button>
               </div>
             </div>
 
-            {/* Section 1: Profil Outlet & Format Struk */}
+            {operationalQuery.isError && (
+              <div className="rounded-[12px] border border-rose-200 bg-rose-50 px-4 py-3 text-[12.5px] text-rose-700">
+                Gagal memuat pengaturan operasional: {toApiError(operationalQuery.error).message}
+              </div>
+            )}
+
             <div id="profil">
               <ProfilStrukSection data={settings.outletProfile} onChange={handleProfileChange} />
             </div>
 
-            {/* Section 2: Printer & Routing Station (Kitchen / Bar) */}
             <div id="printer">
               <PrinterRoutingSection
                 printers={settings.printers}
@@ -130,7 +211,6 @@ export function AdminSettingsView() {
               />
             </div>
 
-            {/* Section 3: Aturan Table Session, Shift & Kas */}
             <div id="aturan">
               <AturanSystemSection rules={settings.rules} onChangeRule={handleRuleChange} />
             </div>
@@ -138,7 +218,6 @@ export function AdminSettingsView() {
         </div>
       </div>
 
-      {/* Modal · Konfirmasi Reset */}
       {isResetModalOpen && (
         <ResetConfirmationModal
           isOpen={isResetModalOpen}

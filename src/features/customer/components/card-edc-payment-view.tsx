@@ -4,11 +4,15 @@ import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, CreditCard, CheckCircle2 } from "lucide-react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Separator } from "@/components/ui/separator";
+import { fetchQrSession, requestQrBill } from "@/features/customer/api";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 import { calculateCustomerBillTotals } from "@/features/customer/utils/bill-calculation";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
 
 const SUPPORTED_CARDS_ROW1 = [
   { name: "BCA", src: "/images/brands/bca.png" },
@@ -30,24 +34,42 @@ export interface CardEdcPaymentViewProps {
 
 export function CardEdcPaymentView({ tableId }: CardEdcPaymentViewProps) {
   const router = useRouter();
-  const formattedTable =
-    tableId.startsWith("T-") && tableId.length === 3 ? `T-0${tableId.slice(2)}` : tableId;
-
   const { cart, batches, activeVoucher, callWaiter } = useCustomerStore();
   const [isRequested, setIsRequested] = useState(false);
 
-  const { grandTotal } = calculateCustomerBillTotals({
+  const sessionQuery = useQuery({
+    queryKey: queryKeys.tableSession.byQrToken(tableId),
+    queryFn: () => fetchQrSession(tableId),
+    retry: false,
+  });
+
+  const formattedTable =
+    sessionQuery.data?.table.code ??
+    (tableId.startsWith("T-") && tableId.length === 3 ? `T-0${tableId.slice(2)}` : tableId);
+
+  const { grandTotal: fallbackTotal } = calculateCustomerBillTotals({
     cart,
     batches,
     activeVoucher,
   });
+  const grandTotal = sessionQuery.data?.session?.total_amount ?? fallbackTotal;
+
+  const edcMutation = useMutation({
+    mutationFn: () =>
+      requestQrBill(tableId, "Tamu memilih bayar Kartu Debit/Kredit (bawa mesin EDC ke meja)"),
+    onSuccess: () => {
+      callWaiter("Membawa Mesin EDC Kartu");
+      setIsRequested(true);
+      toast.success("Permintaan Mesin EDC Terkirim!", {
+        description: `Kasir & pelayan menuju Meja ${formattedTable} membawa mesin EDC nirkabel.`,
+      });
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
 
   const handleRequestEdc = () => {
-    callWaiter("Membawa Mesin EDC Kartu");
-    setIsRequested(true);
-    toast.success("Permintaan Mesin EDC Terkirim!", {
-      description: `Pelayan sedang menuju Meja ${formattedTable} membawa mesin EDC nirkabel.`,
-    });
+    if (edcMutation.isPending) return;
+    edcMutation.mutate();
   };
 
   return (

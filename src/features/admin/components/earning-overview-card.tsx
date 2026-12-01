@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Info, ChevronDown } from "lucide-react";
 import { AnimatedCounter } from "@/components/shared/animated-counter";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis } from "recharts";
+import type { SalesReportDto } from "@/features/admin/reports/api";
 
 type RevenuePeriod = "This Month" | "Last 6 Months";
 
@@ -13,41 +14,8 @@ interface RevenuePoint {
   value: number;
 }
 
-const REVENUE_DATA: Record<
-  RevenuePeriod,
-  { total: string; badge: string; points: RevenuePoint[] }
-> = {
-  "This Month": {
-    total: "$20,520.32",
-    badge: "+12.4% ↑",
-    points: [
-      { label: "Jan", fullLabel: "January", value: 4200 },
-      { label: "Feb", fullLabel: "February", value: 5800 },
-      { label: "Mar", fullLabel: "March", value: 5300 },
-      { label: "Apr", fullLabel: "April", value: 8689.2 },
-      { label: "May", fullLabel: "May", value: 7450 },
-      { label: "Jun", fullLabel: "June", value: 6950 },
-    ],
-  },
-  "Last 6 Months": {
-    total: "$48,910.80",
-    badge: "+18.2% ↑",
-    points: [
-      { label: "Jul", fullLabel: "July", value: 6400 },
-      { label: "Aug", fullLabel: "August", value: 8689.2 },
-      { label: "Sep", fullLabel: "September", value: 7900 },
-      { label: "Oct", fullLabel: "October", value: 9120 },
-      { label: "Nov", fullLabel: "November", value: 8150 },
-      { label: "Dec", fullLabel: "December", value: 9850 },
-    ],
-  },
-};
-
 function formatCurrency(value: number): string {
-  return `$${value.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+  return `Rp ${Math.round(value).toLocaleString("id-ID")}`;
 }
 
 interface CustomTooltipProps {
@@ -67,9 +35,36 @@ function RevenueTooltip({ active, payload }: CustomTooltipProps) {
   );
 }
 
-export function EarningOverviewCard() {
+interface EarningOverviewCardProps {
+  monthlyReport?: SalesReportDto;
+  yearlyReport?: SalesReportDto;
+}
+
+export function EarningOverviewCard({ monthlyReport, yearlyReport }: EarningOverviewCardProps) {
   const [period, setPeriod] = useState<RevenuePeriod>("This Month");
-  const current = REVENUE_DATA[period];
+
+  const current = useMemo(() => {
+    const source = period === "This Month" ? monthlyReport : yearlyReport;
+    if (!source) {
+      return { total: "Rp 0", badge: "0 order", points: [] as RevenuePoint[] };
+    }
+    const series = period === "Last 6 Months" ? source.series.slice(-6) : source.series;
+    return {
+      total: formatCurrency(source.summary.net_sales),
+      badge: `${source.summary.total_orders} order`,
+      points: series.map((pt) => ({
+        label:
+          source.period === "monthly"
+            ? pt.period
+            : new Date(`${pt.period}T00:00:00`).toLocaleDateString("id-ID", {
+                day: "2-digit",
+                month: "short",
+              }),
+        fullLabel: pt.period,
+        value: pt.net_sales,
+      })),
+    };
+  }, [monthlyReport, period, yearlyReport]);
 
   return (
     <div className="border-specular-neutral flex min-w-0 flex-1 flex-col justify-between rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.02)] select-none">

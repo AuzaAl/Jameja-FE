@@ -25,9 +25,18 @@ function makeQueryClient() {
         staleTime: 30_000,
         gcTime: PERSIST_MAX_AGE,
         retry: (failureCount, error) => {
-          // Never retry auth/permission failures.
+          // Never retry auth/permission/state-conflict failures.
           const status = (error as { status?: number })?.status;
-          if (status === 401 || status === 403 || status === 404 || status === 422) return false;
+          if (
+            status === 401 ||
+            status === 403 ||
+            status === 404 ||
+            status === 409 ||
+            status === 422 ||
+            status === 423
+          ) {
+            return false;
+          }
           return failureCount < 2;
         },
         refetchOnWindowFocus: false,
@@ -54,19 +63,22 @@ function getQueryClient() {
 export function QueryProvider({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(getQueryClient);
 
-  // Bridge API 401/403 events to app navigation (task [02.11]).
+  // Bridge API 401/403/409/423 events to app navigation.
   useEffect(() => {
     const unsubscribe = onAuthError((type) => {
-      // A full page reload is intentional here: a 401/403 means the session is
-      // gone or forbidden, so we want to drop every in-memory store, websocket
-      // and cache before landing on the login/denied screen.
       const hardNavigate = (href: string) => window.location.assign(href);
+      const next = encodeURIComponent(window.location.pathname + window.location.search);
 
       if (type === "unauthorized") {
         // Clear cached server data so a re-login starts clean.
         queryClient.clear();
-        const next = encodeURIComponent(window.location.pathname + window.location.search);
         hardNavigate(`/auth/login?next=${next}`);
+      } else if (type === "password_change_required") {
+        hardNavigate("/auth/ganti-password");
+      } else if (type === "outlet_required") {
+        hardNavigate("/auth/outlet");
+      } else if (type === "session_locked") {
+        hardNavigate(`/auth/kunci-sesi?next=${next}`);
       } else {
         hardNavigate("/error/403");
       }

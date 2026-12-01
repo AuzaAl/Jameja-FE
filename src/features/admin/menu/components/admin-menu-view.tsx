@@ -1,170 +1,246 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import dynamic from "next/dynamic";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { AdminTopbar } from "@/features/admin/components/admin-topbar";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
+import { toastAction } from "@/lib/toast-action";
+import {
+  computeMenuKpiSummary,
+  createMenu,
+  createMenuCategory,
+  deleteMenu,
+  deleteMenuCategory,
+  deleteMenuPhoto,
+  fetchMenuCategories,
+  fetchMenus,
+  mapMenuDtoToAdminItem,
+  updateMenu,
+  uploadMenuPhoto,
+  type BeStationCode,
+} from "../api";
 import { MenuKpiCards } from "./menu-kpi-cards";
 import { MenuToolbar } from "./menu-toolbar";
 import { MenuCatalogTable } from "./menu-catalog-table";
-
-const AddMenuModal = dynamic(() => import("./add-menu-modal").then((m) => m.AddMenuModal), {
-  ssr: false,
-});
-
-const KelolaKategoriDrawer = dynamic(
-  () => import("./kelola-kategori-drawer").then((m) => m.KelolaKategoriDrawer),
-  { ssr: false },
-);
-import { INITIAL_MENU_ITEMS, INITIAL_MENU_KPIS } from "../data";
-import type { AdminMenuItem, MenuKpiSummary } from "../types";
+import { AddMenuModal, type AddMenuSubmitMeta } from "./add-menu-modal";
+import { KelolaKategoriDrawer } from "./kelola-kategori-drawer";
+import type { AdminMenuItem } from "../types";
 
 export function AdminMenuView() {
   const searchParams = useSearchParams();
-  const initialQ = searchParams?.get("q") ?? "";
-  const initialFilterOpen = searchParams?.get("filter") === "open";
+  const queryClient = useQueryClient();
 
-  const [items, setItems] = useState<AdminMenuItem[]>(INITIAL_MENU_ITEMS);
-  const [categories, setCategories] = useState<string[]>([
-    "Curries & Mains",
-    "Tandoor & Grill",
-    "Breads & Naan",
-    "Beverages",
-    "Appetizers & Snacks",
-    "Desserts",
-  ]);
-  const [searchQuery, setSearchQuery] = useState(initialQ);
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("Semua Kategori");
   const [selectedStation, setSelectedStation] = useState("Semua Station");
   const [kpiFilter, setKpiFilter] = useState<"all" | "active" | "sold_out">("all");
-  const [isCategoryOpen, setIsCategoryOpen] = useState(initialFilterOpen);
 
-  // Drawer State
+  const [isCategoryOpen, setIsCategoryOpen] = useState(() => searchParams.get("filter") === "open");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isCategoryDrawerOpen, setIsCategoryDrawerOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<AdminMenuItem | null>(null);
 
-  // Dynamic KPI Summary calculated from current items
-  const summary: MenuKpiSummary = useMemo(() => {
-    const total = items.length;
-    const active = items.filter((i) => i.status === "available").length;
-    const soldOut = items.filter((i) => i.status === "sold_out").length;
-    const avgMargin =
-      total > 0
-        ? Number((items.reduce((acc, curr) => acc + curr.marginPercent, 0) / total).toFixed(1))
-        : 0;
+  const menusQuery = useQuery({
+    queryKey: queryKeys.menu.list(),
+    queryFn: fetchMenus,
+  });
 
-    return {
-      totalMenu: total,
-      totalChangePercent: INITIAL_MENU_KPIS.totalChangePercent,
-      activeMenu: active,
-      activeChangePercent: INITIAL_MENU_KPIS.activeChangePercent,
-      soldOutMenu: soldOut,
-      soldOutChangePercent: INITIAL_MENU_KPIS.soldOutChangePercent,
-      averageMarginPercent: avgMargin,
-      marginChangePercent: INITIAL_MENU_KPIS.marginChangePercent,
-    };
+  const categoriesQuery = useQuery({
+    queryKey: queryKeys.menu.categories(),
+    queryFn: fetchMenuCategories,
+  });
+
+  const categoryOptions = useMemo(() => categoriesQuery.data ?? [], [categoriesQuery.data]);
+  const categories = useMemo(() => categoryOptions.map((cat) => cat.name), [categoryOptions]);
+
+  const items = useMemo(
+    () => (menusQuery.data ?? []).map(mapMenuDtoToAdminItem),
+    [menusQuery.data],
+  );
+
+  const stations = useMemo(() => {
+    const set = new Set<string>(["Dapur", "Bar"]);
+    for (const item of items) {
+      if (item.station) set.add(item.station);
+    }
+    return Array.from(set);
   }, [items]);
 
   const itemCountsByCategory = useMemo(() => {
-    return categories.reduce<Record<string, number>>((acc, cat) => {
-      acc[cat] = items.filter((item) => item.category === cat).length;
-      return acc;
-    }, {});
-  }, [categories, items]);
-
-  const handleAddCategory = (categoryName: string) => {
-    setCategories((prev) => [...prev, categoryName]);
-  };
-
-  const handleDeleteCategory = (categoryName: string) => {
-    setCategories((prev) => prev.filter((c) => c !== categoryName));
-    if (selectedCategory === categoryName) {
-      setSelectedCategory("Semua Kategori");
+    const map: Record<string, number> = {};
+    for (const cat of categories) map[cat] = 0;
+    for (const item of items) {
+      map[item.category] = (map[item.category] ?? 0) + 1;
     }
-  };
+    return map;
+  }, [items, categories]);
 
-  // Filtered Items for Catalog Table
+  const itemCountsByStation = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const st of stations) map[st] = 0;
+    for (const item of items) {
+      map[item.station] = (map[item.station] ?? 0) + 1;
+    }
+    return map;
+  }, [items, stations]);
+
+  const summary = useMemo(() => computeMenuKpiSummary(items), [items]);
+
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
-      // KPI quick filter
       if (kpiFilter === "active" && item.status !== "available") return false;
       if (kpiFilter === "sold_out" && item.status !== "sold_out") return false;
-
-      // Category filter
       if (selectedCategory !== "Semua Kategori" && item.category !== selectedCategory) {
         return false;
       }
-
-      // Station filter
       if (selectedStation !== "Semua Station" && item.station !== selectedStation) {
         return false;
       }
-
-      // Search query filter (matches name, SKU, or category)
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
+        const q = searchQuery.toLowerCase();
         const matchesName = item.name.toLowerCase().includes(q);
         const matchesSku = item.sku.toLowerCase().includes(q);
-        const matchesCategory = item.category.toLowerCase().includes(q);
-        if (!matchesName && !matchesSku && !matchesCategory) return false;
+        const matchesCat = item.category.toLowerCase().includes(q);
+        if (!matchesName && !matchesSku && !matchesCat) return false;
       }
-
       return true;
     });
   }, [items, kpiFilter, selectedCategory, selectedStation, searchQuery]);
 
-  // Handlers
-  const handleToggleStatus = (id: string) => {
-    setItems((prev) =>
-      prev.map((item) => {
-        if (item.id === id) {
-          const nextStatus = item.status === "available" ? "sold_out" : "available";
-          return { ...item, status: nextStatus };
-        }
-        return item;
-      }),
-    );
+  const invalidateMenuQueries = async () => {
+    await queryClient.invalidateQueries({ queryKey: queryKeys.menu.all });
   };
 
-  const handleSaveItem = (savedItem: AdminMenuItem) => {
-    setItems((prev) => {
-      const exists = prev.some((i) => i.id === savedItem.id);
-      if (exists) {
-        return prev.map((i) => (i.id === savedItem.id ? savedItem : i));
+  const toggleStatusMutation = useMutation({
+    mutationFn: async (item: AdminMenuItem) => {
+      return updateMenu(item.id, { is_available: item.status !== "available" });
+    },
+    onSuccess: async (updated) => {
+      await invalidateMenuQueries();
+      toastAction(
+        "edit",
+        `${updated.name} ditandai ${updated.is_available ? "Tersedia" : "Habis"}`,
+      );
+    },
+    onError: (err) => {
+      toast.error(toApiError(err).message);
+    },
+  });
+
+  const saveMenuMutation = useMutation({
+    mutationFn: async ({ item, meta }: { item: AdminMenuItem; meta?: AddMenuSubmitMeta }) => {
+      const categoryId =
+        meta?.categoryId ?? categoryOptions.find((cat) => cat.name === item.category)?.id;
+
+      if (!categoryId) {
+        throw new Error("Kategori menu wajib dipilih terlebih dahulu.");
       }
-      return [savedItem, ...prev];
-    });
+
+      const payload = {
+        menu_category_id: categoryId,
+        name: item.name,
+        description: item.description ?? null,
+        price: item.sellingPrice,
+        is_available: item.status === "available",
+      };
+
+      const saved = editingItem
+        ? await updateMenu(editingItem.id, payload)
+        : await createMenu(payload);
+
+      if (meta?.photoFile) {
+        await uploadMenuPhoto(saved.id, meta.photoFile);
+      } else if (meta?.removePhoto && editingItem?.photoUrl) {
+        await deleteMenuPhoto(saved.id);
+      }
+
+      return saved;
+    },
+    onSuccess: async (saved) => {
+      await invalidateMenuQueries();
+      toastAction(
+        "save",
+        editingItem ? `Perubahan "${saved.name}" disimpan` : `Menu "${saved.name}" ditambahkan`,
+      );
+    },
+    onError: (err) => {
+      toast.error(toApiError(err).message);
+    },
+  });
+
+  const deleteMenuMutation = useMutation({
+    mutationFn: async (id: string) => deleteMenu(id),
+    onSuccess: async () => {
+      await invalidateMenuQueries();
+      toastAction("delete", "Menu dihapus dari katalog");
+    },
+    onError: (err) => {
+      toast.error(toApiError(err).message);
+    },
+  });
+
+  const addCategoryMutation = useMutation({
+    mutationFn: async ({ name, station = "kitchen" }: { name: string; station?: BeStationCode }) =>
+      createMenuCategory({ name, station, is_active: true }),
+    onSuccess: async (created) => {
+      await invalidateMenuQueries();
+      toastAction("save", `Kategori "${created.name}" ditambahkan`);
+    },
+    onError: (err) => {
+      toast.error(toApiError(err).message);
+    },
+  });
+
+  const deleteCategoryMutation = useMutation({
+    mutationFn: async (categoryId: number) => deleteMenuCategory(categoryId),
+    onSuccess: async () => {
+      await invalidateMenuQueries();
+      toastAction("delete", "Kategori menu dihapus");
+    },
+    onError: (err) => {
+      toast.error(toApiError(err).message);
+    },
+  });
+
+  const handleToggleStatus = (id: string) => {
+    const target = items.find((item) => item.id === id);
+    if (!target) return;
+    toggleStatusMutation.mutate(target);
+  };
+
+  const handleSaveItem = async (savedItem: AdminMenuItem, meta?: AddMenuSubmitMeta) => {
+    await saveMenuMutation.mutateAsync({ item: savedItem, meta });
   };
 
   const handleDeleteItem = (id: string) => {
-    setItems((prev) => prev.filter((i) => i.id !== id));
+    deleteMenuMutation.mutate(id);
   };
 
-  const handleEditItem = (item: AdminMenuItem) => {
-    setEditingItem(item);
-    setIsModalOpen(true);
+  const handleAddCategory = async (categoryName: string, station?: BeStationCode) => {
+    await addCategoryMutation.mutateAsync({ name: categoryName, station });
   };
 
-  const handleOpenAddModal = () => {
-    setEditingItem(null);
-    setIsModalOpen(true);
+  const handleDeleteCategory = async (categoryName: string) => {
+    const target = categoryOptions.find((cat) => cat.name === categoryName);
+    if (!target) return;
+    if (selectedCategory === categoryName) {
+      setSelectedCategory("Semua Kategori");
+    }
+    await deleteCategoryMutation.mutateAsync(target.id);
   };
 
   return (
     <div className="flex h-full min-w-0 flex-1 overflow-hidden bg-[#EEF0F4] font-sans antialiased select-none">
-      {/* Main Content Column */}
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[#EEF0F4]">
-        {/* Topbar Header (68px) */}
         <AdminTopbar greeting="Menu & Katalog Produk" />
 
-        {/* Dashboard Well / Content Container */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3.5 pb-3.5">
           <main className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden rounded-[16px] bg-[#F5F6F8] p-4 lg:p-5">
-            {/* Row 1 · KPI Metrics */}
-            <MenuKpiCards summary={summary} onFilterChange={(f) => setKpiFilter(f)} />
+            <MenuKpiCards summary={summary} onFilterChange={setKpiFilter} />
 
-            {/* Row 2 · Action & Filter Toolbar */}
             <MenuToolbar
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
@@ -172,30 +248,46 @@ export function AdminMenuView() {
               onCategoryChange={setSelectedCategory}
               selectedStation={selectedStation}
               onStationChange={setSelectedStation}
-              onAddMenuClick={handleOpenAddModal}
+              onAddMenuClick={() => {
+                setEditingItem(null);
+                setIsModalOpen(true);
+              }}
               onManageCategoriesClick={() => setIsCategoryDrawerOpen(true)}
               categories={categories}
+              stations={stations}
               itemCountsByCategory={itemCountsByCategory}
+              itemCountsByStation={itemCountsByStation}
               totalMenuCount={items.length}
               isCategoryOpen={isCategoryOpen}
               onToggleCategoryOpen={() => setIsCategoryOpen((prev) => !prev)}
             />
 
-            {/* Row 3 · Card · Katalog Menu & Kategori */}
-            <MenuCatalogTable
-              items={filteredItems}
-              searchQuery={searchQuery}
-              onToggleStatus={handleToggleStatus}
-              onEditItem={handleEditItem}
-              onDeleteItem={handleDeleteItem}
-              selectedStation={selectedStation}
-              onStationChange={setSelectedStation}
-            />
+            {menusQuery.isError ? (
+              <div className="border-specular-neutral flex flex-1 flex-col items-center justify-center rounded-[16px] bg-white p-8 text-center">
+                <p className="text-[14px] font-semibold text-zinc-900">Gagal memuat katalog menu</p>
+                <p className="mt-1 text-[12.5px] text-zinc-500">
+                  {toApiError(menusQuery.error).message}
+                </p>
+              </div>
+            ) : (
+              <MenuCatalogTable
+                items={filteredItems}
+                searchQuery={searchQuery}
+                onToggleStatus={handleToggleStatus}
+                onEditItem={(item) => {
+                  setEditingItem(item);
+                  setIsModalOpen(true);
+                }}
+                onDeleteItem={handleDeleteItem}
+                selectedStation={selectedStation}
+                onStationChange={setSelectedStation}
+                stations={stations}
+              />
+            )}
           </main>
         </div>
       </div>
 
-      {/* Add / Edit Menu Right Drawer */}
       {isModalOpen && (
         <AddMenuModal
           isOpen={isModalOpen}
@@ -203,10 +295,11 @@ export function AdminMenuView() {
           onSave={handleSaveItem}
           editItem={editingItem}
           categories={categories}
+          categoryOptions={categoryOptions}
+          isSubmitting={saveMenuMutation.isPending}
         />
       )}
 
-      {/* Kelola Kategori Right Drawer */}
       {isCategoryDrawerOpen && (
         <KelolaKategoriDrawer
           isOpen={isCategoryDrawerOpen}

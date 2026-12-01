@@ -5,11 +5,15 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Trash2, Tag } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { QuantityStepper } from "@/components/shared/quantity-stepper";
+import { submitQrOrder } from "@/features/customer/api";
 import { EmptyCartView } from "@/features/customer/components/empty-cart-view";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
 
 export interface CartViewProps {
   tableId: string;
@@ -17,9 +21,12 @@ export interface CartViewProps {
 
 export function CartView({ tableId }: CartViewProps) {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const {
     cart,
+    customerName,
+    guestCount,
     updateCartQty,
     clearCart,
     activeVoucher,
@@ -54,15 +61,27 @@ export function CartView({ tableId }: CartViewProps) {
     }
   };
 
+  const checkoutMutation = useMutation({
+    mutationFn: async () => {
+      const note = customerName ? `Tamu: ${customerName} (${guestCount} orang)` : undefined;
+      return submitQrOrder(tableId, cart, note);
+    },
+    onSuccess: async (order) => {
+      submitOrderToKitchen();
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.tableSession.byQrToken(tableId),
+      });
+      toast.success(`Pesanan ${order.code} berhasil dikirim ke Dapur & Bar!`, {
+        description: "Koki segera menyiapkan hidangan Anda.",
+      });
+      router.push(`/qr/${encodeURIComponent(tableId)}/status` as Route);
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
+
   const handleCheckout = () => {
-    if (cart.length === 0) return;
-
-    submitOrderToKitchen();
-    toast.success("Pesanan berhasil dikirim ke KDS Dapur!", {
-      description: `Koki segera menyiapkan hidangan Meja ${tableId}.`,
-    });
-
-    router.push(`/qr/${tableId}/status` as Route);
+    if (cart.length === 0 || checkoutMutation.isPending) return;
+    checkoutMutation.mutate();
   };
 
   if (cart.length === 0) {

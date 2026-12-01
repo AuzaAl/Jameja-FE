@@ -201,6 +201,92 @@ export function AturanSystemSection({ rules, onChangeRule }: AturanSystemSection
             />
           </button>
         </div>
+
+        <div className="h-[1px] w-full bg-[#F4F4F5]" />
+
+        {/* Row 4: Pay at End */}
+        <div className="flex min-h-[68px] items-center justify-between px-5 py-3.5">
+          <div className="flex max-w-[85%] flex-col">
+            <span className="text-[13.5px] font-medium text-[#09090B]">
+              Bayar di Akhir (Pay at End)
+            </span>
+            <span className="text-[12px] font-normal text-[#71717A]">
+              Pelanggan QR dapat memesan terlebih dahulu dan menyelesaikan tagihan di kasir
+            </span>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={Boolean(rules.payAtEnd)}
+            onClick={() => onChangeRule("payAtEnd", !rules.payAtEnd)}
+            className={`relative flex h-[24px] w-[40px] cursor-pointer items-center rounded-full transition-colors ${
+              rules.payAtEnd ? "bg-[#2563EB]" : "bg-[#E4E4E7]"
+            }`}
+          >
+            <span
+              className={`inline-block h-[20px] w-[20px] rounded-full bg-white shadow-sm transition-transform ${
+                rules.payAtEnd ? "translate-x-[18px]" : "translate-x-[2px]"
+              }`}
+            />
+          </button>
+        </div>
+
+        <div className="h-[1px] w-full bg-[#F4F4F5]" />
+
+        {/* Row 5: Pajak, Service Charge & Pembulatan */}
+        <div className="grid grid-cols-1 gap-4 px-5 py-4 sm:grid-cols-3">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[12.5px] font-medium text-[#09090B]">Pajak Restoran (%)</label>
+            <input
+              type="number"
+              min={0}
+              max={100}
+              step={0.5}
+              value={rules.taxPercent ?? 10}
+              onChange={(e) => onChangeRule("taxPercent", Number(e.target.value) || 0)}
+              className="h-[36px] rounded-[8px] border border-[#D4D4D8] bg-[#F8F8FA] px-3 text-[13px] font-medium text-[#09090B] tabular-nums outline-none focus:border-[#71717A] focus:bg-white focus:ring-2 focus:ring-[#09090B]/10"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[12.5px] font-medium text-[#09090B]">Service Charge (%)</label>
+            <input
+              type="number"
+              min={0}
+              max={100}
+              step={0.5}
+              value={rules.serviceChargePercent ?? 5}
+              onChange={(e) => onChangeRule("serviceChargePercent", Number(e.target.value) || 0)}
+              className="h-[36px] rounded-[8px] border border-[#D4D4D8] bg-[#F8F8FA] px-3 text-[13px] font-medium text-[#09090B] tabular-nums outline-none focus:border-[#71717A] focus:bg-white focus:ring-2 focus:ring-[#09090B]/10"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[12.5px] font-medium text-[#09090B]">
+              Pembulatan Total (Rp)
+            </label>
+            <div className="grid grid-cols-4 gap-1.5">
+              {[0, 100, 500, 1000].map((inc) => {
+                const active = (rules.roundingIncrement ?? 0) === inc;
+                return (
+                  <button
+                    key={inc}
+                    type="button"
+                    onClick={() => onChangeRule("roundingIncrement", inc)}
+                    className={`h-[36px] cursor-pointer rounded-[8px] text-[12px] font-medium tabular-nums transition-colors ${
+                      active
+                        ? "border-specular-status bg-[#EFF6FF] font-semibold text-[#2563EB] [--specular-color:#2563EB]"
+                        : "bg-[#F4F4F5] text-[#52525B] hover:bg-zinc-200"
+                    }`}
+                  >
+                    {inc === 0 ? "Off" : inc}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

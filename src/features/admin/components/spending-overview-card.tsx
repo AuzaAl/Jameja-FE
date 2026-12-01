@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Info, ChevronDown } from "lucide-react";
 import { motion } from "motion/react";
 import { AnimatedCounter } from "@/components/shared/animated-counter";
+import type { CategoryReportRowDto } from "@/features/admin/reports/api";
 
 type CategoryPeriod = "This Month" | "Last Month";
 
@@ -16,76 +17,45 @@ interface CategoryItem {
   gradient: string;
 }
 
-const CATEGORY_DATA: Record<
-  CategoryPeriod,
-  { total: string; badge: string; items: CategoryItem[] }
-> = {
-  "This Month": {
-    total: "$20,520.32",
-    badge: "+12.4% ↑",
-    items: [
-      {
-        id: "mains",
-        label: "Mains (Curries, Tikka)",
-        amount: "$11,280.00",
-        percent: 55,
-        dotColor: "#1B6EF3",
-        gradient: "linear-gradient(to bottom, #1062E8, #589AFF)",
-      },
-      {
-        id: "breads",
-        label: "Breads & Rice (Naan)",
-        amount: "$5,130.00",
-        percent: 25,
-        dotColor: "#A9C5FF",
-        gradient: "linear-gradient(to bottom, #9EBEFF, #C4D8FF)",
-      },
-      {
-        id: "beverages",
-        label: "Beverages & Des.",
-        amount: "$4,110.32",
-        percent: 20,
-        dotColor: "#E2E4E9",
-        gradient: "#F1F2F5",
-      },
-    ],
-  },
-  "Last Month": {
-    total: "$18,240.00",
-    badge: "+8.1% ↑",
-    items: [
-      {
-        id: "mains",
-        label: "Mains (Curries, Tikka)",
-        amount: "$9,484.80",
-        percent: 52,
-        dotColor: "#1B6EF3",
-        gradient: "linear-gradient(to bottom, #1062E8, #589AFF)",
-      },
-      {
-        id: "breads",
-        label: "Breads & Rice (Naan)",
-        amount: "$5,107.20",
-        percent: 28,
-        dotColor: "#A9C5FF",
-        gradient: "linear-gradient(to bottom, #9EBEFF, #C4D8FF)",
-      },
-      {
-        id: "beverages",
-        label: "Beverages & Des.",
-        amount: "$3,648.00",
-        percent: 20,
-        dotColor: "#E2E4E9",
-        gradient: "#F1F2F5",
-      },
-    ],
-  },
-};
+const CATEGORY_SWATCHES = [
+  { dotColor: "#1B6EF3", gradient: "linear-gradient(to bottom, #1062E8, #589AFF)" },
+  { dotColor: "#A9C5FF", gradient: "linear-gradient(to bottom, #9EBEFF, #C4D8FF)" },
+  { dotColor: "#E2E4E9", gradient: "#F1F2F5" },
+];
 
-export function SpendingOverviewCard() {
+interface SpendingOverviewCardProps {
+  categories?: CategoryReportRowDto[];
+  lastMonthCategories?: CategoryReportRowDto[];
+}
+
+export function SpendingOverviewCard({
+  categories = [],
+  lastMonthCategories = [],
+}: SpendingOverviewCardProps) {
   const [period, setPeriod] = useState<CategoryPeriod>("This Month");
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const current = CATEGORY_DATA[period];
+
+  const current = useMemo(() => {
+    const rows = period === "This Month" ? categories : lastMonthCategories;
+    const total = rows.reduce((sum, r) => sum + Number(r.revenue || 0), 0);
+    const items: CategoryItem[] = rows.slice(0, 3).map((row, idx) => {
+      const swatch = CATEGORY_SWATCHES[idx % CATEGORY_SWATCHES.length];
+      const percent = total > 0 ? Math.round((row.revenue / total) * 100) : 0;
+      return {
+        id: String(row.category_id ?? row.category_name),
+        label: row.category_name,
+        amount: `Rp ${Math.round(row.revenue).toLocaleString("id-ID")}`,
+        percent,
+        dotColor: swatch.dotColor,
+        gradient: swatch.gradient,
+      };
+    });
+    return {
+      total: `Rp ${Math.round(total).toLocaleString("id-ID")}`,
+      badge: `${rows.length} kategori`,
+      items,
+    };
+  }, [categories, lastMonthCategories, period]);
 
   return (
     <div className="border-specular-neutral flex min-w-0 flex-1 flex-col justify-between rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.02)] select-none">

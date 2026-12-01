@@ -1,5 +1,5 @@
-import { PosTablesWorkspace } from "@/features/pos/components/pos-tables-workspace";
+import { redirect } from "next/navigation";
 
-export default function PosMergeMejaPage() {
-  return <PosTablesWorkspace initialOverlay="gabung" returnToPosOnClose />;
+export default function PosMergeMejaRedirectPage() {
+  redirect("/pos/meja/gabung-meja");
 }

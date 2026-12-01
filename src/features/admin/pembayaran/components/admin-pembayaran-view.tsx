@@ -1,11 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
 import { AdminTopbar } from "@/features/admin/components/admin-topbar";
+import { fetchOperationalSettings, updateOperationalSettings } from "@/features/admin/settings/api";
+import { useSession } from "@/features/auth/hooks";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
 import { MetodePembayaranSection } from "./metode-pembayaran-section";
 import { PajakAturanSection } from "./pajak-aturan-section";
 import { RekeningGatewaySection } from "./rekening-gateway-section";
@@ -35,8 +40,11 @@ import type {
 export function AdminPembayaranView() {
   const searchParams = useSearchParams();
   const initialModal = searchParams?.get("modal");
+  const queryClient = useQueryClient();
+  const { user, currentOutlet } = useSession();
 
-  const [data, setData] = useState<PembayaranSettingsData>(DEFAULT_PEMBAYARAN_DATA);
+  const [draft, setDraft] = useState<PembayaranSettingsData>(DEFAULT_PEMBAYARAN_DATA);
+  const [taxRulesOverride, setTaxRulesOverride] = useState<Partial<TaxRuleSettings>>({});
   const [isUbahRekeningOpen, setIsUbahRekeningOpen] = useState(
     initialModal === "ubah-rekening" || initialModal === "rekening",
   );
@@ -45,19 +53,72 @@ export function AdminPembayaranView() {
   );
   const [isTambahMetodeOpen, setIsTambahMetodeOpen] = useState(false);
 
+  const operationalQuery = useQuery({
+    queryKey: queryKeys.settings.operational(),
+    queryFn: fetchOperationalSettings,
+    enabled: Boolean(currentOutlet?.id),
+  });
+
+  const resolvedTaxRules = useMemo<TaxRuleSettings>(() => {
+    const server = operationalQuery.data;
+    const base: TaxRuleSettings = {
+      ...draft.taxRules,
+      ...(server
+        ? {
+            pajakRestoranPB1: Number(server.tax_percent) > 0,
+            serviceCharge: Number(server.service_charge_percent) > 0,
+            modelTagihanSession: server.pay_at_end
+              ? "Pay at End (Bayar Akhir)"
+              : "Pay First (Bayar di Awal)",
+          }
+        : {}),
+    };
+    return { ...base, ...taxRulesOverride };
+  }, [draft.taxRules, operationalQuery.data, taxRulesOverride]);
+
+  const data = useMemo<PembayaranSettingsData>(
+    () => ({ ...draft, taxRules: resolvedTaxRules }),
+    [draft, resolvedTaxRules],
+  );
+
+  const saveMutation = useMutation({
+    mutationFn: () =>
+      updateOperationalSettings({
+        tax_percent: resolvedTaxRules.pajakRestoranPB1
+          ? operationalQuery.data?.tax_percent && Number(operationalQuery.data.tax_percent) > 0
+            ? Number(operationalQuery.data.tax_percent)
+            : 10
+          : 0,
+        service_charge_percent: resolvedTaxRules.serviceCharge
+          ? operationalQuery.data?.service_charge_percent &&
+            Number(operationalQuery.data.service_charge_percent) > 0
+            ? Number(operationalQuery.data.service_charge_percent)
+            : 5
+          : 0,
+        rounding_increment: operationalQuery.data?.rounding_increment ?? 100,
+        pay_at_end: resolvedTaxRules.modelTagihanSession.includes("Pay at End"),
+      }),
+    onSuccess: () => {
+      setTaxRulesOverride({});
+      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.operational() });
+      showToast("✓ Pengaturan pajak, service charge & model session berhasil disimpan!");
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  });
+
   const showToast = (msg: string) => {
     toast.success(msg.replace(/^✓\s*/, ""));
   };
 
   const handleToggleMethod = (id: string) => {
-    setData((prev) => ({
+    setDraft((prev) => ({
       ...prev,
       methods: prev.methods.map((m) => (m.id === id ? { ...m, enabled: !m.enabled } : m)),
     }));
   };
 
   const handleAddMethod = (newMethod: PaymentMethodItem) => {
-    setData((prev) => ({
+    setDraft((prev) => ({
       ...prev,
       methods: [...prev.methods, newMethod],
     }));
@@ -68,46 +129,44 @@ export function AdminPembayaranView() {
     key: K,
     value: TaxRuleSettings[K],
   ) => {
-    setData((prev) => ({
-      ...prev,
-      taxRules: {
-        ...prev.taxRules,
-        [key]: value,
-      },
-    }));
+    setTaxRulesOverride((prev) => ({ ...prev, [key]: value }));
   };
 
   const handleSaveSettlement = (updated: SettlementAccount) => {
-    setData((prev) => ({
+    setDraft((prev) => ({
       ...prev,
       settlement: updated,
     }));
-    showToast("✓ Rekening bank settlement berhasil diperbarui & terverifikasi!");
+    showToast("✓ Rekening bank settlement diperbarui (konfigurasi lokal UI).");
   };
 
   const handleSaveGateway = (updated: GatewayCredential) => {
-    setData((prev) => ({
+    setDraft((prev) => ({
       ...prev,
       gateway: updated,
     }));
-    showToast("✓ Kredensial Payment Gateway & webhook callback berhasil disimpan!");
+    showToast("✓ Kredensial gateway sandbox disimpan (dikelola di env BE).");
   };
 
   const handleTestWebhook = () => {
-    showToast("✓ Webhook callback berhasil diuji! Response: 200 OK (Simulator PAID)");
+    showToast("✓ Webhook Midtrans sandbox siap menerima callback di /api/v1/webhooks/midtrans.");
   };
 
   const handleSaveChanges = () => {
-    showToast("✓ Pengaturan pembayaran, QRIS & pajak berhasil disimpan!");
+    saveMutation.mutate();
   };
 
   const handleResetToDefault = () => {
-    setData(DEFAULT_PEMBAYARAN_DATA);
-    showToast("✓ Seluruh pengaturan pembayaran dikembalikan ke standar awal.");
+    setDraft(DEFAULT_PEMBAYARAN_DATA);
+    setTaxRulesOverride({
+      pajakRestoranPB1: true,
+      serviceCharge: true,
+      modelTagihanSession: "Pay at End (Bayar Akhir)",
+    });
+    showToast("✓ Pengaturan dikembalikan ke standar default (klik Simpan untuk menerapkan).");
   };
 
-  // Dynamic status text matching selected model
-  const statusLine = `Outlet aktif: Senopati #01 · Model ${data.taxRules.modelTagihanSession.includes("Pay at End") ? "Pay at End (1 Table Session = 1 Tagihan)" : "Pay First (Bayar di Awal)"}.`;
+  const statusLine = `Outlet aktif: ${currentOutlet?.name ?? "Outlet"} · Model ${data.taxRules.modelTagihanSession.includes("Pay at End") ? "Pay at End (1 Table Session = 1 Tagihan)" : "Pay First (Bayar di Awal)"}.`;
 
   return (
     <div className="flex h-full min-w-0 flex-1 overflow-hidden bg-[#EEF0F4] font-sans antialiased select-none">
@@ -116,8 +175,8 @@ export function AdminPembayaranView() {
         {/* Topbar Header */}
         <AdminTopbar
           greeting="Pengaturan Pembayaran, QRIS & Pajak"
-          userName="Ana R."
-          userRole="Shift · Counter"
+          userName={user?.name}
+          userRole={user?.role}
         />
 
         {/* Dashboard Well / Content Scroll Area */}
@@ -142,14 +201,15 @@ export function AdminPembayaranView() {
                 {/* Btn · Simpan Perubahan */}
                 <button
                   type="button"
+                  disabled={saveMutation.isPending}
                   onClick={handleSaveChanges}
-                  className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-2 rounded-[8px] px-4 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 active:scale-98"
+                  className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-2 rounded-[8px] px-4 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 active:scale-98 disabled:opacity-60"
                   style={{
                     background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
                   }}
                 >
                   <Check className="h-4 w-4 text-white" />
-                  <span>Simpan Perubahan</span>
+                  <span>{saveMutation.isPending ? "Menyimpan..." : "Simpan Perubahan"}</span>
                 </button>
               </div>
             </div>

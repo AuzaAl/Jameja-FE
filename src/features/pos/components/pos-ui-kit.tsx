@@ -76,7 +76,8 @@ export function FulfilmentSegmentedControl({
   onChange,
   className,
 }: FulfilmentSegmentedControlProps) {
-  const options: FulfilmentType[] = ["Dine In", "Pickup", "Delivery"];
+  // Scope v1: Pickup & Delivery deferred post-launch per Scope-And-Gaps.
+  const options: FulfilmentType[] = ["Dine In"];
 
   return (
     <div

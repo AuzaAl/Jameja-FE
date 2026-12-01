@@ -17,6 +17,7 @@ interface OrderCatalogPanelProps {
   onReset: () => void;
   activeCategory: string;
   onCategoryChange: (cat: string) => void;
+  categories?: string[];
   viewMode: "grid" | "list";
   onViewModeChange: (mode: "grid" | "list") => void;
   filteredDishes: CatalogDish[];
@@ -30,6 +31,7 @@ export function OrderCatalogPanel({
   onReset,
   activeCategory,
   onCategoryChange,
+  categories,
   viewMode,
   onViewModeChange,
   filteredDishes,
@@ -69,7 +71,7 @@ export function OrderCatalogPanel({
         <PillTabRail
           id="pos-order-category-tabs"
           ariaLabel="Filter kategori menu"
-          options={ORDER_CATEGORIES.map((cat) => ({ id: cat, label: cat }))}
+          options={(categories ?? ORDER_CATEGORIES).map((cat) => ({ id: cat, label: cat }))}
           value={activeCategory}
           onChange={onCategoryChange}
         />

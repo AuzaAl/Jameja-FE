@@ -27,6 +27,8 @@ export interface PosPaymentModalProps {
     totalPaidRp: number;
     cashReceivedRp: number;
     changeRp: number;
+    reference?: string;
+    notes?: string;
   }) => void;
 }
 
@@ -536,6 +538,13 @@ export function PosPaymentModal({
                   totalPaidRp: effectiveTotal,
                   cashReceivedRp: activeTab === "tunai" ? cashReceived : effectiveTotal,
                   changeRp: activeTab === "tunai" ? Math.max(0, changeOrDiff) : 0,
+                  reference:
+                    activeTab === "edc"
+                      ? edcRef
+                      : activeTab === "lainnya"
+                        ? voucherCode
+                        : undefined,
+                  notes: activeTab === "edc" ? edcBank : undefined,
                 });
                 onClose();
               }}

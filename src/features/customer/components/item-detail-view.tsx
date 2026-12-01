@@ -1,14 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
 import { ChevronLeft, ShoppingCart } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 
 import { QuantityStepper } from "@/components/shared/quantity-stepper";
+import { fetchQrMenu, mapQrCategoriesToCustomerMenu } from "@/features/customer/api";
 import { MOCK_CUSTOMER_MENU } from "@/features/customer/data/mock-menu";
 import { CustomModifierDrawer } from "@/features/customer/components/custom-modifier-drawer";
+import { queryKeys } from "@/lib/query-keys";
 
 const SIZE_OPTIONS: { id: string; label: string; priceDelta: number }[] = [
   { id: "size-small", label: "Small", priceDelta: -8000 },
@@ -22,7 +25,22 @@ export interface ItemDetailViewProps {
 }
 
 export function ItemDetailView({ tableId, itemSlug }: ItemDetailViewProps) {
-  const menuItem = MOCK_CUSTOMER_MENU.find((m) => m.slug === itemSlug) || MOCK_CUSTOMER_MENU[0];
+  const menuQuery = useQuery({
+    queryKey: queryKeys.menu.list({ search: tableId }),
+    queryFn: () => fetchQrMenu(tableId),
+    retry: false,
+  });
+
+  const liveItems = useMemo(
+    () => mapQrCategoriesToCustomerMenu(menuQuery.data?.categories ?? []),
+    [menuQuery.data],
+  );
+
+  const menuItem =
+    liveItems.find((m) => m.slug === itemSlug || m.id === itemSlug) ||
+    MOCK_CUSTOMER_MENU.find((m) => m.slug === itemSlug) ||
+    liveItems[0] ||
+    MOCK_CUSTOMER_MENU[0];
 
   const [quantity, setQuantity] = useState(1);
   const [selectedSize, setSelectedSize] = useState<string>("size-medium");

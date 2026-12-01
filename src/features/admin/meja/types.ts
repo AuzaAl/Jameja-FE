@@ -6,6 +6,7 @@ export type TableFloorStatus = "Terisi" | "Tersedia" | "Billing" | "Reserved";
 
 export interface AdminTableItem {
   id: string;
+  areaId?: number | null;
   code: string; // e.g. "T-01"
   name: string; // e.g. "Meja T-01"
   area: string; // e.g. "Lantai 1 · Main Hall"
@@ -17,4 +18,5 @@ export interface AdminTableItem {
   x: number;
   y: number;
   qrCodeUrl?: string;
+  qrDownloadUrl?: string;
 }

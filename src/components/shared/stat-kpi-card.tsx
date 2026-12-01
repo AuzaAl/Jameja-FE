@@ -55,7 +55,7 @@ export function StatKpiCard({
   const deltaStyle = DELTA_STYLES[deltaTone];
 
   return (
-    <Card className={cn("py-0 shadow-xs", className)}>
+    <Card className={cn("bg-gray-1 00 py-0 inset-shadow-[0_0_24px_#FFFFFF]", className)}>
       <CardContent className="flex items-start justify-between gap-3 p-4">
         <div className="flex min-w-0 flex-col gap-1">
           <span className="text-[12px] font-medium text-[#71717A] dark:text-zinc-400">{label}</span>

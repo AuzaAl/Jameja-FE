@@ -1,17 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { Image as ImageIcon, Sparkles, Utensils } from "lucide-react";
+import { Image as ImageIcon, Sparkles, Trash2, Upload, Utensils } from "lucide-react";
 import { SelectField } from "@/components/shared/form-field";
 import { RightOverlayDrawer } from "@/components/shared/right-overlay-drawer";
+import type { MenuCategoryDto } from "../api";
 import type { AdminMenuItem, MenuCategory, KitchenStation, MenuStockStatus } from "../types";
+
+export interface AddMenuSubmitMeta {
+  categoryId?: number;
+  photoFile?: File | null;
+  removePhoto?: boolean;
+}
 
 interface AddMenuModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (item: AdminMenuItem) => void;
+  onSave: (item: AdminMenuItem, meta?: AddMenuSubmitMeta) => void | Promise<void>;
   editItem?: AdminMenuItem | null;
   categories?: string[];
+  categoryOptions?: MenuCategoryDto[];
+  isSubmitting?: boolean;
 }
 
 const DEFAULT_CATEGORIES: MenuCategory[] = [
@@ -35,33 +44,59 @@ const STATIONS: KitchenStation[] = [
 interface FormProps {
   editItem?: AdminMenuItem | null;
   categories: string[];
+  categoryOptions?: MenuCategoryDto[];
+  isSubmitting?: boolean;
   onClose: () => void;
-  onSave: (item: AdminMenuItem) => void;
+  onSave: (item: AdminMenuItem, meta?: AddMenuSubmitMeta) => void | Promise<void>;
 }
 
-function MenuForm({ editItem, categories, onClose, onSave }: FormProps) {
+function MenuForm({
+  editItem,
+  categories,
+  categoryOptions,
+  isSubmitting = false,
+  onClose,
+  onSave,
+}: FormProps) {
+  const defaultCategory =
+    editItem?.category ?? categoryOptions?.[0]?.name ?? categories[0] ?? "Curries & Mains";
+  const matchedOption = categoryOptions?.find((cat) => cat.name === defaultCategory);
+
   const [name, setName] = useState(editItem?.name ?? "");
-  const [sku, setSku] = useState(editItem?.sku ?? "SKU-NEW-01");
-  const [category, setCategory] = useState<MenuCategory>(editItem?.category ?? "Curries & Mains");
-  const [station, setStation] = useState<KitchenStation>(editItem?.station ?? "Curry Station");
-  const [costPrice, setCostPrice] = useState<number>(editItem?.costPrice ?? 20000);
+  const [sku, setSku] = useState(editItem?.sku ?? "MENU-BARU");
+  const [category, setCategory] = useState<MenuCategory>(defaultCategory);
+  const [categoryId, setCategoryId] = useState<number | undefined>(
+    editItem?.categoryId ?? matchedOption?.id ?? categoryOptions?.[0]?.id,
+  );
+  const [station, setStation] = useState<KitchenStation>(
+    editItem?.station ?? matchedOption?.station_label ?? "Dapur",
+  );
+  const [costPrice, setCostPrice] = useState<number>(editItem?.costPrice ?? 0);
   const [sellingPrice, setSellingPrice] = useState<number>(editItem?.sellingPrice ?? 45000);
   const [status, setStatus] = useState<MenuStockStatus>(editItem?.status ?? "available");
-  const [image, setImage] = useState(
-    editItem?.image ??
-      "https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?w=600&auto=format&fit=crop&q=80",
-  );
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
 
   const marginPercent =
     sellingPrice > 0 ? Number((((sellingPrice - costPrice) / sellingPrice) * 100).toFixed(1)) : 0;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleCategoryChange = (val: string) => {
+    setCategory(val);
+    const found = categoryOptions?.find((opt) => opt.name === val);
+    if (found) {
+      setCategoryId(found.id);
+      setStation(found.station_label || (found.station === "bar" ? "Bar" : "Dapur"));
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
 
     const newItem: AdminMenuItem = {
       id: editItem ? editItem.id : `item-${Date.now()}`,
-      sku: sku.trim() || `SKU-${Date.now().toString().slice(-4)}`,
+      categoryId,
+      sku: sku.trim() || `MENU-${Date.now().toString().slice(-4)}`,
       name: name.trim(),
       category,
       station,
@@ -69,13 +104,16 @@ function MenuForm({ editItem, categories, onClose, onSave }: FormProps) {
       sellingPrice: Number(sellingPrice) || 0,
       marginPercent,
       status,
-      image:
-        image.trim() ||
-        "https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?w=600&auto=format&fit=crop&q=80",
+      image: editItem?.image ?? "",
+      photoUrl: removePhoto ? null : editItem?.photoUrl,
     };
 
-    onSave(newItem);
-    onClose();
+    try {
+      await onSave(newItem, { categoryId, photoFile, removePhoto });
+      onClose();
+    } catch {
+      // Mutation onError handles user feedback cleanly without closing the drawer.
+    }
   };
 
   return (
@@ -111,19 +149,28 @@ function MenuForm({ editItem, categories, onClose, onSave }: FormProps) {
         <SelectField
           label="Kategori"
           value={category}
-          onValueChange={(val) => setCategory(val as MenuCategory)}
+          onValueChange={handleCategoryChange}
           options={categories.map((cat) => ({ value: cat, label: cat }))}
           className="[&_label]:text-[12px] [&_label]:text-zinc-700"
           triggerClassName="h-[38px] rounded-[8px] border border-[#D4D4D8] bg-[#F8F8FA] px-3 text-[13px] text-zinc-900 transition-all focus-visible:border-[#71717A] focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-[#09090B]/10"
         />
-        <SelectField
-          label="Kitchen Station"
-          value={station}
-          onValueChange={(val) => setStation(val as KitchenStation)}
-          options={STATIONS.map((st) => ({ value: st, label: st }))}
-          className="[&_label]:text-[12px] [&_label]:text-zinc-700"
-          triggerClassName="h-[38px] rounded-[8px] border border-[#D4D4D8] bg-[#F8F8FA] px-3 text-[13px] text-zinc-900 transition-all focus-visible:border-[#71717A] focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-[#09090B]/10"
-        />
+        {categoryOptions ? (
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[12px] font-medium text-zinc-700">Kitchen Station</label>
+            <div className="flex h-[38px] items-center rounded-[8px] border border-[#E4E4E7] bg-[#F4F4F5] px-3 text-[13px] font-medium text-zinc-700">
+              {station} (otomatis dari kategori)
+            </div>
+          </div>
+        ) : (
+          <SelectField
+            label="Kitchen Station"
+            value={station}
+            onValueChange={(val) => setStation(val as KitchenStation)}
+            options={STATIONS.map((st) => ({ value: st, label: st }))}
+            className="[&_label]:text-[12px] [&_label]:text-zinc-700"
+            triggerClassName="h-[38px] rounded-[8px] border border-[#D4D4D8] bg-[#F8F8FA] px-3 text-[13px] text-zinc-900 transition-all focus-visible:border-[#71717A] focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-[#09090B]/10"
+          />
+        )}
       </div>
 
       {/* Cost Price, Selling Price & Calculated Margin */}
@@ -189,19 +236,49 @@ function MenuForm({ editItem, categories, onClose, onSave }: FormProps) {
         </div>
       </div>
 
-      {/* Photo URL */}
+      {/* Photo Upload */}
       <div className="flex flex-col gap-1.5">
         <label className="flex items-center gap-1.5 text-[12px] font-medium text-zinc-700">
           <ImageIcon className="h-3.5 w-3.5 text-zinc-500" />
-          <span>Foto Makanan (URL)</span>
+          <span>Foto Menu (JPG, PNG, WEBP maks. 5MB)</span>
         </label>
-        <input
-          type="url"
-          value={image}
-          onChange={(e) => setImage(e.target.value)}
-          placeholder="https://..."
-          className="h-[38px] rounded-[8px] border border-[#D4D4D8] bg-[#F8F8FA] px-3 font-mono text-[13px] text-zinc-900 transition-all outline-none placeholder:text-[#71717A] focus:border-[#71717A] focus:bg-white focus:ring-2 focus:ring-[#09090B]/10"
-        />
+        <div className="flex items-center gap-2">
+          <label className="border-specular-neutral flex h-[38px] flex-1 cursor-pointer items-center gap-2 rounded-[8px] bg-[#F8F8FA] px-3 text-[12.5px] font-medium text-zinc-700 transition-colors hover:bg-zinc-100">
+            <Upload className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+            <span className="truncate">
+              {photoFile
+                ? photoFile.name
+                : removePhoto
+                  ? "Foto akan dihapus"
+                  : editItem?.photoUrl
+                    ? "Ganti foto menu tersimpan"
+                    : "Pilih file foto..."}
+            </span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0] ?? null;
+                setPhotoFile(file);
+                if (file) setRemovePhoto(false);
+              }}
+            />
+          </label>
+          {(photoFile || (editItem?.photoUrl && !removePhoto)) && (
+            <button
+              type="button"
+              onClick={() => {
+                setPhotoFile(null);
+                setRemovePhoto(true);
+              }}
+              className="border-specular-neutral flex h-[38px] cursor-pointer items-center gap-1 rounded-[8px] bg-white px-3 text-[12px] font-medium text-rose-600 hover:bg-rose-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Hapus</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Drawer Footer */}
@@ -209,19 +286,23 @@ function MenuForm({ editItem, categories, onClose, onSave }: FormProps) {
         <button
           type="button"
           onClick={onClose}
-          className="border-specular-neutral h-[38px] cursor-pointer rounded-[10px] bg-white px-4 text-[13px] font-medium text-zinc-600 transition-all hover:bg-zinc-50 active:scale-95"
+          disabled={isSubmitting}
+          className="border-specular-neutral h-[38px] cursor-pointer rounded-[10px] bg-white px-4 text-[13px] font-medium text-zinc-600 transition-all hover:bg-zinc-50 active:scale-95 disabled:opacity-50"
         >
           Batal
         </button>
         <button
           type="submit"
-          className="border-specular-primary flex h-[38px] cursor-pointer items-center gap-1.5 rounded-[10px] px-5 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 active:scale-95"
+          disabled={isSubmitting}
+          className="border-specular-primary flex h-[38px] cursor-pointer items-center gap-1.5 rounded-[10px] px-5 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 active:scale-95 disabled:opacity-60"
           style={{
             background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
           }}
         >
           <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-          <span>{editItem ? "Simpan Perubahan" : "Simpan Menu"}</span>
+          <span>
+            {isSubmitting ? "Menyimpan..." : editItem ? "Simpan Perubahan" : "Simpan Menu"}
+          </span>
         </button>
       </div>
     </form>
@@ -234,6 +315,8 @@ export function AddMenuModal({
   onSave,
   editItem,
   categories = DEFAULT_CATEGORIES,
+  categoryOptions,
+  isSubmitting = false,
 }: AddMenuModalProps) {
   return (
     <RightOverlayDrawer
@@ -248,6 +331,8 @@ export function AddMenuModal({
         key={editItem ? editItem.id : "new"}
         editItem={editItem}
         categories={categories}
+        categoryOptions={categoryOptions}
+        isSubmitting={isSubmitting}
         onClose={onClose}
         onSave={onSave}
       />

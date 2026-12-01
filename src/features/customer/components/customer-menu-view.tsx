@@ -1,19 +1,26 @@
 "use client";
 
-import { useMemo, useEffect } from "react";
+import { useMemo, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Coffee, Utensils, Cookie, Croissant, LayoutGrid, ChefHat, Clock } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { HeaderDarkCard } from "@/features/customer/components/header-dark-card";
 import { DishMenuCard } from "@/features/customer/components/dish-menu-card";
 import { FloatingCartDock } from "@/features/customer/components/floating-cart-dock";
-import { MOCK_CUSTOMER_MENU } from "@/features/customer/data/mock-menu";
+import {
+  fetchQrMenu,
+  fetchQrSession,
+  mapQrCategoriesToCustomerMenu,
+} from "@/features/customer/api";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 import type { CustomerMenuItem } from "@/features/customer/types";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
 
 const CATEGORY_TILES = [
   { id: "Minuman", label: "Minuman", icon: Coffee },
@@ -23,14 +30,78 @@ const CATEGORY_TILES = [
   { id: "Lainnya", label: "Lainnya", icon: LayoutGrid },
 ] as const;
 
+const PROMO_BANNERS = [
+  {
+    id: "paket-spesial",
+    eyebrow: "Diskon Terbatas!",
+    title: "Paket Spesial JaMeja",
+    subtitle: "Diskon 25% Butter Chicken & Naan hangat",
+    cta: "Pesan Sekarang",
+    slug: "butter-chicken",
+    image:
+      "https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?w=400&auto=format&fit=crop&q=80",
+  },
+  {
+    id: "segar-siang",
+    eyebrow: "Promo Minuman",
+    title: "Mango Lassi & Mocktail",
+    subtitle: "Hemat Rp 15.000 dengan kode JAMEJA15",
+    cta: "Lihat Menu",
+    slug: "mango-lassi",
+    image:
+      "https://images.unsplash.com/photo-1546173159-315724a31696?w=400&auto=format&fit=crop&q=80",
+  },
+  {
+    id: "naan-hangat",
+    eyebrow: "Favorit Meja",
+    title: "Garlic Butter Naan",
+    subtitle: "Dipanggang fresh dari tandoor dapur kami",
+    cta: "Pesan Sekarang",
+    slug: "garlic-butter-naan",
+    image:
+      "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=400&auto=format&fit=crop&q=80",
+  },
+] as const;
+
 export interface CustomerMenuViewProps {
   tableId: string;
 }
 
 export function CustomerMenuView({ tableId }: CustomerMenuViewProps) {
+  const router = useRouter();
   const searchParams = useSearchParams();
+  const [activePromoIdx, setActivePromoIdx] = useState(0);
+
+  const menuQuery = useQuery({
+    queryKey: queryKeys.menu.list({ search: tableId }),
+    queryFn: () => fetchQrMenu(tableId),
+    retry: false,
+  });
+
+  const sessionQuery = useQuery({
+    queryKey: queryKeys.tableSession.byQrToken(tableId),
+    queryFn: () => fetchQrSession(tableId),
+    retry: false,
+  });
+
+  useEffect(() => {
+    const err = menuQuery.isError ? toApiError(menuQuery.error) : null;
+    if (err && (err.status === 404 || err.status === 409)) {
+      router.replace(`/qr/${encodeURIComponent(tableId)}/expired` as Route);
+    }
+  }, [menuQuery.isError, menuQuery.error, router, tableId]);
+
   const formattedTable =
-    tableId.startsWith("T-") && tableId.length === 3 ? `T-0${tableId.slice(2)}` : tableId;
+    sessionQuery.data?.table.code ??
+    menuQuery.data?.table.code ??
+    (tableId.startsWith("T-") && tableId.length === 3 ? `T-0${tableId.slice(2)}` : tableId);
+
+  const liveMenuItems = useMemo(() => {
+    const items = mapQrCategoriesToCustomerMenu(menuQuery.data?.categories ?? []);
+    return items.map((item, idx) =>
+      idx < 3 && !item.isSoldOut ? { ...item, isPopular: true } : item,
+    );
+  }, [menuQuery.data]);
 
   const {
     searchQuery,
@@ -55,8 +126,14 @@ export function CustomerMenuView({ tableId }: CustomerMenuViewProps) {
     }
   }, [isReset, resetSession]);
 
+  const serverSession = sessionQuery.data?.session ?? null;
   const hasActiveKitchenOrder =
-    !isForceNew && (isForceActive || (batches.length > 0 && sessionStatus === "in_kitchen"));
+    !isForceNew &&
+    (isForceActive ||
+      Boolean(
+        serverSession && serverSession.status !== "paid" && serverSession.status !== "cancelled",
+      ) ||
+      (batches.length > 0 && sessionStatus === "in_kitchen"));
 
   const activeBatch = batches[batches.length - 1];
 
@@ -67,18 +144,18 @@ export function CustomerMenuView({ tableId }: CustomerMenuViewProps) {
     });
   };
 
-  const popularDishes = useMemo(() => MOCK_CUSTOMER_MENU.filter((i) => i.isPopular), []);
+  const popularDishes = useMemo(() => liveMenuItems.filter((i) => i.isPopular), [liveMenuItems]);
   const mainDishes = useMemo(
-    () => MOCK_CUSTOMER_MENU.filter((i) => i.category === "Makanan" && !i.isPopular),
-    [],
+    () => liveMenuItems.filter((i) => i.category === "Makanan" && !i.isPopular),
+    [liveMenuItems],
   );
   const snacksAndSides = useMemo(
-    () => MOCK_CUSTOMER_MENU.filter((i) => i.category === "Camilan"),
-    [],
+    () => liveMenuItems.filter((i) => i.category === "Camilan"),
+    [liveMenuItems],
   );
   const coldBeverages = useMemo(
-    () => MOCK_CUSTOMER_MENU.filter((i) => i.category === "Minuman"),
-    [],
+    () => liveMenuItems.filter((i) => i.category === "Minuman"),
+    [liveMenuItems],
   );
 
   const filteredDishes = useMemo(() => {
@@ -88,7 +165,7 @@ export function CustomerMenuView({ tableId }: CustomerMenuViewProps) {
     ) {
       return null;
     }
-    return MOCK_CUSTOMER_MENU.filter((item) => {
+    return liveMenuItems.filter((item) => {
       let matchCategory = true;
       if (selectedCategory === "Minuman") {
         matchCategory = item.category === "Minuman";
@@ -107,10 +184,11 @@ export function CustomerMenuView({ tableId }: CustomerMenuViewProps) {
 
       return matchCategory && matchSearch;
     });
-  }, [searchQuery, selectedCategory]);
+  }, [searchQuery, selectedCategory, liveMenuItems]);
 
   const activeCategory =
     selectedCategory === "Semua" || !selectedCategory ? "Minuman" : selectedCategory;
+  const isShowingAll = selectedCategory === "Semua Menu";
 
   const handleCategoryClick = (catId: string) => {
     if (activeCategory === catId) {
@@ -124,6 +202,7 @@ export function CustomerMenuView({ tableId }: CustomerMenuViewProps) {
     <div className="flex min-h-dvh flex-col bg-[#FAFAFA] pb-28 text-[#09090B]">
       <HeaderDarkCard
         tableId={tableId}
+        displayTableCode={formattedTable}
         showSearch={true}
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
@@ -157,13 +236,71 @@ export function CustomerMenuView({ tableId }: CustomerMenuViewProps) {
           </div>
         )}
 
+        {/* Promo Carousel Banner */}
+        {(() => {
+          const promo = PROMO_BANNERS[activePromoIdx];
+          return (
+            <section aria-label="Promo Spesial" className="space-y-2.5">
+              <div className="border-specular-status relative flex items-center justify-between gap-3 overflow-hidden rounded-[18px] bg-gradient-to-br from-[#F59E0B] to-[#F58B0B] px-4 py-4 shadow-xs [--specular-color:#F59E0B]">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <span className="block text-[11px] font-semibold text-[#78350F]">
+                    {promo.eyebrow}
+                  </span>
+                  <h2 className="text-[17px] leading-tight font-bold tracking-tight text-white">
+                    {promo.title}
+                  </h2>
+                  <p className="text-[11.5px] leading-snug text-white/90">{promo.subtitle}</p>
+                  <div className="pt-1.5">
+                    <Link
+                      href={`/qr/${tableId}/menu/${promo.slug}` as Route}
+                      className="inline-flex h-8 items-center justify-center rounded-full bg-[#09090B] px-3.5 text-[11.5px] font-semibold text-white transition hover:bg-zinc-800 active:scale-95"
+                    >
+                      {promo.cta}
+                    </Link>
+                  </div>
+                </div>
+
+                <div className="relative size-[84px] shrink-0 overflow-hidden rounded-full border-2 border-white/50 bg-white/15 shadow-md">
+                  <Image
+                    src={promo.image}
+                    alt={promo.title}
+                    fill
+                    unoptimized
+                    sizes="84px"
+                    className="object-cover"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-center gap-1.5">
+                {PROMO_BANNERS.map((item, idx) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-label={`Lihat promo ${idx + 1}`}
+                    onClick={() => setActivePromoIdx(idx)}
+                    className={`h-1.5 cursor-pointer rounded-full transition-all ${
+                      activePromoIdx === idx ? "w-4 bg-[#F59E0B]" : "w-1.5 bg-zinc-300"
+                    }`}
+                  />
+                ))}
+              </div>
+            </section>
+          );
+        })()}
+
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
             <h2 className="text-[15px] font-semibold text-[#09090B]">Kategori Hidangan</h2>
             <button
               type="button"
+              aria-pressed={isShowingAll}
               onClick={() => setSelectedCategory("Semua Menu")}
-              className="text-[12px] font-medium text-zinc-400 transition-colors hover:text-zinc-600"
+              className={`cursor-pointer text-[12px] transition-colors ${
+                isShowingAll
+                  ? "font-semibold text-[#D97706]"
+                  : "font-medium text-zinc-400 hover:text-zinc-700"
+              }`}
             >
               Lihat Semua
             </button>
@@ -234,8 +371,13 @@ export function CustomerMenuView({ tableId }: CustomerMenuViewProps) {
                 <h2 className="text-[15px] font-semibold text-[#09090B]">Menu Populer</h2>
                 <button
                   type="button"
+                  aria-pressed={isShowingAll}
                   onClick={() => setSelectedCategory("Semua Menu")}
-                  className="text-[12px] font-medium text-zinc-400 transition-colors hover:text-zinc-600"
+                  className={`cursor-pointer text-[12px] transition-colors ${
+                    isShowingAll
+                      ? "font-semibold text-[#D97706]"
+                      : "font-medium text-zinc-400 hover:text-zinc-700"
+                  }`}
                 >
                   Lihat Semua
                 </button>

@@ -13,8 +13,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import type { SalesReportDto } from "@/features/admin/reports/api";
 
-type OrderTab = "all" | "dine_in" | "takeaway";
+type OrderTab = "all" | "cash" | "non_cash";
 type PeriodMode = "Yearly" | "H2";
 
 interface CashFlowPoint {
@@ -24,65 +25,8 @@ interface CashFlowPoint {
   isDefaultPeak?: boolean;
 }
 
-const DATA_BY_TAB: Record<OrderTab, { total: string; points: CashFlowPoint[] }> = {
-  all: {
-    total: "$342,323.44",
-    points: [
-      { month: "Jan", fullLabel: "January 2025", value: 12400 },
-      { month: "Feb", fullLabel: "February 2025", value: 18200 },
-      { month: "Mar", fullLabel: "March 2025", value: 15100 },
-      { month: "Apr", fullLabel: "April 2025", value: 21400 },
-      { month: "May", fullLabel: "May 2025", value: 16800 },
-      { month: "Jun", fullLabel: "June 2025", value: 23900 },
-      { month: "Jul", fullLabel: "July 2025", value: 19100 },
-      { month: "Aug", fullLabel: "August 2025", value: 28689.2, isDefaultPeak: true },
-      { month: "Sep", fullLabel: "September 2025", value: 20500 },
-      { month: "Oct", fullLabel: "October 2025", value: 22400 },
-      { month: "Nov", fullLabel: "November 2025", value: 17600 },
-      { month: "Dec", fullLabel: "December 2025", value: 25300 },
-    ],
-  },
-  dine_in: {
-    total: "$248,910.20",
-    points: [
-      { month: "Jan", fullLabel: "January 2025", value: 9100 },
-      { month: "Feb", fullLabel: "February 2025", value: 13400 },
-      { month: "Mar", fullLabel: "March 2025", value: 11200 },
-      { month: "Apr", fullLabel: "April 2025", value: 15900 },
-      { month: "May", fullLabel: "May 2025", value: 12500 },
-      { month: "Jun", fullLabel: "June 2025", value: 17800 },
-      { month: "Jul", fullLabel: "July 2025", value: 14100 },
-      { month: "Aug", fullLabel: "August 2025", value: 21450.5, isDefaultPeak: true },
-      { month: "Sep", fullLabel: "September 2025", value: 15200 },
-      { month: "Oct", fullLabel: "October 2025", value: 16800 },
-      { month: "Nov", fullLabel: "November 2025", value: 13100 },
-      { month: "Dec", fullLabel: "December 2025", value: 18900 },
-    ],
-  },
-  takeaway: {
-    total: "$93,413.24",
-    points: [
-      { month: "Jan", fullLabel: "January 2025", value: 3300 },
-      { month: "Feb", fullLabel: "February 2025", value: 4800 },
-      { month: "Mar", fullLabel: "March 2025", value: 3900 },
-      { month: "Apr", fullLabel: "April 2025", value: 5500 },
-      { month: "May", fullLabel: "May 2025", value: 4300 },
-      { month: "Jun", fullLabel: "June 2025", value: 6100 },
-      { month: "Jul", fullLabel: "July 2025", value: 5000 },
-      { month: "Aug", fullLabel: "August 2025", value: 7238.7, isDefaultPeak: true },
-      { month: "Sep", fullLabel: "September 2025", value: 5300 },
-      { month: "Oct", fullLabel: "October 2025", value: 5600 },
-      { month: "Nov", fullLabel: "November 2025", value: 4500 },
-      { month: "Dec", fullLabel: "December 2025", value: 6400 },
-    ],
-  },
-};
-
 function formatCurrency(value: number): string {
-  return `$${value.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+  return `Rp ${Math.round(value).toLocaleString("id-ID")}`;
 }
 
 interface CustomTooltipProps {
@@ -104,15 +48,46 @@ function CashFlowTooltip({ active, payload }: CustomTooltipProps) {
   );
 }
 
-export function CashFlowBarChartCard() {
+interface CashFlowBarChartCardProps {
+  yearlyReport?: SalesReportDto;
+}
+
+export function CashFlowBarChartCard({ yearlyReport }: CashFlowBarChartCardProps) {
   const [activeTab, setActiveTab] = useState<OrderTab>("all");
   const [period, setPeriod] = useState<PeriodMode>("Yearly");
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
-  const currentData = DATA_BY_TAB[activeTab];
+  const currentData = useMemo(() => {
+    const series = yearlyReport?.series ?? [];
+    const mapped = series.map((pt) => {
+      const value =
+        activeTab === "cash"
+          ? pt.cash_sales
+          : activeTab === "non_cash"
+            ? pt.non_cash_sales
+            : pt.net_sales;
+      return {
+        month: pt.period,
+        fullLabel: pt.period,
+        value,
+      };
+    });
+    const maxVal = Math.max(...mapped.map((m) => m.value), 0);
+    const total = mapped.reduce((sum, m) => sum + m.value, 0);
+    return {
+      total: formatCurrency(total),
+      points: mapped.map((m) => ({
+        ...m,
+        isDefaultPeak: maxVal > 0 && m.value === maxVal,
+      })),
+    };
+  }, [activeTab, yearlyReport]);
+
   const chartData = useMemo(() => {
-    return period === "Yearly" ? currentData.points : currentData.points.slice(6);
+    return period === "Yearly" ? currentData.points : currentData.points.slice(-6);
   }, [currentData.points, period]);
+
+  const maxAxis = Math.max(...chartData.map((d) => d.value), 1000);
 
   return (
     <div className="border-specular-neutral flex w-full flex-col justify-between rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.02)] select-none">
@@ -144,9 +119,9 @@ export function CashFlowBarChartCard() {
       <div className="mt-2.5 flex items-center gap-2">
         {(
           [
-            { key: "all", label: "All Orders" },
-            { key: "dine_in", label: "Dine-in" },
-            { key: "takeaway", label: "Takeaway" },
+            { key: "all", label: "All Sales" },
+            { key: "cash", label: "Tunai" },
+            { key: "non_cash", label: "Non-Tunai" },
           ] as const
         ).map((tab) => (
           <button
@@ -200,9 +175,10 @@ export function CashFlowBarChartCard() {
               axisLine={false}
               tickLine={false}
               tick={{ fill: "#9CA3AF", fontSize: 11 }}
-              tickFormatter={(v: number) => `${Math.round(v / 1000)}k`}
-              domain={[0, 30000]}
-              ticks={[0, 10000, 20000, 30000]}
+              tickFormatter={(v: number) =>
+                v >= 1000000 ? `${(v / 1000000).toFixed(1)}jt` : `${Math.round(v / 1000)}k`
+              }
+              domain={[0, maxAxis]}
             />
 
             <Tooltip

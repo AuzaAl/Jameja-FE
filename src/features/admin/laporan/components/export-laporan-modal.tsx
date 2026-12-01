@@ -18,9 +18,10 @@ interface ExportLaporanModalProps {
   dateRange: string;
   outlet: string;
   reportData: Omit<ReportExportPayload, "period" | "dateRange" | "outlet" | "sections">;
+  onBackendExport?: (format: "csv" | "xlsx") => Promise<string>;
 }
 
-type ExportFormat = "pdf" | "csv";
+type ExportFormat = "pdf" | "csv" | "xlsx";
 
 const SECTION_OPTIONS: Array<{
   key: ExportSectionKey;
@@ -41,8 +42,10 @@ export function ExportLaporanModal({
   dateRange,
   outlet,
   reportData,
+  onBackendExport,
 }: ExportLaporanModalProps) {
   const [format, setFormat] = useState<ExportFormat>("pdf");
+  const [isExporting, setIsExporting] = useState(false);
   const [selectedSections, setSelectedSections] = useState<ExportSectionKey[]>([
     "kpi",
     "dailyTrend",
@@ -78,8 +81,8 @@ export function ExportLaporanModal({
     }
   };
 
-  const handleConfirmExport = () => {
-    if (selectedSections.length === 0) return;
+  const handleConfirmExport = async () => {
+    if (selectedSections.length === 0 || isExporting) return;
 
     const payload: ReportExportPayload = {
       period,
@@ -89,15 +92,22 @@ export function ExportLaporanModal({
       ...reportData,
     };
 
-    if (format === "csv") {
-      const fileName = exportReportToCsv(payload);
-      toast.success(`Laporan CSV (${fileName}) berhasil diunduh.`);
-    } else {
-      exportReportToPdf(payload);
-      toast.success(`Menyiapkan dokumen PDF untuk ${period} (${outlet}).`);
+    try {
+      setIsExporting(true);
+      if (format === "pdf") {
+        exportReportToPdf(payload);
+        toast.success(`Menyiapkan dokumen PDF untuk ${period} (${outlet}).`);
+      } else if (onBackendExport) {
+        const fileName = await onBackendExport(format);
+        toast.success(`Laporan ${format.toUpperCase()} (${fileName}) berhasil diunduh.`);
+      } else {
+        const fileName = exportReportToCsv(payload);
+        toast.success(`Laporan CSV (${fileName}) berhasil diunduh.`);
+      }
+      onClose();
+    } finally {
+      setIsExporting(false);
     }
-
-    onClose();
   };
 
   return (
@@ -137,7 +147,7 @@ export function ExportLaporanModal({
           {/* Format Selection */}
           <div className="flex flex-col gap-2">
             <span className="text-[12px] font-semibold text-[#18181B]">Pilih Format Dokumen</span>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {/* PDF Option */}
               <button
                 type="button"
@@ -158,11 +168,9 @@ export function ExportLaporanModal({
                   />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[13px] font-semibold text-[#09090B]">PDF (.pdf)</span>
-                  </div>
-                  <p className="mt-0.5 text-[11.5px] leading-snug text-[#71717A]">
-                    Format cetak &amp; arsip manajemen
+                  <span className="text-[13px] font-semibold text-[#09090B]">PDF</span>
+                  <p className="mt-0.5 text-[11px] leading-snug text-[#71717A]">
+                    Cetak &amp; arsip
                   </p>
                 </div>
                 {format === "pdf" && (
@@ -192,14 +200,34 @@ export function ExportLaporanModal({
                   />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[13px] font-semibold text-[#09090B]">CSV (.csv)</span>
-                  </div>
-                  <p className="mt-0.5 text-[11.5px] leading-snug text-[#71717A]">
-                    Data tabel untuk Excel &amp; Sheets
-                  </p>
+                  <span className="text-[13px] font-semibold text-[#09090B]">CSV</span>
+                  <p className="mt-0.5 text-[11px] leading-snug text-[#71717A]">Tabel mentah</p>
                 </div>
                 {format === "csv" && (
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-white">
+                    <Check className="h-3 w-3 stroke-[2.5]" />
+                  </span>
+                )}
+              </button>
+
+              {/* XLSX Option */}
+              <button
+                type="button"
+                onClick={() => setFormat("xlsx")}
+                className={`relative flex cursor-pointer items-center gap-3 rounded-[12px] border p-3.5 text-left transition-all active:scale-[0.99] ${
+                  format === "xlsx"
+                    ? "border-[#2563EB] bg-[#EFF6FF]/60 shadow-2xs"
+                    : "border-[#D4D4D8] bg-white hover:border-[#A1A1AA] hover:bg-zinc-50/70"
+                }`}
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#ECFDF5] font-mono text-[11px] font-bold text-[#065F46] ring-1 ring-[#A7F3D0]">
+                  XLS
+                </div>
+                <div className="min-w-0 flex-1">
+                  <span className="text-[13px] font-semibold text-[#09090B]">Excel</span>
+                  <p className="mt-0.5 text-[11px] leading-snug text-[#71717A]">File .xlsx</p>
+                </div>
+                {format === "xlsx" && (
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-white">
                     <Check className="h-3 w-3 stroke-[2.5]" />
                   </span>
@@ -269,7 +297,7 @@ export function ExportLaporanModal({
           </button>
           <button
             type="button"
-            disabled={selectedSections.length === 0}
+            disabled={selectedSections.length === 0 || isExporting}
             onClick={handleConfirmExport}
             style={{
               background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
@@ -277,7 +305,15 @@ export function ExportLaporanModal({
             className="border-specular-primary flex h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] px-4 text-[13px] font-semibold whitespace-nowrap text-white shadow-xs transition-all hover:opacity-95 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Download className="h-3.5 w-3.5 text-white" />
-            <span>{format === "pdf" ? "Export PDF" : "Export CSV"}</span>
+            <span>
+              {isExporting
+                ? "Mengunduh..."
+                : format === "pdf"
+                  ? "Export PDF"
+                  : format === "xlsx"
+                    ? "Export Excel"
+                    : "Export CSV"}
+            </span>
           </button>
         </div>
       </div>

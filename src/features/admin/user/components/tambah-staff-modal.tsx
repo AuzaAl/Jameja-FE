@@ -5,16 +5,28 @@ import { UserPlus } from "lucide-react";
 import { RightOverlayDrawer } from "@/components/shared/right-overlay-drawer";
 import type { StaffItem, RoleType } from "../types";
 
+export interface TambahStaffSubmitMeta {
+  password: string;
+}
+
 interface TambahStaffModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAdd: (newStaff: Omit<StaffItem, "id">) => void;
+  onAdd: (newStaff: Omit<StaffItem, "id">, meta: TambahStaffSubmitMeta) => void | Promise<void>;
   staffCount: number;
+  isSubmitting?: boolean;
 }
 
-export function TambahStaffModal({ isOpen, onClose, onAdd, staffCount }: TambahStaffModalProps) {
+export function TambahStaffModal({
+  isOpen,
+  onClose,
+  onAdd,
+  staffCount,
+  isSubmitting = false,
+}: TambahStaffModalProps) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [roleType, setRoleType] = useState<RoleType>("Kasir");
   const [roleTitle, setRoleTitle] = useState("");
   const [pinCode, setPinCode] = useState("123456");
@@ -29,9 +41,9 @@ export function TambahStaffModal({ isOpen, onClose, onAdd, staffCount }: TambahS
 
   const pinSuffix = pinCode.slice(-2) || "56";
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || password.length < 8) return;
 
     const initials = name
       .trim()
@@ -46,29 +58,37 @@ export function TambahStaffModal({ isOpen, onClose, onAdd, staffCount }: TambahS
       (roleType === "Kasir"
         ? `Kasir Counter #${staffCount + 1}`
         : roleType === "Manager"
-          ? "Floor Manager"
+          ? "Supervisor Outlet"
           : roleType === "Waiter"
             ? "Waiter Service"
             : roleType === "Kitchen"
               ? "Kitchen Staff"
               : "Barista");
 
-    onAdd({
-      name,
-      email: email.trim() || `${name.toLowerCase().replace(/\s+/g, ".")}@jameja.id`,
-      initials,
-      roleType,
-      roleTitle: formattedRoleTitle,
-      pinCode,
-      pinDisplay: `•••• ${pinSuffix}`,
-      status: "Off-Duty",
-      isActive,
-    });
+    try {
+      await onAdd(
+        {
+          name,
+          email: email.trim() || `${name.toLowerCase().replace(/\s+/g, ".")}@jameja.id`,
+          initials,
+          roleType,
+          roleTitle: formattedRoleTitle,
+          pinCode,
+          pinDisplay: `•••• ${pinSuffix}`,
+          status: "Off-Duty",
+          isActive,
+        },
+        { password },
+      );
 
-    setName("");
-    setEmail("");
-    setRoleTitle("");
-    onClose();
+      setName("");
+      setEmail("");
+      setPassword("");
+      setRoleTitle("");
+      onClose();
+    } catch {
+      // Mutation handles error toast.
+    }
   };
 
   return (
@@ -103,9 +123,28 @@ export function TambahStaffModal({ isOpen, onClose, onAdd, staffCount }: TambahS
           <div className="flex h-[38px] items-center rounded-[10px] border border-[#D4D4D8] bg-[#F8F8FA] px-3 transition-all focus-within:border-[#71717A] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#09090B]/10">
             <input
               type="email"
+              required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="rian@jameja.id"
+              className="w-full bg-transparent text-[13px] text-[#09090B] placeholder:text-[#71717A] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        {/* Field: Password Awal */}
+        <div className="flex flex-col gap-1.5">
+          <label className="text-[12px] font-medium text-[#18181B]">
+            Password Awal (Min. 8 karakter)
+          </label>
+          <div className="flex h-[38px] items-center rounded-[10px] border border-[#D4D4D8] bg-[#F8F8FA] px-3 transition-all focus-within:border-[#71717A] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#09090B]/10">
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Minimal 8 karakter"
               className="w-full bg-transparent text-[13px] text-[#09090B] placeholder:text-[#71717A] focus:outline-none"
             />
           </div>
@@ -128,7 +167,7 @@ export function TambahStaffModal({ isOpen, onClose, onAdd, staffCount }: TambahS
                       : "bg-[#F4F4F5] text-[#52525B] hover:text-[#09090B]"
                   }`}
                 >
-                  {r}
+                  {r === "Manager" ? "Supervisor" : r}
                 </button>
               );
             })}
@@ -188,12 +227,13 @@ export function TambahStaffModal({ isOpen, onClose, onAdd, staffCount }: TambahS
           </button>
           <button
             type="submit"
-            className="border-specular-primary flex h-[36px] cursor-pointer items-center justify-center rounded-[10px] px-4 text-[13px] font-medium text-white shadow-xs transition-opacity hover:opacity-95"
+            disabled={isSubmitting}
+            className="border-specular-primary flex h-[36px] cursor-pointer items-center justify-center rounded-[10px] px-4 text-[13px] font-medium text-white shadow-xs transition-opacity hover:opacity-95 disabled:opacity-60"
             style={{
               background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
             }}
           >
-            Simpan Staff
+            {isSubmitting ? "Menyimpan..." : "Simpan Staff"}
           </button>
         </div>
       </form>

@@ -1,13 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { Printer, CheckCircle2, AlertTriangle, X } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, CheckCircle2, Printer, X } from "lucide-react";
 import { toast } from "sonner";
 import { useUiStore } from "@/stores/ui-store";
+import { authService } from "@/features/auth/api";
+import { useSession } from "@/features/auth/hooks";
 import { PosWindowTitleBar } from "@/features/pos/components/pos-window-title-bar";
-
-const TARGET_CASH_RP = 6240000;
+import { shiftService } from "@/features/shifts/api";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
 
 interface RevenueRow {
   title: string;
@@ -16,72 +22,182 @@ interface RevenueRow {
   isDanger?: boolean;
 }
 
-const PAYMENT_METHOD_ROWS: RevenueRow[] = [
-  { title: "Tunai (Cash Drawer)", subtitle: "18 transaksi", amount: "Rp 5.740.000" },
-  { title: "QRIS / E-Wallet", subtitle: "16 transaksi", amount: "Rp 5.980.000" },
-  { title: "Kartu EDC (Debit / Kredit)", subtitle: "8 transaksi", amount: "Rp 3.100.000" },
-  { title: "Lainnya / Voucher", subtitle: "0 transaksi", amount: "Rp 0" },
-];
-
-const TAX_AND_VOID_ROWS: RevenueRow[] = [
-  { title: "Total PB1 Restoran (10%)", subtitle: "Pajak daerah terkumpul", amount: "Rp 1.347.273" },
-  {
-    title: "Total Service Charge (5%)",
-    subtitle: "Biaya layanan operasional",
-    amount: "Rp 673.636",
-  },
-  {
-    title: "Void & Refund (Otorisasi PIN)",
-    subtitle: "2 transaksi dibatalkan",
-    amount: "-Rp 320.000",
-    isDanger: true,
-  },
-];
-
 function formatRp(amount: number): string {
   const abs = Math.abs(Math.round(amount));
   const formatted = `Rp ${abs.toLocaleString("id-ID")}`;
   return amount < 0 ? `-${formatted}` : formatted;
 }
 
+function formatClockWib(iso?: string | null): string {
+  if (!iso) return "-";
+  return `${new Date(iso).toLocaleTimeString("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+  })} WIB`;
+}
+
 export function PosShiftView() {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const { user, currentOutlet } = useSession();
   const sidebarOpen = useUiStore((s) => s.sidebarOpen);
   const setSidebarOpen = useUiStore((s) => s.setSidebarOpen);
-  const [actualCash, setActualCash] = useState<number>(TARGET_CASH_RP);
-  const [isEditingCash, setIsEditingCash] = useState(false);
-  const [cashInputStr, setCashInputStr] = useState(String(TARGET_CASH_RP));
-  const [isPinVerified, setIsPinVerified] = useState(true);
-  const [isClosing, setIsClosing] = useState(false);
 
-  const cashDiff = actualCash - TARGET_CASH_RP;
+  const [actualCashOverride, setActualCashOverride] = useState<number | null>(null);
+  const [isEditingCash, setIsEditingCash] = useState(false);
+  const [cashInputStr, setCashInputStr] = useState("");
+  const [showPinInput, setShowPinInput] = useState(false);
+  const [pinInput, setPinInput] = useState("");
+  const [verifiedAuthorizer, setVerifiedAuthorizer] = useState<string | null>(null);
+
+  const activeShiftQuery = useQuery({
+    queryKey: queryKeys.shifts.active(),
+    queryFn: () => shiftService.active(),
+    enabled: Boolean(currentOutlet?.id),
+  });
+
+  const activeShift = activeShiftQuery.data ?? null;
+
+  const reportQuery = useQuery({
+    queryKey: queryKeys.shifts.detail(activeShift?.id ?? "none"),
+    queryFn: () => shiftService.report(activeShift!.id),
+    enabled: Boolean(activeShift?.id),
+  });
+
+  const summary = reportQuery.data?.summary ?? null;
+  const shift = reportQuery.data?.shift ?? activeShift;
+  const expectedCash = Number(
+    summary?.expected_cash ?? shift?.expected_cash ?? shift?.opening_cash ?? 0,
+  );
+  const actualCash = actualCashOverride ?? expectedCash;
+  const cashDiff = actualCash - expectedCash;
   const isBalanced = cashDiff === 0;
   const isOver = cashDiff > 0;
+  const isPinVerified = verifiedAuthorizer !== null;
+
+  const paymentMethodRows = useMemo<RevenueRow[]>(() => {
+    const methods = summary?.payment_methods ?? [];
+    if (methods.length === 0) {
+      return [
+        {
+          title: "Tunai (Cash Drawer)",
+          subtitle: "0 transaksi",
+          amount: formatRp(summary?.cash_sales ?? 0),
+        },
+        {
+          title: "Non-Tunai (QRIS / EDC / E-Wallet)",
+          subtitle: "0 transaksi",
+          amount: formatRp(summary?.non_cash_sales ?? 0),
+        },
+      ];
+    }
+    return methods.map((m) => ({
+      title: m.label || m.method.toUpperCase(),
+      subtitle: `${m.count} transaksi`,
+      amount: formatRp(m.total),
+    }));
+  }, [summary]);
+
+  const refundRows = useMemo<RevenueRow[]>(
+    () => [
+      {
+        title: "Total Omzet Bruto Shift",
+        subtitle: `${summary?.total_orders ?? 0} transaksi lunas`,
+        amount: formatRp(summary?.total_sales ?? 0),
+      },
+      {
+        title: "Penjualan Bersih (Neto)",
+        subtitle: "Omzet dikurangi refund pada shift ini",
+        amount: formatRp(summary?.net_sales ?? 0),
+      },
+      {
+        title: "Total Refund Shift",
+        subtitle: "Pengembalian dana tercatat di shift ini",
+        amount: `-${formatRp(summary?.total_refunds ?? 0)}`.replace("--", "-"),
+        isDanger: (summary?.total_refunds ?? 0) > 0,
+      },
+    ],
+    [summary],
+  );
+
+  const verifyPinMutation = useMutation({
+    mutationFn: (pin: string) => authService.verifyPin({ pin }),
+    onSuccess: (res) => {
+      setVerifiedAuthorizer(res.authorizer.name);
+      setShowPinInput(false);
+      setPinInput("");
+      toast.success(`PIN terverifikasi oleh ${res.authorizer.name}.`);
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  });
+
+  const closeShiftMutation = useMutation({
+    mutationFn: () =>
+      shiftService.close(activeShift!.id, {
+        counted_cash: actualCash,
+        closing_notes: verifiedAuthorizer ? `Disetujui supervisor: ${verifiedAuthorizer}` : null,
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.shifts.all });
+      toast.success("Shift ditutup & Z-Report berhasil disimpan!");
+      router.push("/pos");
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  });
 
   function handleSaveCash() {
     const parsed = Number(cashInputStr.replace(/[^\d]/g, ""));
     if (!Number.isNaN(parsed)) {
-      setActualCash(parsed);
+      setActualCashOverride(parsed);
     }
     setIsEditingCash(false);
   }
 
   function handlePrintXReport() {
-    toast.success("X-Report shift pagi dikirim ke printer kasir #01.");
+    window.print();
+    toast.success("X-Report shift disiapkan untuk cetak.");
   }
 
   function handleCloseShiftZReport() {
+    if (!activeShift) return;
     if (!isPinVerified) {
       toast.error("Verifikasi PIN Supervisor terlebih dahulu.");
       return;
     }
-    setIsClosing(true);
-    toast.success("Shift Pagi ditutup & Z-Report berhasil dicetak!");
-    setTimeout(() => {
-      setIsClosing(false);
-      router.push("/pos");
-    }, 800);
+    closeShiftMutation.mutate();
   }
+
+  if (!activeShiftQuery.isLoading && !activeShift) {
+    return (
+      <div className="flex h-full w-full flex-col overflow-hidden bg-[#F8F8FA] font-sans antialiased">
+        <PosWindowTitleBar
+          title="POS · Tutup Shift"
+          isSidebarOpen={sidebarOpen}
+          onOpenSidebar={() => setSidebarOpen(true)}
+          className="bg-white dark:bg-zinc-950"
+        />
+        <main className="flex flex-1 items-center justify-center p-6">
+          <div className="border-specular-neutral flex max-w-md flex-col items-center gap-3 rounded-[16px] bg-white p-8 text-center">
+            <h1 className="text-[18px] font-semibold text-[#09090B]">
+              Belum Ada Shift Kasir Aktif
+            </h1>
+            <p className="text-[13px] text-[#71717A]">
+              Buka shift terlebih dahulu sebelum melakukan rekonsiliasi laci kas dan Z-Report.
+            </p>
+            <Link
+              href={"/auth/buka-shift" as Route}
+              className="mt-2 inline-flex h-[40px] items-center rounded-[10px] bg-[#09090B] px-5 text-[13px] font-semibold text-white"
+            >
+              Buka Shift Kasir
+            </Link>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  const cashierName = shift?.opened_by?.name ?? user?.name ?? "Kasir";
+  const openedTime = formatClockWib(shift?.opened_at);
 
   return (
     <div className="flex h-full w-full overflow-hidden bg-white font-sans antialiased select-none dark:bg-zinc-950">
@@ -103,7 +219,7 @@ export function PosShiftView() {
                   Tutup Shift &amp; Rekonsiliasi Kas
                 </h1>
                 <span className="inline-flex h-[27px] items-center rounded-full bg-[#EFF6FF] px-3 text-[12px] font-semibold text-[#2563EB]">
-                  Shift Pagi · Kasir #01 (Ana R.)
+                  Shift #{shift?.id ?? "-"} · {cashierName}
                 </span>
               </div>
 
@@ -124,22 +240,23 @@ export function PosShiftView() {
                   Modal Awal (Opening Float)
                 </span>
                 <span className="text-[24px] leading-tight font-semibold tracking-tight text-[#09090B] tabular-nums">
-                  Rp 500.000
+                  {formatRp(summary?.opening_cash ?? shift?.opening_cash ?? 0)}
                 </span>
                 <span className="text-[12px] font-normal text-[#71717A]">
-                  Dibuka 08:00 WIB oleh Ana R.
+                  Dibuka {openedTime} oleh {cashierName}
                 </span>
               </div>
 
               <div className="border-specular-neutral flex flex-col gap-1.5 rounded-[16px] bg-white px-5 py-4">
                 <span className="text-[12px] font-medium text-[#64748B]">
-                  Total Omzet Shift (42 Order)
+                  Total Omzet Shift ({summary?.total_orders ?? 0} Order)
                 </span>
                 <span className="text-[24px] leading-tight font-semibold tracking-tight text-[#09090B] tabular-nums">
-                  Rp 14.820.000
+                  {formatRp(summary?.total_sales ?? 0)}
                 </span>
                 <span className="text-[12px] font-normal text-[#71717A]">
-                  40 Lunas · 2 Void terotorisasi
+                  Neto {formatRp(summary?.net_sales ?? 0)} · Refund{" "}
+                  {formatRp(summary?.total_refunds ?? 0)}
                 </span>
               </div>
 
@@ -148,10 +265,11 @@ export function PosShiftView() {
                   Target Kas Fisik di Laci
                 </span>
                 <span className="text-[24px] leading-tight font-semibold tracking-tight text-[#09090B] tabular-nums">
-                  Rp 6.240.000
+                  {formatRp(expectedCash)}
                 </span>
                 <span className="text-[12px] font-normal text-[#71717A]">
-                  Modal Rp 500rb + Tunai Rp 5.740.000
+                  Modal {formatRp(summary?.opening_cash ?? shift?.opening_cash ?? 0)} + Tunai{" "}
+                  {formatRp(summary?.cash_sales ?? 0)}
                 </span>
               </div>
             </div>
@@ -161,16 +279,16 @@ export function PosShiftView() {
               {/* Left: Rincian Omzet & Pajak Shift */}
               <section className="border-specular-neutral flex flex-col gap-2 rounded-[16px] bg-white p-6">
                 <h2 className="text-[16px] font-semibold text-[#09090B]">
-                  Rincian Omzet &amp; Pajak Shift
+                  Rincian Omzet &amp; Rekap Shift
                 </h2>
                 <p className="text-[12px] font-normal text-[#71717A]">
-                  Rekap otomatis seluruh transaksi POS dari 08:00 – 14:00 WIB
+                  Rekap otomatis seluruh pembayaran terkonfirmasi sejak {openedTime}
                 </p>
 
                 <div className="my-1.5 h-px w-full bg-[#E4E4E7]" />
 
                 <div className="flex flex-col gap-1">
-                  {PAYMENT_METHOD_ROWS.map((row) => (
+                  {paymentMethodRows.map((row) => (
                     <div key={row.title} className="flex items-center justify-between py-2.5">
                       <div className="flex flex-col gap-0.5">
                         <span className="text-[14px] font-medium text-[#09090B]">{row.title}</span>
@@ -188,7 +306,7 @@ export function PosShiftView() {
                 <div className="my-1.5 h-px w-full bg-[#E4E4E7]" />
 
                 <div className="flex flex-col gap-1">
-                  {TAX_AND_VOID_ROWS.map((row) => (
+                  {refundRows.map((row) => (
                     <div key={row.title} className="flex items-center justify-between py-2.5">
                       <div className="flex flex-col gap-0.5">
                         <span className="text-[14px] font-medium text-[#09090B]">{row.title}</span>
@@ -271,7 +389,7 @@ export function PosShiftView() {
                   </div>
 
                   <p className="text-[12px] font-normal text-[#71717A]">
-                    Pecahan: Rp 100rb (50) · Rp 50rb (20) · Rp 20rb (12)
+                    Perhitungan selisih dibandingkan target kas sistem ({formatRp(expectedCash)})
                   </p>
 
                   {/* Selisih Kas Banner */}
@@ -308,40 +426,79 @@ export function PosShiftView() {
                   </div>
 
                   {/* Supervisor Sign-off */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsPinVerified((prev) => !prev);
-                      toast.info(
-                        isPinVerified
-                          ? "Verifikasi PIN Supervisor dibatalkan."
-                          : "PIN Supervisor terverifikasi.",
-                      );
-                    }}
-                    className="border-specular-neutral flex h-[42px] w-full cursor-pointer items-center justify-between rounded-[12px] bg-[#F8F8FA] px-4 transition hover:bg-[#F4F4F5]"
-                  >
-                    <span className="text-[13px] font-medium text-[#18181B]">PIN Supervisor</span>
-                    <span
-                      className={`text-[12px] font-semibold ${
-                        isPinVerified ? "text-[#2563EB]" : "text-[#71717A]"
-                      }`}
+                  {showPinInput ? (
+                    <div className="border-specular-neutral flex items-center gap-2 rounded-[12px] bg-[#F8F8FA] px-3 py-2">
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={pinInput}
+                        onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ""))}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && pinInput.length === 6) {
+                            verifyPinMutation.mutate(pinInput);
+                          }
+                          if (e.key === "Escape") setShowPinInput(false);
+                        }}
+                        placeholder="6 digit PIN Supervisor"
+                        className="w-full bg-transparent font-mono text-[13px] text-[#09090B] focus:outline-none"
+                        autoFocus
+                      />
+                      <button
+                        type="button"
+                        disabled={pinInput.length < 6 || verifyPinMutation.isPending}
+                        onClick={() => verifyPinMutation.mutate(pinInput)}
+                        className="cursor-pointer rounded-md bg-[#2563EB] px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-50"
+                      >
+                        {verifyPinMutation.isPending ? "..." : "Verifikasi"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowPinInput(false)}
+                        className="cursor-pointer p-1 text-[#71717A] hover:text-[#09090B]"
+                      >
+                        <X className="size-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isPinVerified) {
+                          setVerifiedAuthorizer(null);
+                        } else {
+                          setShowPinInput(true);
+                        }
+                      }}
+                      className="border-specular-neutral flex h-[42px] w-full cursor-pointer items-center justify-between rounded-[12px] bg-[#F8F8FA] px-4 transition hover:bg-[#F4F4F5]"
                     >
-                      {isPinVerified ? "● ● ● ● ● ●  Terverifikasi" : "Klik untuk verifikasi"}
-                    </span>
-                  </button>
+                      <span className="text-[13px] font-medium text-[#18181B]">PIN Supervisor</span>
+                      <span
+                        className={`text-[12px] font-semibold ${
+                          isPinVerified ? "text-[#2563EB]" : "text-[#71717A]"
+                        }`}
+                      >
+                        {isPinVerified
+                          ? `Terverifikasi (${verifiedAuthorizer})`
+                          : "Klik untuk input PIN"}
+                      </span>
+                    </button>
+                  )}
                 </div>
 
                 {/* Primary CTA: Tutup Shift & Cetak Z-Report */}
                 <button
                   type="button"
-                  disabled={isClosing || !isPinVerified}
+                  disabled={closeShiftMutation.isPending || !isPinVerified || !activeShift}
                   onClick={handleCloseShiftZReport}
                   style={{
                     background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
                   }}
                   className="border-specular-primary flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[10px] text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(10,10,10,0.18)] transition hover:opacity-95 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {isClosing ? "Memproses Z-Report..." : "Tutup Shift & Cetak Z-Report"}
+                  {closeShiftMutation.isPending
+                    ? "Memproses Z-Report..."
+                    : "Tutup Shift & Cetak Z-Report"}
                 </button>
               </section>
             </div>

@@ -3,12 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { Route } from "next";
 import { useUiStore } from "@/stores/ui-store";
 import { LiveClock } from "@/features/display/components/live-clock";
 import { cn } from "@/lib/utils";
 
 interface KdsHeaderProps {
-  currentTab: "order-baru" | "preparing" | "ready";
+  currentTab: "order-baru" | "preparing" | "ready" | "history";
 }
 
 export function KdsHeader({ currentTab }: KdsHeaderProps) {
@@ -21,7 +22,9 @@ export function KdsHeader({ currentTab }: KdsHeaderProps) {
       ? "/ Order Baru"
       : currentTab === "preparing"
         ? "/ Preparing"
-        : "/ Ready";
+        : currentTab === "ready"
+          ? "/ Ready"
+          : "/ Riwayat";
 
   return (
     <header className="flex min-h-[72px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-6 py-2 select-none">
@@ -93,6 +96,16 @@ export function KdsHeader({ currentTab }: KdsHeaderProps) {
             }`}
           >
             Siap Diantar
+          </Link>
+          <Link
+            href={"/kitchen/history" as Route}
+            className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+              pathname === "/kitchen/history"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            }`}
+          >
+            Riwayat
           </Link>
         </nav>
       </div>

@@ -17,10 +17,10 @@ const SESSION_MARKER = "jameja_session";
 const ROLE_COOKIE = "jameja_role";
 
 /** Route prefixes that require a staff session. */
-const PROTECTED_PREFIXES = ["/pos", "/waiter", "/kitchen", "/admin", "/supervisor"];
+const PROTECTED_PREFIXES = ["/pos", "/waiter", "/kitchen", "/bar", "/admin", "/supervisor"];
 
 /** Auth screens — a logged-in staff member should skip these unless explicitly resetting. */
-const AUTH_PREFIXES = ["/auth/login", "/auth/pin", "/auth/outlet"];
+const AUTH_PREFIXES = ["/auth/login", "/auth/pin"];
 
 export function getRoleHome(role?: string): string {
   switch (role) {
@@ -31,8 +31,9 @@ export function getRoleHome(role?: string): string {
     case "kasir":
       return "/pos"; // Kasir & Waiter berbagi rute operasional bersama
     case "kitchen":
-    case "bar":
       return "/kitchen";
+    case "bar":
+      return "/bar";
     case "supervisor":
       return "/supervisor";
     default:
@@ -67,6 +68,7 @@ function isRoleAllowed(role: string | undefined, pathname: string): boolean {
   if (
     pathname.startsWith("/pos") ||
     pathname.startsWith("/kitchen") ||
+    pathname.startsWith("/bar") ||
     pathname.startsWith("/waiter")
   ) {
     return true;

@@ -10,7 +10,7 @@ import { LiveClock } from "@/features/display/components/live-clock";
 import { cn } from "@/lib/utils";
 
 interface BdsHeaderProps {
-  currentTab: "order-baru" | "preparing" | "ready";
+  currentTab: "order-baru" | "preparing" | "ready" | "history";
   title: string;
   count: number;
   overdueCount?: number;
@@ -41,14 +41,18 @@ export function BdsHeader({
       ? "/ Order Baru"
       : currentTab === "preparing"
         ? "/ Preparing"
-        : "/ Ready";
+        : currentTab === "ready"
+          ? "/ Ready"
+          : "/ Riwayat";
 
   const countBadgeLabel =
     currentTab === "order-baru"
       ? `${count} antrian`
       : currentTab === "preparing"
         ? `${count} disiapkan`
-        : `${count} menunggu runner`;
+        : currentTab === "ready"
+          ? `${count} menunggu runner`
+          : `${count} selesai`;
 
   return (
     <>
@@ -122,6 +126,16 @@ export function BdsHeader({
             >
               Ready
             </Link>
+            <Link
+              href={"/bar/history" as Route}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                pathname === "/bar/history"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              Riwayat
+            </Link>
           </nav>
         </div>
 
@@ -129,65 +143,67 @@ export function BdsHeader({
         <LiveClock />
       </header>
 
-      {/* 2. Status Header */}
-      <div className="flex min-h-[76px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-6 py-3 select-none">
-        {/* Left: Screen Title + Count Chip + Overdue Alert */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-[length:var(--fs-kds-title)] font-bold tracking-[-0.02em] text-foreground">
-            {title}
-          </h1>
+      {/* 2. Status Header (hidden on history view, which renders its own search/filter bar) */}
+      {currentTab !== "history" && (
+        <div className="flex min-h-[76px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-6 py-3 select-none">
+          {/* Left: Screen Title + Count Chip + Overdue Alert */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[length:var(--fs-kds-title)] font-bold tracking-[-0.02em] text-foreground">
+              {title}
+            </h1>
 
-          <div className="flex h-6 items-center rounded-full bg-muted px-2.5 text-xs font-medium text-muted-foreground tabular-nums">
-            {countBadgeLabel}
-          </div>
-
-          {overdueCount > 0 && currentTab === "preparing" && (
-            <div className="flex h-6 items-center rounded-full bg-red-100 px-2.5 text-xs font-semibold text-red-700 tabular-nums dark:bg-red-950/50 dark:text-red-400">
-              {overdueCount} overdue
+            <div className="flex h-6 items-center rounded-full bg-muted px-2.5 text-xs font-medium text-muted-foreground tabular-nums">
+              {countBadgeLabel}
             </div>
-          )}
-        </div>
 
-        {/* Right: Sort Button + Segmented Control */}
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            aria-pressed={isFifoOldestFirst}
-            onClick={onToggleSort}
-            className="border-specular-neutral flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-card px-3 text-xs font-semibold text-foreground shadow-2xs transition hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-95"
-          >
-            <ArrowUpDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
-            <span>{isFifoOldestFirst ? "Terlama dulu" : "Terbaru dulu"}</span>
-            <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
-          </button>
+            {overdueCount > 0 && currentTab === "preparing" && (
+              <div className="flex h-6 items-center rounded-full bg-red-100 px-2.5 text-xs font-semibold text-red-700 tabular-nums dark:bg-red-950/50 dark:text-red-400">
+                {overdueCount} overdue
+              </div>
+            )}
+          </div>
 
-          <div
-            role="tablist"
-            aria-label={currentTab === "preparing" ? "Filter stasiun bar" : "Filter tipe order"}
-            className="flex min-h-[44px] items-center gap-1 rounded-[10px] bg-muted p-1"
-          >
-            {filterTabs.map((tab) => {
-              const isActive = selectedFilter === tab;
-              return (
-                <button
-                  key={tab}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => onSelectFilter(tab)}
-                  className={`h-9 cursor-pointer rounded-lg px-3.5 text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
-                    isActive
-                      ? "bg-primary text-primary-foreground shadow-2xs"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {tab}
-                </button>
-              );
-            })}
+          {/* Right: Sort Button + Segmented Control */}
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              aria-pressed={isFifoOldestFirst}
+              onClick={onToggleSort}
+              className="border-specular-neutral flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-card px-3 text-xs font-semibold text-foreground shadow-2xs transition hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-95"
+            >
+              <ArrowUpDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              <span>{isFifoOldestFirst ? "Terlama dulu" : "Terbaru dulu"}</span>
+              <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
+            </button>
+
+            <div
+              role="tablist"
+              aria-label={currentTab === "preparing" ? "Filter stasiun bar" : "Filter tipe order"}
+              className="flex min-h-[44px] items-center gap-1 rounded-[10px] bg-muted p-1"
+            >
+              {filterTabs.map((tab) => {
+                const isActive = selectedFilter === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => onSelectFilter(tab)}
+                    className={`h-9 cursor-pointer rounded-lg px-3.5 text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                      isActive
+                        ? "bg-primary text-primary-foreground shadow-2xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {tab}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </>
   );
 }

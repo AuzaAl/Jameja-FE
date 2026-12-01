@@ -1,12 +1,29 @@
 "use client";
 
 import { useState, useMemo, useRef, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import type { Route } from "next";
 import { MotionConfig } from "motion/react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { fetchMenus } from "@/features/admin/menu/api";
+import { fetchOperationalSettings } from "@/features/admin/settings/api";
+import { authService } from "@/features/auth/api";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
 import { useUiStore } from "@/stores/ui-store";
+import {
+  addOrderItems,
+  applyOrderDiscount,
+  createOrder,
+  fetchOrderDetail,
+  fetchPosTables,
+  fetchTableSummary,
+  mapDiningTableToFloorTable,
+  mapMenuDtosToCatalogDishes,
+} from "../api";
 import { PosWindowTitleBar } from "./pos-window-title-bar";
 import type { FulfilmentType } from "./pos-ui-kit";
-import { INITIAL_TABLES, CATALOG_DISHES } from "../mock-data";
 import type { CatalogDish, FloorTable, OrderItem } from "../types";
 import { PosHoldOrderModal } from "./modals/pos-hold-order-modal";
 import { PosSplitBillModal } from "./modals/pos-split-bill-modal";
@@ -15,11 +32,7 @@ import { PosPaymentModal } from "./modals/pos-payment-modal";
 import { PosQuickViewOrderDrawer } from "./modals/pos-quick-view-order-drawer";
 import { OrderCatalogPanel } from "./order-catalog-panel";
 import { OrderCartDock } from "./order-cart-dock";
-import {
-  computeOrderTotals,
-  DEMO_ORDER_ITEMS,
-  type PosActiveModal,
-} from "../utils/order-calculations";
+import { computeOrderTotals, type PosActiveModal } from "../utils/order-calculations";
 
 export type { PosActiveModal };
 
@@ -36,6 +49,8 @@ export function OrderBuilderView({
   isAddingToExistingOrder = false,
   initialModal = null,
 }: OrderBuilderViewProps) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [activeModal, setActiveModal] = useState<PosActiveModal>(initialModal);
@@ -47,27 +62,91 @@ export function OrderBuilderView({
   const sidebarOpen = useUiStore((s) => s.sidebarOpen);
   const setSidebarOpen = useUiStore((s) => s.setSidebarOpen);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [fulfilment, setFulfilment] = useState<FulfilmentType>(initialMode);
-  const [selectedTableId] = useState<string | null>(initialTableId || "t-04");
-  const selectedTable = useMemo<FloorTable | null>(() => {
-    if (!selectedTableId) return null;
-    return INITIAL_TABLES.find((t) => t.id === selectedTableId) || null;
-  }, [selectedTableId]);
-
+  const [fulfilment, setFulfilment] = useState<FulfilmentType>(
+    initialMode === "Dine In" ? "Dine In" : "Dine In",
+  );
   const [activeCategory, setActiveCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [guestName, setGuestName] = useState("Walk-in guest");
   const [pickupContact, setPickupContact] = useState("Guest · no name");
   const [deliveryAddress, setDeliveryAddress] = useState("No address yet");
-  const [guestCount, setGuestCount] = useState<number>(selectedTable?.guestCount || 2);
+  const [guestCount, setGuestCount] = useState<number>(2);
   const [discountPercent, setDiscountPercent] = useState(0);
+  const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
 
-  const [orderItems, setOrderItems] = useState<OrderItem[]>(() => {
-    if (isAddingToExistingOrder && selectedTable && selectedTable.orders.length > 0) {
-      return [...selectedTable.orders];
-    }
-    return [];
+  const numericParamId =
+    initialTableId && /^\d+$/.test(initialTableId) ? Number(initialTableId) : null;
+
+  const existingOrderQuery = useQuery({
+    queryKey: queryKeys.orders.detail(numericParamId ?? "none"),
+    queryFn: () => fetchOrderDetail(numericParamId!),
+    enabled: isAddingToExistingOrder && numericParamId !== null,
   });
+
+  const menusQuery = useQuery({
+    queryKey: queryKeys.menu.list(),
+    queryFn: fetchMenus,
+  });
+
+  const tablesQuery = useQuery({
+    queryKey: queryKeys.tables.list(),
+    queryFn: fetchPosTables,
+  });
+
+  const operationalQuery = useQuery({
+    queryKey: queryKeys.settings.operational(),
+    queryFn: fetchOperationalSettings,
+  });
+
+  const selectedTableDto = useMemo(() => {
+    const rawTables = tablesQuery.data ?? [];
+    if (existingOrderQuery.data?.dining_table_id) {
+      return (
+        rawTables.find((t) => t.id === existingOrderQuery.data?.dining_table_id) ?? rawTables[0]
+      );
+    }
+    if (initialTableId) {
+      const normalized = initialTableId.toLowerCase();
+      const matched = rawTables.find(
+        (t) =>
+          String(t.id) === initialTableId ||
+          t.code.toLowerCase() === normalized ||
+          `t-${t.code.toLowerCase()}` === normalized,
+      );
+      if (matched) return matched;
+    }
+    return rawTables[0] ?? null;
+  }, [tablesQuery.data, existingOrderQuery.data, initialTableId]);
+
+  const tableSummaryQuery = useQuery({
+    queryKey: queryKeys.tables.summary(selectedTableDto?.id ?? "none"),
+    queryFn: () => fetchTableSummary(selectedTableDto!.id),
+    enabled: Boolean(selectedTableDto?.id),
+  });
+
+  const activeSessionOrder =
+    existingOrderQuery.data ?? tableSummaryQuery.data?.active_session ?? null;
+
+  const selectedTable = useMemo<FloorTable | null>(() => {
+    if (!selectedTableDto) return null;
+    return mapDiningTableToFloorTable(selectedTableDto, {
+      index: 0,
+      activeOrder: activeSessionOrder,
+    });
+  }, [selectedTableDto, activeSessionOrder]);
+
+  const catalogDishes = useMemo(
+    () => mapMenuDtosToCatalogDishes(menusQuery.data ?? []),
+    [menusQuery.data],
+  );
+
+  const dynamicCategories = useMemo(() => {
+    const cats = new Set<string>(["All"]);
+    for (const dish of catalogDishes) {
+      if (dish.displayCategory) cats.add(dish.displayCategory);
+    }
+    return Array.from(cats);
+  }, [catalogDishes]);
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -81,7 +160,7 @@ export function OrderBuilderView({
   }, []);
 
   const filteredDishes = useMemo(() => {
-    return CATALOG_DISHES.filter((dish) => {
+    return catalogDishes.filter((dish) => {
       const matchCat =
         activeCategory === "All" ||
         dish.category.toLowerCase() === activeCategory.toLowerCase() ||
@@ -92,38 +171,89 @@ export function OrderBuilderView({
         dish.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         dish.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (dish.displayCategory &&
-          dish.displayCategory.toLowerCase().includes(searchQuery.toLowerCase())) ||
-        dish.defaultModifiers?.some((m) => m.toLowerCase().includes(searchQuery.toLowerCase()));
+          dish.displayCategory.toLowerCase().includes(searchQuery.toLowerCase()));
       return matchCat && matchQuery;
     });
-  }, [activeCategory, searchQuery]);
+  }, [catalogDishes, activeCategory, searchQuery]);
 
   const totals = useMemo(
-    () => computeOrderTotals({ items: orderItems, discountPercent, fulfilment }),
-    [orderItems, discountPercent, fulfilment],
+    () =>
+      computeOrderTotals({
+        items: orderItems,
+        discountPercent,
+        fulfilment,
+        serviceChargePercent: operationalQuery.data?.service_charge_percent ?? 5,
+        taxPercent: operationalQuery.data?.tax_percent ?? 10,
+      }),
+    [orderItems, discountPercent, fulfilment, operationalQuery.data],
   );
+
+  const submitOrderMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedTableDto) {
+        throw new Error("Pilih meja terlebih dahulu sebelum mengirim pesanan.");
+      }
+
+      const itemsPayload = orderItems.map((item) => ({
+        menu_id: item.menuId ?? Number(item.id),
+        quantity: item.qty,
+        notes: item.notes ?? null,
+      }));
+
+      const savedOrder = activeSessionOrder?.id
+        ? await addOrderItems(activeSessionOrder.id, itemsPayload)
+        : await createOrder({
+            dining_table_id: selectedTableDto.id,
+            notes: guestName !== "Walk-in guest" ? guestName : null,
+            items: itemsPayload,
+          });
+
+      if (discountPercent > 0 && totals.discountAmount > 0) {
+        await applyOrderDiscount({
+          order_id: savedOrder.id,
+          discount_amount: totals.discountAmount,
+          reason: `Diskon ${discountPercent}% dari Order Builder`,
+        });
+      }
+
+      return savedOrder;
+    },
+    onSuccess: async (savedOrder) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.tables.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
+      ]);
+      setOrderItems([]);
+      setDiscountPercent(0);
+      toast.success(`Pesanan ${savedOrder.code} dikirim ke Dapur & Bar.`);
+      router.push(`/pos/order/${savedOrder.id}` as Route);
+    },
+    onError: (err) => {
+      toast.error(toApiError(err).message);
+    },
+  });
 
   function handleAddDish(dish: CatalogDish) {
     setOrderItems((prev) => {
-      const existing = prev.find((item) => item.name === dish.name);
+      const existing = prev.find((item) => String(item.menuId) === dish.id);
       if (existing) {
         return prev.map((item) =>
           item.id === existing.id ? { ...item, qty: item.qty + 1 } : item,
         );
       }
       const newItem: OrderItem = {
-        id: `ord-item-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+        id: `draft-${dish.id}-${Date.now()}`,
+        menuId: Number(dish.id),
         name: dish.name,
         category: dish.category === "Beverages" ? "drink" : "food",
         price: dish.price,
         qty: 1,
         thumbnail: dish.imageUrl,
         status: "PENDING",
-        modifiers: dish.defaultModifiers?.map((m) => ({ name: m })),
       };
       return [...prev, newItem];
     });
-    toast.success(`${dish.name} ditambahkan ke pesanan.`);
+    toast.success(`${dish.name} ditambahkan ke keranjang.`);
   }
 
   function handleUpdateQty(itemId: string, delta: number) {
@@ -139,18 +269,20 @@ export function OrderBuilderView({
     );
   }
 
-  const currentOrderCode =
-    fulfilment === "Pickup" ? "#A-120" : fulfilment === "Delivery" ? "#A-119" : "#A-118";
-  const currentTableDisplay = `Table ${selectedTable?.number || "T-04"}`;
-  const currentTableShort = `Meja ${selectedTable?.number || "T-04"}`;
-  const currentSubtotalRp = totals.subtotal > 0 ? Math.round(totals.subtotal * 10000) : 640000;
+  const currentOrderCode = activeSessionOrder?.code ?? "DRAFT-NEW";
+  const currentTableDisplay = `Table ${selectedTable?.number ?? "-"}`;
+  const currentTableShort = `Meja ${selectedTable?.number ?? "-"}`;
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex h-full w-full overflow-hidden bg-white font-sans antialiased select-none dark:bg-zinc-950">
         <div className="flex flex-1 flex-col overflow-hidden bg-white dark:bg-zinc-950">
           <PosWindowTitleBar
-            title="New order · Counter"
+            title={
+              isAddingToExistingOrder
+                ? `Tambah item · ${currentTableShort}`
+                : `New order · ${currentTableShort}`
+            }
             isSidebarOpen={sidebarOpen}
             onOpenSidebar={() => setSidebarOpen(true)}
           />
@@ -164,10 +296,10 @@ export function OrderBuilderView({
                 setSearchQuery("");
                 setActiveCategory("All");
                 searchInputRef.current?.blur();
-                toast.info("Pencarian dan filter katalog di-reset.");
               }}
               activeCategory={activeCategory}
               onCategoryChange={setActiveCategory}
+              categories={dynamicCategories}
               viewMode={viewMode}
               onViewModeChange={setViewMode}
               filteredDishes={filteredDishes}
@@ -187,29 +319,14 @@ export function OrderBuilderView({
                 toast.success("Detail tamu diperbarui.");
               }}
               pickupContact={pickupContact}
-              onSavePickupContact={(contact) => {
-                setPickupContact(contact);
-                toast.success("Kontak pickup diperbarui.");
-              }}
+              onSavePickupContact={setPickupContact}
               deliveryAddress={deliveryAddress}
-              onSaveDeliveryAddress={(addr) => {
-                setDeliveryAddress(addr);
-                toast.success("Alamat pengantaran diperbarui.");
-              }}
+              onSaveDeliveryAddress={setDeliveryAddress}
               orderItems={orderItems}
-              onClearItems={() => {
-                setOrderItems([]);
-                toast.info("Daftar pesanan dikosongkan.");
-              }}
-              onFocusSearch={() => {
-                searchInputRef.current?.focus();
-                toast.info("Pilih hidangan dari katalog menu di sebelah kiri.");
-              }}
+              onClearItems={() => setOrderItems([])}
+              onFocusSearch={() => searchInputRef.current?.focus()}
               onUpdateQty={handleUpdateQty}
-              onRemoveItem={(id) => {
-                setOrderItems((prev) => prev.filter((i) => i.id !== id));
-                toast.info("Item dihapus dari pesanan.");
-              }}
+              onRemoveItem={(id) => setOrderItems((prev) => prev.filter((item) => item.id !== id))}
               onSaveItemNote={(id, note) => {
                 setOrderItems((prev) =>
                   prev.map((item) => (item.id === id ? { ...item, notes: note } : item)),
@@ -220,16 +337,17 @@ export function OrderBuilderView({
               totals={totals}
               activeModal={activeModal}
               onOpenModal={setActiveModal}
-              onCharge={() => {
-                if (totals.totalDue === 0) return;
-                setSplitPaymentOverride(null);
-                setActiveModal("bayar");
-              }}
+              onCharge={() => submitOrderMutation.mutate()}
+              isSubmitting={submitOrderMutation.isPending}
+              ctaLabel={
+                isAddingToExistingOrder
+                  ? `Tambah Item ke Order (Rp ${Math.round(totals.totalDue).toLocaleString("id-ID")})`
+                  : `Kirim ke Dapur & Bar (Rp ${Math.round(totals.totalDue).toLocaleString("id-ID")})`
+              }
             />
           </div>
         </div>
 
-        {/* Modals & Drawers */}
         {activeModal === "hold" && (
           <PosHoldOrderModal
             isOpen
@@ -238,13 +356,11 @@ export function OrderBuilderView({
             tableName={currentTableDisplay}
             guestCount={guestCount}
             onConfirmHold={({ label, mode }) => {
-              setOrderItems([]);
-              setDiscountPercent(0);
-              toast.success(
-                mode === "send-kds"
-                  ? `Pesanan ditahan & dikirim ke KDS Dapur (${label})`
-                  : `Draft kasir disimpan (${label})`,
-              );
+              if (mode === "send-kds" && orderItems.length > 0) {
+                submitOrderMutation.mutate();
+              } else {
+                toast.info(`Draft pesanan "${label}" ditahan di browser kasir.`);
+              }
             }}
           />
         )}
@@ -256,11 +372,8 @@ export function OrderBuilderView({
             orderCode={currentOrderCode}
             tableName={currentTableDisplay}
             guestCount={Math.max(2, guestCount)}
-            totalBillRp={554400}
-            onConfirmSplit={({ payCode, holdCode, payAmountRp }) => {
-              toast.success(
-                `Tagihan dipecah! Membuka pembayaran ${payCode} (${`Rp ${payAmountRp.toLocaleString("id-ID")}`}), ${holdCode} disimpan sebagai Open Bill.`,
-              );
+            totalBillRp={totals.totalDue}
+            onConfirmSplit={({ payCode, payAmountRp }) => {
               setSplitPaymentOverride({ orderCode: payCode, subtotalRp: payAmountRp });
               setActiveModal("bayar");
             }}
@@ -272,11 +385,19 @@ export function OrderBuilderView({
             isOpen
             onClose={() => setActiveModal(null)}
             orderCode={currentOrderCode}
-            subtotalRp={orderItems.length > 0 ? currentSubtotalRp : 480000}
-            onApplyDiscount={({ discountPercentEquivalent, reason }) => {
+            subtotalRp={totals.subtotal}
+            onApplyDiscount={async ({ discountPercentEquivalent, reason, pin }) => {
+              if (pin && /^\d{6}$/.test(pin)) {
+                try {
+                  await authService.verifyPin({ pin, permission: "orders.discount" });
+                } catch (err) {
+                  toast.error(toApiError(err).message);
+                  return;
+                }
+              }
               setDiscountPercent(discountPercentEquivalent);
               toast.success(
-                `Diskon ${discountPercentEquivalent}% berhasil diterapkan (${reason.replace(/^Alasan:\s*/i, "")}).`,
+                `Diskon ${discountPercentEquivalent}% diterapkan (${reason.replace(/^Alasan:\s*/i, "")}).`,
               );
             }}
           />
@@ -289,58 +410,41 @@ export function OrderBuilderView({
               setActiveModal(null);
               setSplitPaymentOverride(null);
             }}
-            orderCode={splitPaymentOverride?.orderCode || "#JM-8492"}
+            orderCode={splitPaymentOverride?.orderCode || currentOrderCode}
             tableLabel={`${currentTableShort} · ${fulfilment}`}
-            guestInfo={
-              guestName === "Walk-in guest"
-                ? `Bpk. Hendra · ${guestCount} Tamu`
-                : `${guestName} · ${guestCount} Tamu`
-            }
-            itemCount={orderItems.length > 0 ? orderItems.reduce((s, i) => s + i.qty, 0) : 7}
-            subtotalRp={
-              splitPaymentOverride
-                ? splitPaymentOverride.subtotalRp
-                : orderItems.length > 0
-                  ? currentSubtotalRp
-                  : 640000
-            }
-            discountPercent={splitPaymentOverride ? 0 : discountPercent > 0 ? discountPercent : 10}
+            guestInfo={`${guestName} · ${guestCount} Tamu`}
+            itemCount={orderItems.reduce((s, i) => s + i.qty, 0)}
+            subtotalRp={splitPaymentOverride ? splitPaymentOverride.subtotalRp : totals.subtotal}
+            discountPercent={splitPaymentOverride ? 0 : discountPercent}
             onOpenSplitBill={() => setActiveModal("split")}
-            onConfirmPaid={({ method, totalPaidRp, changeRp }) => {
-              setOrderItems([]);
-              setDiscountPercent(0);
-              setSplitPaymentOverride(null);
-              toast.success(
-                `Pembayaran ${method.toUpperCase()} Rp ${totalPaidRp.toLocaleString("id-ID")} Lunas!${
-                  changeRp > 0 ? ` Kembalian: Rp ${changeRp.toLocaleString("id-ID")}` : ""
-                }`,
-              );
+            onConfirmPaid={() => {
+              setActiveModal(null);
+              if (orderItems.length > 0) submitOrderMutation.mutate();
             }}
           />
         )}
 
-        {activeModal === "quick-view" && (
-          <PosQuickViewOrderDrawer
-            isOpen
-            onClose={() => setActiveModal(null)}
-            orderCode="#JM-8492"
-            tableLabel={`${currentTableShort} · ${fulfilment}`}
-            tableShort={currentTableShort}
-            onEditInOrderBuilder={() => {
-              if (orderItems.length === 0) {
-                setOrderItems([...DEMO_ORDER_ITEMS]);
-              }
-              toast.info("Order dimuat ke Order Builder untuk diedit.");
-            }}
-            onPayNow={() => setActiveModal("bayar")}
-            onPrintBill={() =>
-              toast.success("Perintah cetak Guest Check dikirim ke Printer Kasir.")
+        <PosQuickViewOrderDrawer
+          isOpen={activeModal === "quick-view"}
+          onClose={() => setActiveModal(null)}
+          orderCode={currentOrderCode}
+          tableLabel={currentTableDisplay}
+          tableShort={selectedTable?.number ?? "-"}
+          totalRp={totals.totalDue}
+          cookingItems={orderItems.map((item) => ({
+            label: `${item.qty}× ${item.name}`,
+            priceRp: item.price * item.qty,
+          }))}
+          servedItems={[]}
+          onEditInOrderBuilder={() => setActiveModal(null)}
+          onPayNow={() => {
+            if (activeSessionOrder?.id) {
+              router.push(`/pos/bayar?orderId=${activeSessionOrder.id}` as `/pos/bayar`);
+            } else {
+              setActiveModal("bayar");
             }
-            onVoidOrder={() =>
-              toast.warning("Otorisasi PIN Manager diperlukan untuk Void transaksi #JM-8492.")
-            }
-          />
-        )}
+          }}
+        />
       </div>
     </MotionConfig>
   );

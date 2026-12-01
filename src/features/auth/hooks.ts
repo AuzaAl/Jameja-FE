@@ -2,12 +2,12 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { authService, type AuthUser } from "@/features/auth/api";
+import { authService, type AuthUser, type OutletDto } from "@/features/auth/api";
 import { queryKeys } from "@/lib/query-keys";
 import type { Role } from "@/lib/constants";
 
 /**
- * Current session hook. Data lives in TanStack Query (server state).
+ * Current session hook backed by `GET /api/auth/me` via TanStack Query.
  * A 401 is expected for anonymous visitors, so it is not retried.
  */
 export function useSession() {
@@ -19,13 +19,18 @@ export function useSession() {
     throwOnError: false,
   });
 
-  const user = query.data as AuthUser | undefined;
+  const user = query.data?.user as AuthUser | undefined;
+  const currentOutlet = (query.data?.current_outlet ?? null) as OutletDto | null;
 
   return {
     user,
+    currentOutlet,
+    requiresOutletSelection: Boolean(query.data?.requires_outlet_selection),
+    sessionLocked: Boolean(query.data?.session_locked),
     isLoading: query.isLoading,
     isAuthenticated: Boolean(user),
     role: user?.role as Role | undefined,
+    permissions: user?.permissions ?? [],
     refetch: query.refetch,
   };
 }
@@ -34,4 +39,11 @@ export function useSession() {
 export function useHasRole(...roles: Role[]) {
   const { role } = useSession();
   return Boolean(role && roles.includes(role));
+}
+
+/** Convenience permission check for conditional UI. */
+export function useHasPermission(permission: string) {
+  const { permissions, role } = useSession();
+  if (role === "admin") return true;
+  return permissions.includes(permission);
 }
