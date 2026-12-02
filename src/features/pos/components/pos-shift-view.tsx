@@ -48,7 +48,9 @@ export function PosShiftView() {
   const [cashInputStr, setCashInputStr] = useState("");
   const [showPinInput, setShowPinInput] = useState(false);
   const [pinInput, setPinInput] = useState("");
-  const [verifiedAuthorizer, setVerifiedAuthorizer] = useState<string | null>(null);
+  const [verifiedStepUp, setVerifiedStepUp] = useState<{ name: string; token: string } | null>(
+    null,
+  );
 
   const activeShiftQuery = useQuery({
     queryKey: queryKeys.shifts.active(),
@@ -73,7 +75,8 @@ export function PosShiftView() {
   const cashDiff = actualCash - expectedCash;
   const isBalanced = cashDiff === 0;
   const isOver = cashDiff > 0;
-  const isPinVerified = verifiedAuthorizer !== null;
+  const isSupervisorOrAdmin = user?.role === "supervisor" || user?.role === "admin";
+  const isPinVerified = isSupervisorOrAdmin || verifiedStepUp !== null;
 
   const paymentMethodRows = useMemo<RevenueRow[]>(() => {
     const methods = summary?.payment_methods ?? [];
@@ -121,28 +124,36 @@ export function PosShiftView() {
   );
 
   const verifyPinMutation = useMutation({
-    mutationFn: (pin: string) => authService.verifyPin({ pin }),
+    mutationFn: (pin: string) => authService.verifyPin({ pin, permission: "payments.process" }),
     onSuccess: (res) => {
-      setVerifiedAuthorizer(res.authorizer.name);
+      setVerifiedStepUp({ name: res.authorizer.name, token: res.step_up_token });
       setShowPinInput(false);
       setPinInput("");
       toast.success(`PIN terverifikasi oleh ${res.authorizer.name}.`);
     },
-    onError: (error) => toast.error(toApiError(error).message),
+    onError: (error) => {
+      setPinInput("");
+      toast.error(toApiError(error).message);
+    },
   });
 
   const closeShiftMutation = useMutation({
     mutationFn: () =>
       shiftService.close(activeShift!.id, {
         counted_cash: actualCash,
-        closing_notes: verifiedAuthorizer ? `Disetujui supervisor: ${verifiedAuthorizer}` : null,
+        closing_notes: verifiedStepUp ? `Disetujui supervisor: ${verifiedStepUp.name}` : null,
+        step_up_token: verifiedStepUp?.token,
       }),
     onSuccess: () => {
+      setVerifiedStepUp(null);
       void queryClient.invalidateQueries({ queryKey: queryKeys.shifts.all });
       toast.success("Shift ditutup & Z-Report berhasil disimpan!");
       router.push("/pos");
     },
-    onError: (error) => toast.error(toApiError(error).message),
+    onError: (error) => {
+      setVerifiedStepUp(null);
+      toast.error(toApiError(error).message);
+    },
   });
 
   function handleSaveCash() {
@@ -431,22 +442,22 @@ export function PosShiftView() {
                       <input
                         type="password"
                         inputMode="numeric"
-                        maxLength={6}
+                        maxLength={8}
                         value={pinInput}
                         onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ""))}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter" && pinInput.length === 6) {
+                          if (e.key === "Enter" && /^\d{4,8}$/.test(pinInput)) {
                             verifyPinMutation.mutate(pinInput);
                           }
                           if (e.key === "Escape") setShowPinInput(false);
                         }}
-                        placeholder="6 digit PIN Supervisor"
+                        placeholder="PIN Supervisor (4–8 digit)"
                         className="w-full bg-transparent font-mono text-[13px] text-[#09090B] focus:outline-none"
                         autoFocus
                       />
                       <button
                         type="button"
-                        disabled={pinInput.length < 6 || verifyPinMutation.isPending}
+                        disabled={!/^\d{4,8}$/.test(pinInput) || verifyPinMutation.isPending}
                         onClick={() => verifyPinMutation.mutate(pinInput)}
                         className="cursor-pointer rounded-md bg-[#2563EB] px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-50"
                       >
@@ -464,8 +475,9 @@ export function PosShiftView() {
                     <button
                       type="button"
                       onClick={() => {
-                        if (isPinVerified) {
-                          setVerifiedAuthorizer(null);
+                        if (isSupervisorOrAdmin) return;
+                        if (verifiedStepUp) {
+                          setVerifiedStepUp(null);
                         } else {
                           setShowPinInput(true);
                         }
@@ -478,9 +490,11 @@ export function PosShiftView() {
                           isPinVerified ? "text-[#2563EB]" : "text-[#71717A]"
                         }`}
                       >
-                        {isPinVerified
-                          ? `Terverifikasi (${verifiedAuthorizer})`
-                          : "Klik untuk input PIN"}
+                        {isSupervisorOrAdmin
+                          ? `Otorisasi langsung (${user?.name ?? "Supervisor"})`
+                          : verifiedStepUp
+                            ? `Terverifikasi (${verifiedStepUp.name})`
+                            : "Klik untuk input PIN"}
                       </span>
                     </button>
                   )}

@@ -90,9 +90,10 @@ function isRoleAllowed(role: string | undefined, pathname: string): boolean {
 export function proxy(request: NextRequest) {
   const { pathname, search, searchParams } = request.nextUrl;
 
-  // Dukungan reset sesi instan: misal akses /auth/login?reset=1
+  // Dukungan reset sesi instan: alihkan ke /auth/logout agar token API, storage, dan cookie dicabut penuh.
   if (searchParams.has("reset") || searchParams.has("logout")) {
     const url = request.nextUrl.clone();
+    url.pathname = "/auth/logout";
     url.search = "";
     const response = NextResponse.redirect(url);
     response.cookies.delete(SESSION_MARKER);

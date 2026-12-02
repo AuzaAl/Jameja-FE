@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { X, Check, Delete } from "lucide-react";
 
+import { toApiError } from "@/lib/api-client";
+
 export type DiscountPresetId = "member-10" | "voucher-25k" | "staff-50" | "custom";
 export type DiscountUnit = "percent" | "rp";
 
@@ -20,7 +22,7 @@ export interface PosDiscountPinModalProps {
     reason: string;
     pinVerified: boolean;
     pin?: string;
-  }) => void;
+  }) => void | Promise<void>;
 }
 
 function formatRp(amount: number): string {
@@ -38,9 +40,9 @@ export function PosDiscountPinModal({
   const [unit, setUnit] = useState<DiscountUnit>("percent");
   const [rawValue, setRawValue] = useState<string>("50");
   const [reason, setReason] = useState<string>("Alasan: Staff Meal Shift Pagi");
-  // Default 4 dots filled matching Figcraft preview (user can finish entering or tap C/⌫)
-  const [pin, setPin] = useState<string>("1234");
+  const [pin, setPin] = useState<string>("");
   const [pinError, setPinError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   if (!isOpen) return null;
 
@@ -91,27 +93,37 @@ export function PosDiscountPinModal({
       setPin((prev) => prev.slice(0, -1));
       return;
     }
-    if (pin.length < 6) {
+    if (pin.length < 8) {
       setPin((prev) => prev + key);
     }
   };
 
-  const handleConfirm = () => {
-    if (requiresPin && pin.length < 4) {
-      setPinError("Masukkan minimal 4–6 digit PIN Manager.");
+  const handleConfirm = async () => {
+    if (requiresPin && (pin.length < 4 || pin.length > 8)) {
+      setPinError("Masukkan 4–8 digit PIN Supervisor/Admin.");
       return;
     }
-    onApplyDiscount({
-      presetId,
-      unit,
-      value: unit === "percent" ? clampedPercent : discountAmountRp,
-      discountPercentEquivalent: effectivePercent,
-      discountAmountRp,
-      reason,
-      pinVerified: !requiresPin || pin.length >= 4,
-      pin,
-    });
-    onClose();
+    setPinError(null);
+    setIsSubmitting(true);
+    try {
+      await onApplyDiscount({
+        presetId,
+        unit,
+        value: unit === "percent" ? clampedPercent : discountAmountRp,
+        discountPercentEquivalent: effectivePercent,
+        discountAmountRp,
+        reason,
+        pinVerified: !requiresPin || (pin.length >= 4 && pin.length <= 8),
+        pin: requiresPin ? pin : undefined,
+      });
+      setPin("");
+      onClose();
+    } catch (err) {
+      setPinError(toApiError(err).message || "PIN otorisasi tidak valid.");
+      setPin("");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const presets: Array<{ id: DiscountPresetId; label: string }> = [
@@ -323,9 +335,9 @@ export function PosDiscountPinModal({
               Otorisasi PIN Manager (&gt; 15%)
             </span>
 
-            {/* 6 PIN Dots */}
+            {/* PIN Dots */}
             <div className="flex items-center gap-2 py-0.5">
-              {Array.from({ length: 6 }).map((_, idx) => {
+              {Array.from({ length: Math.max(6, pin.length) }).map((_, idx) => {
                 const filled = idx < pin.length;
                 return (
                   <span
@@ -388,14 +400,21 @@ export function PosDiscountPinModal({
 
           <button
             type="button"
-            onClick={handleConfirm}
-            className="flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[12px] text-[14px] font-semibold text-white shadow-sm transition hover:opacity-95 active:scale-[0.99]"
+            disabled={isSubmitting}
+            onClick={() => void handleConfirm()}
+            className="flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[12px] text-[14px] font-semibold text-white shadow-sm transition hover:opacity-95 active:scale-[0.99] disabled:opacity-50"
             style={{
               background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
             }}
           >
             <Check className="size-4 text-white" />
-            <span>{requiresPin ? "Verifikasi PIN & Terapkan Diskon" : "Terapkan Diskon"}</span>
+            <span>
+              {isSubmitting
+                ? "Memverifikasi..."
+                : requiresPin
+                  ? "Verifikasi PIN & Terapkan Diskon"
+                  : "Terapkan Diskon"}
+            </span>
           </button>
         </div>
       </div>

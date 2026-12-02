@@ -2,6 +2,35 @@ import type { Route } from "next";
 import { ROLE_HOME, type Role } from "@/lib/constants";
 
 /**
+ * Validate a post-auth `next` redirect target strictly as a relative same-origin path.
+ * Rejects protocol-relative (`//`), backslash (`/\\`), external schemes, and control chars.
+ */
+export function resolveSafeNextRoute(nextParam: string | null): Route | null {
+  if (!nextParam) return null;
+  const trimmed = nextParam.trim();
+
+  if (
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.includes("\\") ||
+    /[\u0000-\u001f\u007f]/.test(trimmed)
+  ) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(trimmed, "http://localhost");
+    if (parsed.origin !== "http://localhost") {
+      return null;
+    }
+
+    return `${parsed.pathname}${parsed.search}${parsed.hash}` as Route;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Menentukan rute selanjutnya setelah login/PIN/pilih outlet berdasarkan status BE & role.
  *
  * Aturan Alur:

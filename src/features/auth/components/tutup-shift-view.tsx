@@ -13,6 +13,8 @@ import { FormField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { authService } from "@/features/auth/api";
+import { useSession } from "@/features/auth/hooks";
 import { shiftService } from "@/features/shifts/api";
 import type { ApiErrorBody } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
@@ -46,8 +48,12 @@ export function TutupShiftView() {
 
   const [actualCash, setActualCash] = useState<number | null>(null);
   const [notes, setNotes] = useState("");
+  const [supervisorPin, setSupervisorPin] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const { role } = useSession();
+  const isSupervisorOrAdmin = role === "supervisor" || role === "admin";
 
   const effectiveActualCash = actualCash ?? expectedCash;
   const diff = effectiveActualCash - expectedCash;
@@ -56,18 +62,34 @@ export function TutupShiftView() {
     e.preventDefault();
     if (!activeShift) return;
 
+    if (!isSupervisorOrAdmin && !/^\d{4,8}$/.test(supervisorPin)) {
+      setError("Masukkan 4–8 digit PIN Supervisor/Admin untuk menutup shift.");
+      return;
+    }
+
     setError(null);
     setIsSubmitting(true);
     try {
+      let stepUpToken: string | undefined;
+      if (!isSupervisorOrAdmin) {
+        const verified = await authService.verifyPin({
+          pin: supervisorPin,
+          permission: "payments.process",
+        });
+        stepUpToken = verified.step_up_token;
+      }
+
       await shiftService.close(activeShift.id, {
         counted_cash: effectiveActualCash,
         closing_notes: notes.trim() || null,
+        step_up_token: stepUpToken,
       });
       await queryClient.invalidateQueries({ queryKey: queryKeys.shifts.all });
       toast.success("Shift berhasil ditutup & direkonsiliasi.");
       router.push("/auth/buka-shift" as Route);
     } catch (err) {
       const apiErr = err as ApiErrorBody;
+      setSupervisorPin("");
       setError(apiErr.message || "Gagal menutup shift kasir.");
     } finally {
       setIsSubmitting(false);
@@ -219,10 +241,33 @@ export function TutupShiftView() {
               inputClassName="h-10 bg-white px-3 text-xs text-[#09090B] placeholder:text-[#A1A1AA]"
             />
 
+            {!isSupervisorOrAdmin && (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="supervisorPin" className="text-[13px] font-medium text-[#09090B]">
+                  PIN Otorisasi Supervisor
+                </Label>
+                <Input
+                  id="supervisorPin"
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={8}
+                  value={supervisorPin}
+                  onChange={(e) => setSupervisorPin(e.target.value.replace(/\D/g, ""))}
+                  placeholder="4–8 digit PIN Supervisor/Admin"
+                  className="h-10 rounded-lg border border-[#D4D4D8] bg-white px-3 font-mono text-sm tracking-widest text-[#09090B] placeholder:tracking-normal placeholder:text-[#A1A1AA]"
+                  required
+                />
+              </div>
+            )}
+
             <div className="mt-1 flex flex-col gap-2.5">
               <Button
                 type="submit"
-                disabled={isSubmitting || reportQuery.isLoading}
+                disabled={
+                  isSubmitting ||
+                  reportQuery.isLoading ||
+                  (!isSupervisorOrAdmin && !/^\d{4,8}$/.test(supervisorPin))
+                }
                 className="border-specular-primary h-10 w-full cursor-pointer rounded-lg bg-[#09090B] text-sm font-semibold text-white hover:bg-[#09090B]/90"
               >
                 {isSubmitting ? "Menutup Shift..." : "Tutup Shift & Rekonsiliasi"}

@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { fetchMenus } from "@/features/admin/menu/api";
 import { fetchOperationalSettings } from "@/features/admin/settings/api";
 import { authService } from "@/features/auth/api";
+import { useSession } from "@/features/auth/hooks";
 import { toApiError } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { useUiStore } from "@/stores/ui-store";
@@ -72,7 +73,11 @@ export function OrderBuilderView({
   const [deliveryAddress, setDeliveryAddress] = useState("No address yet");
   const [guestCount, setGuestCount] = useState<number>(2);
   const [discountPercent, setDiscountPercent] = useState(0);
+  const [discountReason, setDiscountReason] = useState("");
+  const [discountStepUpToken, setDiscountStepUpToken] = useState<string | null>(null);
   const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
+  const { role } = useSession();
+  const isSupervisorOrAdmin = role === "supervisor" || role === "admin";
 
   const numericParamId =
     initialTableId && /^\d+$/.test(initialTableId) ? Number(initialTableId) : null;
@@ -212,7 +217,8 @@ export function OrderBuilderView({
         await applyOrderDiscount({
           order_id: savedOrder.id,
           discount_amount: totals.discountAmount,
-          reason: `Diskon ${discountPercent}% dari Order Builder`,
+          reason: discountReason || `Diskon ${discountPercent}% dari Order Builder`,
+          step_up_token: discountStepUpToken ?? undefined,
         });
       }
 
@@ -225,6 +231,8 @@ export function OrderBuilderView({
       ]);
       setOrderItems([]);
       setDiscountPercent(0);
+      setDiscountReason("");
+      setDiscountStepUpToken(null);
       toast.success(`Pesanan ${savedOrder.code} dikirim ke Dapur & Bar.`);
       router.push(`/pos/order/${savedOrder.id}` as Route);
     },
@@ -387,14 +395,19 @@ export function OrderBuilderView({
             orderCode={currentOrderCode}
             subtotalRp={totals.subtotal}
             onApplyDiscount={async ({ discountPercentEquivalent, reason, pin }) => {
-              if (pin && /^\d{6}$/.test(pin)) {
-                try {
-                  await authService.verifyPin({ pin, permission: "orders.discount" });
-                } catch (err) {
-                  toast.error(toApiError(err).message);
-                  return;
+              let token: string | null = null;
+              if (discountPercentEquivalent > 15 && !isSupervisorOrAdmin) {
+                if (!pin || !/^\d{4,8}$/.test(pin)) {
+                  throw new Error("Masukkan 4–8 digit PIN Supervisor/Admin.");
                 }
+                const verified = await authService.verifyPin({
+                  pin,
+                  permission: "orders.discount",
+                });
+                token = verified.step_up_token;
               }
+              setDiscountStepUpToken(token);
+              setDiscountReason(reason);
               setDiscountPercent(discountPercentEquivalent);
               toast.success(
                 `Diskon ${discountPercentEquivalent}% diterapkan (${reason.replace(/^Alasan:\s*/i, "")}).`,

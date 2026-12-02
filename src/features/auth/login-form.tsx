@@ -17,7 +17,7 @@ import { SegmentedControl } from "@/components/shared/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authService } from "@/features/auth/api";
-import { resolvePostLoginRoute } from "@/features/auth/routing";
+import { resolvePostLoginRoute, resolveSafeNextRoute } from "@/features/auth/routing";
 import { shiftService } from "@/features/shifts/api";
 import type { ApiErrorBody } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
@@ -50,8 +50,9 @@ async function resolveNextDestination(
   nextParam: string | null,
 ): Promise<Route> {
   if (mustChangePassword) return "/auth/ganti-password" as Route;
-  if (!hasOutlet) return `/auth/outlet?role=${role}` as Route;
-  if (nextParam && nextParam.startsWith("/")) return nextParam as Route;
+  if (!hasOutlet) return `/auth/outlet` as Route;
+  const safeNext = resolveSafeNextRoute(nextParam);
+  if (safeNext) return safeNext;
 
   if (role === "kasir") {
     try {

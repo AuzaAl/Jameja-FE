@@ -23,7 +23,6 @@ import {
   fetchPosTables,
   fetchServiceRequests,
   fetchTableGroups,
-  forceCloseTableSession,
   mapBeFloorZone,
   mapDiningTableToFloorTable,
   mapServiceRequestsToInbox,
@@ -68,7 +67,7 @@ function PosTablesWorkspaceInner({
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
-  const { currentOutlet } = useSession();
+  const { currentOutlet, role } = useSession();
   const profile = useSessionProfile();
 
   const roleFromQuery = searchParams.get("role");
@@ -276,17 +275,8 @@ function PosTablesWorkspaceInner({
   });
 
   const closeTableMutation = useMutation({
-    mutationFn: async (tableId: string) => {
-      try {
-        return await closeTableSession(tableId, "Tandai bersih dari denah POS");
-      } catch (err) {
-        const apiErr = toApiError(err);
-        if (apiErr.status === 409 || apiErr.status === 422) {
-          return forceCloseTableSession(tableId, "Tutup meja dari denah kasir");
-        }
-        throw err;
-      }
-    },
+    mutationFn: async (tableId: string) =>
+      closeTableSession(tableId, "Tandai bersih dari denah POS"),
     onSuccess: async () => {
       await invalidateAllPos();
       toast.success("Meja ditandai bersih & siap menerima tamu baru.");
@@ -303,25 +293,35 @@ function PosTablesWorkspaceInner({
     onError: (err) => toast.error(toApiError(err).message),
   });
 
+  const isSupervisorOrAdmin = role === "supervisor" || role === "admin";
+
   const applyDiscountMutation = useMutation({
     mutationFn: async ({
       orderId,
       discountAmountRp,
+      discountPercentEquivalent,
       reason,
       pin,
     }: {
       orderId: number;
       discountAmountRp: number;
+      discountPercentEquivalent: number;
       reason: string;
       pin?: string;
     }) => {
-      if (pin && /^\d{6}$/.test(pin)) {
-        await authService.verifyPin({ pin, permission: "orders.discount" });
+      let stepUpToken: string | undefined;
+      if (discountPercentEquivalent > 15 && !isSupervisorOrAdmin) {
+        if (!pin || !/^\d{4,8}$/.test(pin)) {
+          throw new Error("Masukkan 4–8 digit PIN Supervisor/Admin.");
+        }
+        const verified = await authService.verifyPin({ pin, permission: "orders.discount" });
+        stepUpToken = verified.step_up_token;
       }
       return applyOrderDiscount({
         order_id: orderId,
         discount_amount: discountAmountRp,
         reason: reason || "Diskon POS",
+        step_up_token: stepUpToken,
       });
     },
     onSuccess: async () => {
@@ -683,14 +683,15 @@ function PosTablesWorkspaceInner({
           onClose={() => setActiveTableModal(null)}
           orderCode={selectedTable?.orderCode ?? "#JM-ACTIVE"}
           subtotalRp={selectedTableSubtotalRp}
-          onApplyDiscount={({ discountAmountRp, reason, pin }) => {
+          onApplyDiscount={async ({ discountAmountRp, discountPercentEquivalent, reason, pin }) => {
             if (!selectedTable?.activeOrderId) {
               toast.error("Tidak ada order aktif pada meja ini.");
               return;
             }
-            applyDiscountMutation.mutate({
+            await applyDiscountMutation.mutateAsync({
               orderId: selectedTable.activeOrderId,
               discountAmountRp,
+              discountPercentEquivalent,
               reason,
               pin,
             });

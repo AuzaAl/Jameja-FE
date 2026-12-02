@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, MapPin } from "lucide-react";
@@ -16,13 +16,13 @@ import { resolvePostLoginRoute } from "@/features/auth/routing";
 import { shiftService } from "@/features/shifts/api";
 import type { ApiErrorBody } from "@/lib/api-client";
 import { getSessionRole, setSessionMarker } from "@/lib/auth-cookie";
+import { syncSessionScope } from "@/lib/auth-session";
 import { ROLE_LABEL, type Role } from "@/lib/constants";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "cn";
 
 export function OutletView() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { user, currentOutlet } = useSession();
 
@@ -38,8 +38,7 @@ export function OutletView() {
 
   const effectiveOutletId = selectedOutletId ?? currentOutlet?.id ?? outlets[0]?.id ?? null;
 
-  const roleParam = searchParams.get("role") as Role | null;
-  const currentRole: Role = user?.role || roleParam || getSessionRole() || "kasir";
+  const currentRole: Role = user?.role ?? getSessionRole() ?? "kasir";
 
   async function handleSelect() {
     if (!effectiveOutletId) return;
@@ -47,7 +46,10 @@ export function OutletView() {
     setIsSubmitting(true);
     try {
       await authService.selectOutlet(effectiveOutletId);
-      setSessionMarker(currentRole);
+      if (user) {
+        syncSessionScope(user.id, effectiveOutletId, queryClient);
+        setSessionMarker(user.role);
+      }
       await queryClient.invalidateQueries({ queryKey: queryKeys.auth.me() });
 
       if (currentRole === "kasir") {

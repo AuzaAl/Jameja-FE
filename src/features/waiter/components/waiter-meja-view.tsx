@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import { useSession } from "@/features/auth/hooks";
 import {
   closeTableSession,
-  forceCloseTableSession,
   openTableSession,
   updateTableSessionStatus,
   type OrderDto,
@@ -115,17 +114,7 @@ export function WaiterMejaView() {
   });
 
   const cleanTableMutation = useMutation({
-    mutationFn: async (tableId: string) => {
-      try {
-        return await closeTableSession(tableId, "Waiter tandai meja bersih");
-      } catch (err) {
-        const apiErr = toApiError(err);
-        if (apiErr.status === 409 || apiErr.status === 422) {
-          return forceCloseTableSession(tableId, "Waiter tandai meja bersih");
-        }
-        throw err;
-      }
-    },
+    mutationFn: async (tableId: string) => closeTableSession(tableId, "Waiter tandai meja bersih"),
     onSuccess: async () => {
       await invalidateAll();
       toast.success("Meja ditandai bersih & siap digunakan.");

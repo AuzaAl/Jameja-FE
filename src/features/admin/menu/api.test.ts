@@ -1,8 +1,11 @@
-import { describe, expect, it } from "vitest";
+import axios from "axios";
+import { describe, expect, it, vi } from "vitest";
+import { apiClient } from "@/lib/api-client";
 import {
   computeMenuKpiSummary,
   FALLBACK_MENU_IMAGE,
   mapMenuDtoToAdminItem,
+  updateMenuAvailability,
   type MenuDto,
 } from "./api";
 
@@ -76,5 +79,34 @@ describe("admin menu api mappers", () => {
     expect(summary.activeMenu).toBe(1);
     expect(summary.soldOutMenu).toBe(1);
     expect(summary.averageMarginPercent).toBe(0);
+  });
+
+  it("calls dedicated availability endpoint when toggling menu stock", async () => {
+    const csrfSpy = vi.spyOn(axios, "get").mockResolvedValueOnce({ data: {} });
+    const patchSpy = vi.spyOn(apiClient, "patch").mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: {
+          id: 7,
+          menu_category_id: 2,
+          name: "Es Kopi Susu",
+          price: 28000,
+          station: "bar",
+          is_available: false,
+          is_sold_out: true,
+        },
+      },
+    });
+
+    const result = await updateMenuAvailability(7, false);
+    expect(patchSpy).toHaveBeenCalledWith(
+      "/menus/7/availability",
+      { is_available: false },
+      undefined,
+    );
+    expect(result.is_available).toBe(false);
+
+    csrfSpy.mockRestore();
+    patchSpy.mockRestore();
   });
 });

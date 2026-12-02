@@ -13,6 +13,7 @@ import { HeaderDarkCard } from "@/features/customer/components/header-dark-card"
 import { DishMenuCard } from "@/features/customer/components/dish-menu-card";
 import { FloatingCartDock } from "@/features/customer/components/floating-cart-dock";
 import {
+  clearStoredQrSessionToken,
   fetchQrMenu,
   fetchQrSession,
   mapQrCategoriesToCustomerMenu,
@@ -122,9 +123,10 @@ export function CustomerMenuView({ tableId }: CustomerMenuViewProps) {
 
   useEffect(() => {
     if (isReset) {
+      clearStoredQrSessionToken(tableId);
       resetSession();
     }
-  }, [isReset, resetSession]);
+  }, [isReset, resetSession, tableId]);
 
   const serverSession = sessionQuery.data?.session ?? null;
   const hasActiveKitchenOrder =

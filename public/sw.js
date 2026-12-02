@@ -1,4 +1,4 @@
-const CACHE_NAME = "jameja-static-v1";
+const CACHE_NAME = "jameja-assets-v2";
 const OFFLINE_URL = "/error/offline";
 
 self.addEventListener("install", (event) => {
@@ -24,6 +24,18 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "CLEAR_NAV_CACHE") {
+    event.waitUntil(
+      caches.keys().then((keys) =>
+        Promise.all(
+          keys.filter((key) => key.startsWith("jameja-static-")).map((key) => caches.delete(key)),
+        ),
+      ),
+    );
+  }
+});
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -38,20 +50,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Never cache authenticated staff/admin HTML views across sessions on shared terminals.
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(async () => {
-          const cached = await caches.match(request);
-          return cached || (await caches.match(OFFLINE_URL)) || Response.error();
-        }),
+      fetch(request).catch(async () => (await caches.match(OFFLINE_URL)) || Response.error()),
     );
     return;
   }

@@ -9,6 +9,7 @@ import { AlertTriangle, ArrowLeft, ChefHat, Lock } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { authService } from "@/features/auth/api";
+import { useSession } from "@/features/auth/hooks";
 import { toApiError } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { toastAction } from "@/lib/toast-action";
@@ -39,6 +40,8 @@ interface PosCancelOrderViewProps {
 export function PosCancelOrderView({ orderId }: PosCancelOrderViewProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { role } = useSession();
+  const isSupervisorOrAdmin = role === "supervisor" || role === "admin";
   const sidebarOpen = useUiStore((s) => s.sidebarOpen);
   const setSidebarOpen = useUiStore((s) => s.setSidebarOpen);
 
@@ -80,8 +83,15 @@ export function PosCancelOrderView({ orderId }: PosCancelOrderViewProps) {
           ? `${selectedReason}: ${customNote.trim()}`
           : selectedReason;
 
-      await authService.verifyPin({ pin: supervisorPin, permission: "orders.cancel" });
-      return cancelOrder(order.id, reasonSummary);
+      let stepUpToken: string | undefined;
+      if (!isSupervisorOrAdmin || /^\d{4,8}$/.test(supervisorPin)) {
+        const verified = await authService.verifyPin({
+          pin: supervisorPin,
+          permission: "orders.cancel",
+        });
+        stepUpToken = verified.step_up_token;
+      }
+      return cancelOrder(order.id, reasonSummary, stepUpToken);
     },
     onSuccess: async (cancelled) => {
       await Promise.all([
@@ -107,8 +117,8 @@ export function PosCancelOrderView({ orderId }: PosCancelOrderViewProps) {
       return;
     }
 
-    if (!/^\d{6}$/.test(supervisorPin)) {
-      setErrorMsg("Masukkan 6 digit PIN otorisasi Supervisor/Admin untuk membatalkan order.");
+    if (!isSupervisorOrAdmin && !/^\d{4,8}$/.test(supervisorPin)) {
+      setErrorMsg("Masukkan 4–8 digit PIN otorisasi Supervisor/Admin untuk membatalkan order.");
       return;
     }
 

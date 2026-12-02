@@ -12,7 +12,7 @@ import { SegmentedControl } from "@/components/shared/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authService } from "@/features/auth/api";
-import { resolvePostLoginRoute } from "@/features/auth/routing";
+import { resolvePostLoginRoute, resolveSafeNextRoute } from "@/features/auth/routing";
 import { shiftService } from "@/features/shifts/api";
 import type { ApiErrorBody } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
@@ -69,13 +69,13 @@ export function PinView() {
         return;
       }
       if (session.requires_outlet_selection) {
-        router.push(`/auth/outlet?role=${session.user.role}` as Route);
+        router.push("/auth/outlet" as Route);
         return;
       }
 
-      const next = searchParams.get("next");
-      if (next && next.startsWith("/")) {
-        router.push(next as Route);
+      const safeNext = resolveSafeNextRoute(searchParams.get("next"));
+      if (safeNext) {
+        router.push(safeNext);
         return;
       }
 

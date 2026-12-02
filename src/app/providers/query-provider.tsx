@@ -5,7 +5,9 @@ import { QueryClient, QueryClientProvider, isServer } from "@tanstack/react-quer
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 
+import { resolveSafeNextRoute } from "@/features/auth/routing";
 import { onAuthError } from "@/lib/api-client";
+import { clearClientAuthStorage, QUERY_CACHE_STORAGE_KEY } from "@/lib/auth-session";
 
 /**
  * TanStack Query setup (task [02.8]).
@@ -50,6 +52,10 @@ function makeQueryClient() {
 
 let browserQueryClient: QueryClient | undefined;
 
+export function getBrowserQueryClient(): QueryClient | undefined {
+  return browserQueryClient;
+}
+
 function getQueryClient() {
   if (isServer) {
     // Server: always create a fresh client so requests never share state.
@@ -67,18 +73,19 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const unsubscribe = onAuthError((type) => {
       const hardNavigate = (href: string) => window.location.assign(href);
-      const next = encodeURIComponent(window.location.pathname + window.location.search);
+      const safeNext = resolveSafeNextRoute(window.location.pathname + window.location.search);
+      const nextQuery = safeNext ? `?next=${encodeURIComponent(safeNext)}` : "";
 
       if (type === "unauthorized") {
-        // Clear cached server data so a re-login starts clean.
-        queryClient.clear();
-        hardNavigate(`/auth/login?next=${next}`);
+        // Clear tokens, marker cookies, Echo sockets, and cached server data before re-login.
+        clearClientAuthStorage(queryClient);
+        hardNavigate(`/auth/login${nextQuery}`);
       } else if (type === "password_change_required") {
         hardNavigate("/auth/ganti-password");
       } else if (type === "outlet_required") {
         hardNavigate("/auth/outlet");
       } else if (type === "session_locked") {
-        hardNavigate(`/auth/kunci-sesi?next=${next}`);
+        hardNavigate(`/auth/kunci-sesi${nextQuery}`);
       } else {
         hardNavigate("/error/403");
       }
@@ -97,15 +104,16 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
       persistOptions={{
         persister: createSyncStoragePersister({
           storage: typeof window !== "undefined" ? window.localStorage : undefined,
-          key: "jameja-query-cache",
+          key: QUERY_CACHE_STORAGE_KEY,
           throttleTime: 1000,
         }),
         maxAge: PERSIST_MAX_AGE,
-        // Never persist volatile auth state.
+        // Never persist volatile auth state, staff PII, audit trails, or secret table QR tokens.
         dehydrateOptions: {
           shouldDehydrateQuery: (query) => {
             const key = query.queryKey[0];
-            if (key === "auth") return false;
+            if (key === "auth" || key === "users" || key === "audit") return false;
+            if (key === "tables" && query.queryKey[1] === "qr") return false;
             return query.state.status === "success";
           },
         },

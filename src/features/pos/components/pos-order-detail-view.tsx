@@ -9,6 +9,8 @@ import { Users, CheckCircle2, Clock, Receipt, ChefHat, Zap } from "lucide-react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { fetchMenus } from "@/features/admin/menu/api";
+import { authService } from "@/features/auth/api";
+import { useSession } from "@/features/auth/hooks";
 import { toApiError } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { printOrderReceipt, reprintOrderStationTicket } from "@/lib/thermal-print";
@@ -59,6 +61,9 @@ export function PosOrderDetailView({ rawOrderId = "" }: PosOrderDetailViewProps)
 
   const [selectedVoidReason, setSelectedVoidReason] = useState<string>(VOID_REASONS[0]);
   const [voidNote, setVoidNote] = useState<string>("");
+  const [supervisorPin, setSupervisorPin] = useState<string>("");
+  const { role } = useSession();
+  const isSupervisorOrAdmin = role === "supervisor" || role === "admin";
 
   const order = orderQuery.data;
   const visibleItems = useMemo(
@@ -115,14 +120,29 @@ export function PosOrderDetailView({ rawOrderId = "" }: PosOrderDetailViewProps)
       const reason = voidNote.trim()
         ? `${selectedVoidReason}: ${voidNote.trim()}`
         : selectedVoidReason;
-      return cancelOrder(order.id, reason);
+      let stepUpToken: string | undefined;
+      if (!isSupervisorOrAdmin) {
+        if (!/^\d{4,8}$/.test(supervisorPin)) {
+          throw new Error("Masukkan 4–8 digit PIN Supervisor/Admin.");
+        }
+        const verified = await authService.verifyPin({
+          pin: supervisorPin,
+          permission: "orders.cancel",
+        });
+        stepUpToken = verified.step_up_token;
+      }
+      return cancelOrder(order.id, reason, stepUpToken);
     },
     onSuccess: async (cancelled) => {
+      setSupervisorPin("");
       await invalidateOrderAndTables();
       toastAction("reject", `Pesanan ${cancelled.code} dibatalkan`);
       router.push("/pos");
     },
-    onError: (err) => toast.error(toApiError(err).message),
+    onError: (err) => {
+      setSupervisorPin("");
+      toast.error(toApiError(err).message);
+    },
   });
 
   const tableCode = order?.dining_table?.code ?? "-";
@@ -489,10 +509,25 @@ export function PosOrderDetailView({ rawOrderId = "" }: PosOrderDetailViewProps)
                 className="border-urgent-solid h-9 w-full rounded-md bg-white px-3 text-xs text-[#991B1B] shadow-2xs outline-hidden placeholder:text-[#F87171]"
               />
 
+              {!isSupervisorOrAdmin && (
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={8}
+                  value={supervisorPin}
+                  onChange={(e) => setSupervisorPin(e.target.value.replace(/\D/g, ""))}
+                  placeholder="PIN Otorisasi Supervisor/Admin (4–8 digit)"
+                  className="border-urgent-solid h-9 w-full rounded-md bg-white px-3 font-mono text-xs tracking-widest text-[#991B1B] shadow-2xs outline-hidden placeholder:tracking-normal placeholder:text-[#F87171]"
+                />
+              )}
+
               <button
                 type="button"
                 onClick={() => cancelOrderMutation.mutate()}
-                disabled={cancelOrderMutation.isPending}
+                disabled={
+                  cancelOrderMutation.isPending ||
+                  (!isSupervisorOrAdmin && !/^\d{4,8}$/.test(supervisorPin))
+                }
                 className="flex h-[38px] w-full cursor-pointer items-center justify-center rounded-lg bg-[#DC2626] text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#B91C1C] active:scale-[0.99] disabled:opacity-50"
               >
                 {cancelOrderMutation.isPending ? "Membatalkan..." : "Konfirmasi Batal Pesanan"}

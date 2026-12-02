@@ -301,11 +301,15 @@ export function SupervisorDashboardView() {
 
   const authorizeMutation = useMutation({
     mutationFn: async (target: ExceptionRequest) => {
-      await authService.verifyPin({ pin: pinValue });
+      const verified = await authService.verifyPin({
+        pin: pinValue,
+        permission: "tables.close",
+      });
       if (target.type === "force_close" && target.tableId) {
         await forceCloseTableSession(
           target.tableId,
           `Tutup paksa oleh supervisor (${target.reason})`,
+          verified.step_up_token,
         );
       }
       if (target.serviceRequestId) {

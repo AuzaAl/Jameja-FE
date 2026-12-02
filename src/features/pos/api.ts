@@ -336,8 +336,15 @@ export async function closeTableSession(tableId: number | string, reason?: strin
   return apiPost(`/tables/${tableId}/close`, reason ? { reason } : {});
 }
 
-export async function forceCloseTableSession(tableId: number | string, reason: string) {
-  return apiPost(`/tables/${tableId}/force-close`, { reason });
+export async function forceCloseTableSession(
+  tableId: number | string,
+  reason: string,
+  stepUpToken?: string,
+) {
+  return apiPost(`/tables/${tableId}/force-close`, {
+    reason,
+    ...(stepUpToken ? { step_up_token: stepUpToken } : {}),
+  });
 }
 
 export async function fetchTableGroups(): Promise<TableGroupDto[]> {
@@ -418,10 +425,17 @@ export async function updateOrderStatus(
   return data.order;
 }
 
-export async function cancelOrder(orderId: number | string, reason: string): Promise<OrderDto> {
+export async function cancelOrder(
+  orderId: number | string,
+  reason: string,
+  stepUpToken?: string,
+): Promise<OrderDto> {
   const data = await apiPost<{ order: OrderDto; audit_log_id: number }>(
     `/orders/${orderId}/cancel`,
-    { reason },
+    {
+      reason,
+      ...(stepUpToken ? { step_up_token: stepUpToken } : {}),
+    },
   );
   return data.order;
 }
@@ -439,6 +453,7 @@ export async function applyOrderDiscount(payload: {
   order_id: number;
   discount_amount: number;
   reason: string;
+  step_up_token?: string;
 }): Promise<{ order: OrderDto; discount_amount: number }> {
   return apiPost<{ order: OrderDto; discount_amount: number }>("/actions/discount", payload);
 }

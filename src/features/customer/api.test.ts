@@ -1,9 +1,16 @@
-import { describe, expect, it } from "vitest";
+import axios from "axios";
+import { describe, expect, it, vi } from "vitest";
+import { apiClient } from "@/lib/api-client";
 import {
   buildQrOrderItemsPayload,
+  clearStoredQrSessionToken,
+  createQrPaymentQris,
+  fetchQrSession,
   formatCartItemNotes,
+  getStoredQrSessionToken,
   mapCategoryNameToCustomerBucket,
   mapQrCategoriesToCustomerMenu,
+  setStoredQrSessionToken,
 } from "./api";
 
 describe("customer qr api mappers", () => {
@@ -86,5 +93,70 @@ describe("customer qr api mappers", () => {
         notes: "Porsi: Jumbo · Pedas Level 3 · Extra Mentega · Kurangi garam",
       },
     ]);
+  });
+
+  it("captures and sends X-Qr-Session headers scoped to each table token", async () => {
+    clearStoredQrSessionToken("tbl-qr-1");
+    expect(getStoredQrSessionToken("tbl-qr-1")).toBeNull();
+
+    const getSpy = vi.spyOn(apiClient, "get").mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: {
+          table: { id: 1, code: "M-01", capacity: 4, status: "occupied" },
+          session: {
+            id: 42,
+            code: "ORD-1",
+            status: "new",
+            payment_status: "unpaid",
+            subtotal: 0,
+            discount_amount: 0,
+            service_charge_amount: 0,
+            tax_amount: 0,
+            rounding_amount: 0,
+            total_amount: 0,
+            paid_amount: 0,
+            remaining_amount: 0,
+            session_token: "qr-sess-42",
+            created_at: "2026-12-02T00:00:00Z",
+          },
+          latest_payment: null,
+        },
+      },
+    });
+
+    await fetchQrSession("tbl-qr-1");
+    expect(getStoredQrSessionToken("tbl-qr-1")).toBe("qr-sess-42");
+
+    const postSpy = vi.spyOn(apiClient, "post").mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: {
+          order: { id: 42, session_token: "qr-sess-42" },
+          payment: {
+            id: 77,
+            method: "qris",
+            status: "pending",
+            amount: 50000,
+            currency: "IDR",
+            created_at: "2026-12-02T00:00:00Z",
+          },
+        },
+      },
+    });
+    const csrfSpy = vi.spyOn(axios, "get").mockResolvedValueOnce({ data: {} });
+
+    setStoredQrSessionToken("tbl-qr-1", "qr-sess-42");
+    await createQrPaymentQris("tbl-qr-1");
+
+    expect(postSpy).toHaveBeenCalled();
+    const postConfig = postSpy.mock.calls[0]?.[2];
+    expect(postConfig?.headers?.["X-Qr-Session"]).toBe("qr-sess-42");
+    expect(postConfig?.headers?.["Idempotency-Key"]).toBeTruthy();
+
+    csrfSpy.mockRestore();
+    getSpy.mockRestore();
+    postSpy.mockRestore();
+    clearStoredQrSessionToken("tbl-qr-1");
   });
 });

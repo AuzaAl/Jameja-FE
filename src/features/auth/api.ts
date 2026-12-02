@@ -1,5 +1,7 @@
+import { getBrowserQueryClient } from "@/app/providers/query-provider";
 import { apiGet, apiPost, apiPut, ensureCsrfCookie, setAuthToken } from "@/lib/api-client";
-import { clearSessionMarker, setSessionMarker } from "@/lib/auth-cookie";
+import { setSessionMarker } from "@/lib/auth-cookie";
+import { clearClientAuthStorage, syncSessionScope } from "@/lib/auth-session";
 import { normalizeRole, type Role } from "@/lib/constants";
 
 /**
@@ -71,10 +73,18 @@ export interface PinLoginPayload {
   device_name?: string;
 }
 
+export interface VerifyPinAuthorizer {
+  id: number;
+  name: string;
+  roles?: string[];
+}
+
 export interface VerifyPinResponse {
   authorized: boolean;
   permission: string;
-  authorizer: AuthUser;
+  step_up_token: string;
+  expires_at?: string;
+  authorizer: VerifyPinAuthorizer;
 }
 
 function normalizeUser(raw: BeUserDto): AuthUser {
@@ -105,6 +115,7 @@ function normalizeSession(raw: {
   must_change_password: boolean;
 }): AuthSessionResponse {
   const user = normalizeUser(raw.user);
+  syncSessionScope(user.id, raw.current_outlet?.id ?? user.outlet_id, getBrowserQueryClient());
   if (raw.token) {
     setAuthToken(raw.token);
   }
@@ -126,6 +137,7 @@ export const authService = {
       session_locked: boolean;
     }>("/auth/me");
     const user = normalizeUser(res.user);
+    syncSessionScope(user.id, res.current_outlet?.id ?? user.outlet_id, getBrowserQueryClient());
     setSessionMarker(user.role);
     return {
       ...res,
@@ -178,28 +190,22 @@ export const authService = {
   unlock: (payload: { pin?: string; password?: string }) =>
     apiPost<{ locked: boolean; user?: BeUserDto }, typeof payload>("/auth/unlock", payload),
 
-  /** Verify supervisor/admin PIN for sensitive actions (void, discount, etc.). */
-  verifyPin: async (payload: { pin: string; permission?: string }): Promise<VerifyPinResponse> => {
-    const res = await apiPost<
-      {
-        authorized: boolean;
-        permission: string;
-        authorizer: BeUserDto;
-      },
-      typeof payload
-    >("/auth/verify-pin", payload);
-    return {
-      ...res,
-      authorizer: normalizeUser(res.authorizer),
-    };
+  /** Verify supervisor/admin PIN for sensitive actions (void, discount, cancel, close). */
+  verifyPin: async (payload: {
+    pin: string;
+    permission?: string;
+    authorizer_id?: number;
+  }): Promise<VerifyPinResponse> => {
+    return apiPost<VerifyPinResponse, typeof payload>("/auth/verify-pin", payload);
   },
 
   logout: async () => {
     try {
       await apiPost<null>("/auth/logout");
+    } catch {
+      // Clear local credentials and caches even if the remote token already expired.
     } finally {
-      setAuthToken(null);
-      clearSessionMarker();
+      clearClientAuthStorage(getBrowserQueryClient());
     }
   },
 

@@ -132,6 +132,13 @@ export async function updateMenu(
   return apiPatch<MenuDto>(`/menus/${menuId}`, payload);
 }
 
+export async function updateMenuAvailability(
+  menuId: number | string,
+  isAvailable: boolean,
+): Promise<MenuDto> {
+  return apiPatch<MenuDto>(`/menus/${menuId}/availability`, { is_available: isAvailable });
+}
+
 export async function deleteMenu(menuId: number | string): Promise<void> {
   await apiDelete(`/menus/${menuId}`);
 }

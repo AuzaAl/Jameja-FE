@@ -1,3 +1,5 @@
+import type { AxiosRequestConfig } from "axios";
+
 import { FALLBACK_MENU_IMAGE } from "@/features/admin/menu/api";
 import { apiGet, apiPost, toApiError, withIdempotency } from "@/lib/api-client";
 import type { CustomerCartItem, CustomerMenuItem } from "./types";
@@ -61,6 +63,7 @@ export interface QrOrderDto {
   remaining_amount: number;
   opened_via?: string | null;
   source?: string | null;
+  session_token?: string | null;
   items?: QrOrderItemDto[];
   created_at: string;
   closed_at?: string | null;
@@ -166,18 +169,91 @@ export function buildQrOrderItemsPayload(cart: CustomerCartItem[]) {
   }));
 }
 
+const qrSessionTokens = new Map<string, string>();
+
+function qrSessionStorageKey(token: string): string {
+  return `jameja_qr_session:${token}`;
+}
+
+export function getStoredQrSessionToken(token: string): string | null {
+  const mem = qrSessionTokens.get(token);
+  if (mem) return mem;
+  if (typeof window !== "undefined") {
+    try {
+      const stored = window.sessionStorage.getItem(qrSessionStorageKey(token));
+      if (stored) {
+        qrSessionTokens.set(token, stored);
+        return stored;
+      }
+    } catch {
+      // Ignore storage access errors in restricted browsers.
+    }
+  }
+  return null;
+}
+
+export function setStoredQrSessionToken(
+  token: string,
+  sessionToken: string | null | undefined,
+): void {
+  if (!sessionToken) {
+    clearStoredQrSessionToken(token);
+    return;
+  }
+  qrSessionTokens.set(token, sessionToken);
+  if (typeof window !== "undefined") {
+    try {
+      window.sessionStorage.setItem(qrSessionStorageKey(token), sessionToken);
+    } catch {
+      // Ignore storage access errors in restricted browsers.
+    }
+  }
+}
+
+export function clearStoredQrSessionToken(token: string): void {
+  qrSessionTokens.delete(token);
+  if (typeof window !== "undefined") {
+    try {
+      window.sessionStorage.removeItem(qrSessionStorageKey(token));
+    } catch {
+      // Ignore storage access errors in restricted browsers.
+    }
+  }
+}
+
+function withQrSessionHeader(token: string, config?: AxiosRequestConfig): AxiosRequestConfig {
+  const sessionToken = getStoredQrSessionToken(token);
+  if (!sessionToken) return config ?? {};
+  return {
+    ...config,
+    headers: {
+      ...config?.headers,
+      "X-Qr-Session": sessionToken,
+    },
+  };
+}
+
 export async function fetchQrMenu(token: string): Promise<QrMenuResponse> {
   return apiGet<QrMenuResponse>(`/qr/${encodeURIComponent(token)}/menu`);
 }
 
 export async function fetchQrSession(token: string): Promise<QrSessionResponse> {
-  return apiGet<QrSessionResponse>(`/qr/${encodeURIComponent(token)}/session`);
+  const res = await apiGet<QrSessionResponse>(
+    `/qr/${encodeURIComponent(token)}/session`,
+    withQrSessionHeader(token),
+  );
+  setStoredQrSessionToken(token, res.session?.session_token);
+  return res;
 }
 
 export async function openQrSession(token: string) {
-  return apiPost<{ table: QrTableDto; session: QrOrderDto; created: boolean }>(
+  const res = await apiPost<{ table: QrTableDto; session: QrOrderDto; created: boolean }>(
     `/qr/${encodeURIComponent(token)}/session`,
+    undefined,
+    withQrSessionHeader(token),
   );
+  setStoredQrSessionToken(token, res.session.session_token);
+  return res;
 }
 
 export async function submitQrOrder(
@@ -190,17 +266,22 @@ export async function submitQrOrder(
     const res = await apiPost<{ order: QrOrderDto }>(
       `/qr/${encodeURIComponent(token)}/orders`,
       { items, notes: notes?.trim() || null },
-      withIdempotency(),
+      withQrSessionHeader(token, withIdempotency()),
     );
+    setStoredQrSessionToken(token, res.order.session_token);
     return res.order;
   } catch (err) {
     const apiErr = toApiError(err);
     if (apiErr.status === 409 && apiErr.code === "active_session_exists") {
+      if (!getStoredQrSessionToken(token)) {
+        await fetchQrSession(token);
+      }
       const res = await apiPost<{ order: QrOrderDto }>(
         `/qr/${encodeURIComponent(token)}/orders/items`,
         { items },
-        withIdempotency(),
+        withQrSessionHeader(token, withIdempotency()),
       );
+      setStoredQrSessionToken(token, res.order.session_token);
       return res.order;
     }
     throw err;
@@ -210,11 +291,16 @@ export async function submitQrOrder(
 export async function createQrPaymentQris(
   token: string,
 ): Promise<{ order: QrOrderDto; payment: QrPaymentDto }> {
-  return apiPost<{ order: QrOrderDto; payment: QrPaymentDto }>(
+  if (!getStoredQrSessionToken(token)) {
+    await fetchQrSession(token);
+  }
+  const res = await apiPost<{ order: QrOrderDto; payment: QrPaymentDto }>(
     `/qr/${encodeURIComponent(token)}/payments/qris`,
     {},
-    withIdempotency(),
+    withQrSessionHeader(token, withIdempotency()),
   );
+  setStoredQrSessionToken(token, res.order.session_token);
+  return res;
 }
 
 export async function fetchQrPaymentStatus(token: string, paymentId: number | string) {
@@ -227,13 +313,21 @@ export async function fetchQrPaymentStatus(token: string, paymentId: number | st
     paid_amount: number;
     remaining_amount: number;
     payment: QrPaymentDto;
-  }>(`/qr/${encodeURIComponent(token)}/payments/${paymentId}`);
+  }>(`/qr/${encodeURIComponent(token)}/payments/${paymentId}`, withQrSessionHeader(token));
 }
 
 export async function callQrWaiter(token: string, notes?: string) {
-  return apiPost(`/qr/${encodeURIComponent(token)}/call-waiter`, notes ? { notes } : {});
+  return apiPost(
+    `/qr/${encodeURIComponent(token)}/call-waiter`,
+    notes ? { notes } : {},
+    withQrSessionHeader(token),
+  );
 }
 
 export async function requestQrBill(token: string, notes?: string) {
-  return apiPost(`/qr/${encodeURIComponent(token)}/request-bill`, notes ? { notes } : {});
+  return apiPost(
+    `/qr/${encodeURIComponent(token)}/request-bill`,
+    notes ? { notes } : {},
+    withQrSessionHeader(token),
+  );
 }

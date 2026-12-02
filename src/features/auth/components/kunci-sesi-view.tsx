@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authService } from "@/features/auth/api";
 import { useSession } from "@/features/auth/hooks";
+import { resolveSafeNextRoute } from "@/features/auth/routing";
 import type { ApiErrorBody } from "@/lib/api-client";
 import { ROLE_HOME, ROLE_LABEL } from "@/lib/constants";
 import { queryKeys } from "@/lib/query-keys";
@@ -60,9 +61,9 @@ export function KunciSesiView() {
       await authService.unlock(effectiveUnlockMode === "pin" ? { pin } : { password });
       await queryClient.invalidateQueries({ queryKey: queryKeys.auth.me() });
 
-      const next = searchParams.get("next");
-      if (next && next.startsWith("/")) {
-        router.push(next as Route);
+      const safeNext = resolveSafeNextRoute(searchParams.get("next"));
+      if (safeNext) {
+        router.push(safeNext);
         return;
       }
 

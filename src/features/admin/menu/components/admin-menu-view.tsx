@@ -19,6 +19,7 @@ import {
   fetchMenus,
   mapMenuDtoToAdminItem,
   updateMenu,
+  updateMenuAvailability,
   uploadMenuPhoto,
   type BeStationCode,
 } from "../api";
@@ -116,7 +117,7 @@ export function AdminMenuView() {
 
   const toggleStatusMutation = useMutation({
     mutationFn: async (item: AdminMenuItem) => {
-      return updateMenu(item.id, { is_available: item.status !== "available" });
+      return updateMenuAvailability(item.id, item.status !== "available");
     },
     onSuccess: async (updated) => {
       await invalidateMenuQueries();

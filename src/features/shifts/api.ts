@@ -77,6 +77,7 @@ export const shiftService = {
       counted_cash: number;
       closing_notes?: string | null;
       cash_breakdown?: Record<string, number> | null;
+      step_up_token?: string;
     },
   ) => apiPost<ShiftDto, typeof payload>(`/shifts/${shiftId}/close`, payload),
 
