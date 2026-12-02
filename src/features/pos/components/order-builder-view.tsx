@@ -101,6 +101,7 @@ export function OrderBuilderView({
   const operationalQuery = useQuery({
     queryKey: queryKeys.settings.operational(),
     queryFn: fetchOperationalSettings,
+    enabled: role === "admin",
   });
 
   const selectedTableDto = useMemo(() => {

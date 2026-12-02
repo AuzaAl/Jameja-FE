@@ -389,7 +389,14 @@ export async function fetchOrders(params?: {
   search?: string;
   per_page?: number;
 }): Promise<OrderDto[]> {
-  return apiGet<OrderDto[]>("/orders", { params });
+  // Laravel 'boolean' validation rule accepts 1/0, rejecting literal "true"/"false" query strings.
+  const queryParams = params
+    ? {
+        ...params,
+        ...(params.active !== undefined ? { active: params.active ? 1 : 0 } : {}),
+      }
+    : undefined;
+  return apiGet<OrderDto[]>("/orders", { params: queryParams });
 }
 
 export async function fetchOrderDetail(orderId: number | string): Promise<OrderDto> {

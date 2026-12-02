@@ -133,7 +133,10 @@ export function CustomerMenuView({ tableId }: CustomerMenuViewProps) {
     !isForceNew &&
     (isForceActive ||
       Boolean(
-        serverSession && serverSession.status !== "paid" && serverSession.status !== "cancelled",
+        serverSession &&
+        (serverSession.items?.length ?? 0) > 0 &&
+        serverSession.status !== "paid" &&
+        serverSession.status !== "cancelled",
       ) ||
       (batches.length > 0 && sessionStatus === "in_kitchen"));
 

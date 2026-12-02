@@ -1,8 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { QueryClient, QueryClientProvider, isServer } from "@tanstack/react-query";
-import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  persistQueryClientRestore,
+  persistQueryClientSubscribe,
+  type PersistQueryClientOptions,
+} from "@tanstack/react-query-persist-client";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 
 import { resolveSafeNextRoute } from "@/features/auth/routing";
@@ -57,7 +61,7 @@ export function getBrowserQueryClient(): QueryClient | undefined {
 }
 
 function getQueryClient() {
-  if (isServer) {
+  if (typeof window === "undefined") {
     // Server: always create a fresh client so requests never share state.
     return makeQueryClient();
   }
@@ -93,19 +97,22 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
     return unsubscribe;
   }, [queryClient]);
 
-  // Server render: a plain provider (no localStorage available).
-  if (isServer) {
-    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
-  }
+  // Restore & subscribe persisted query cache only after document hydration completes,
+  // preventing SSR + streamed <Suspense> boundaries from diffing against localStorage data.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
+    let timerId: number | undefined;
 
-  return (
-    <PersistQueryClientProvider
-      client={queryClient}
-      persistOptions={{
+    const startPersist = () => {
+      if (cancelled) return;
+      const persistOptions: PersistQueryClientOptions = {
+        queryClient,
         persister: createSyncStoragePersister({
-          storage: typeof window !== "undefined" ? window.localStorage : undefined,
+          storage: window.localStorage,
           key: QUERY_CACHE_STORAGE_KEY,
-          throttleTime: 1000,
+          throttleTime: 250,
         }),
         maxAge: PERSIST_MAX_AGE,
         // Never persist volatile auth state, staff PII, audit trails, or secret table QR tokens.
@@ -117,9 +124,33 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
             return query.state.status === "success";
           },
         },
-      }}
-    >
-      {children}
-    </PersistQueryClientProvider>
-  );
+      };
+
+      void persistQueryClientRestore(persistOptions).finally(() => {
+        if (!cancelled) {
+          unsubscribe = persistQueryClientSubscribe(persistOptions);
+        }
+      });
+    };
+
+    const scheduleStart = () => {
+      // Wait past React's initial selective <Suspense> hydration passes after scripts load.
+      timerId = window.setTimeout(startPersist, 250);
+    };
+
+    if (document.readyState === "complete") {
+      scheduleStart();
+    } else {
+      window.addEventListener("load", scheduleStart, { once: true });
+    }
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("load", scheduleStart);
+      if (timerId !== undefined) window.clearTimeout(timerId);
+      unsubscribe?.();
+    };
+  }, [queryClient]);
+
+  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }

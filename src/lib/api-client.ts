@@ -111,7 +111,7 @@ function emitAuthError(type: AuthEventType, error: ApiErrorBody) {
 /** True when the failing request is a login/unlock attempt itself (don't auto-redirect). */
 function isAuthEndpoint(url?: string): boolean {
   if (!url) return false;
-  return /(^|\/)(auth\/)?(login|login-pin|logout|unlock|pin|sanctum\/csrf-cookie|broadcasting\/auth)(\/|$)/.test(
+  return /(^|\/)(auth\/)?(login|login-pin|logout|unlock|pin|verify-pin|sanctum\/csrf-cookie|broadcasting\/auth)(\/|$)/.test(
     url,
   );
 }

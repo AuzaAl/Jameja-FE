@@ -1,4 +1,35 @@
-import { defineConfig, devices } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+import { chromium, defineConfig, devices } from "@playwright/test";
+
+function resolveChromiumExecutable(): string | undefined {
+  if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) {
+    return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  }
+
+  const defaultExec = chromium.executablePath();
+  if (fs.existsSync(defaultExec)) {
+    return undefined;
+  }
+
+  const cacheRoot = path.dirname(path.dirname(path.dirname(defaultExec)));
+  if (!fs.existsSync(cacheRoot)) return undefined;
+
+  const candidates = fs
+    .readdirSync(cacheRoot)
+    .filter((d) => /^chromium-\d+$/.test(d))
+    .sort()
+    .reverse();
+
+  for (const dir of candidates) {
+    const winChrome = path.join(cacheRoot, dir, "chrome-win64", "chrome.exe");
+    if (fs.existsSync(winChrome)) return winChrome;
+  }
+
+  return undefined;
+}
+
+const chromiumExecutable = resolveChromiumExecutable();
 
 /**
  * Playwright E2E config.
@@ -7,18 +38,31 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./e2e",
-  fullyParallel: true,
+  globalSetup: "./e2e/global-setup.ts",
+  fullyParallel: false,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
-  reporter: process.env.CI ? "github" : "html",
+  retries: process.env.CI ? 1 : 0,
+  workers: 1,
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000",
-    trace: "on-first-retry",
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+    ...(chromiumExecutable ? { launchOptions: { executablePath: chromiumExecutable } } : {}),
   },
   projects: [
-    { name: "customer-mobile", use: { ...devices["Pixel 7"] } },
-    { name: "staff-desktop", use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "staff-desktop",
+      use: { ...devices["Desktop Chrome"] },
+      testIgnore: "**/06-customer-qr-flow.spec.ts",
+    },
+    {
+      name: "customer-mobile",
+      use: { ...devices["Pixel 7"] },
+      testMatch: "**/06-customer-qr-flow.spec.ts",
+    },
   ],
   webServer: {
     command: "pnpm dev",

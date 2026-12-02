@@ -4,7 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useSession } from "@/features/auth/hooks";
-import { fetchOrders, updateOrderStatus, type OrderDto } from "@/features/pos/api";
+import {
+  fetchOrders,
+  updateOrderStatus,
+  type OrderDto,
+  type OrderItemDto,
+} from "@/features/pos/api";
 import { useOutletRealtime } from "@/features/pos/hooks/use-outlet-realtime";
 import { toApiError } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
@@ -54,6 +59,26 @@ function playTicketChime() {
   }
 }
 
+function resolveStationTicketStatus(
+  orderStatus: string,
+  stationItems: OrderItemDto[],
+): DisplayTicketStatus {
+  const rawOrderStatus = orderStatus.toLowerCase();
+  if (rawOrderStatus === "served" || rawOrderStatus === "paid") {
+    return "served";
+  }
+
+  const itemStatuses = stationItems.map((item) => item.status?.toLowerCase() ?? "");
+  if (itemStatuses.some((s) => s === "new")) return "new";
+  if (itemStatuses.some((s) => s === "preparing")) return "preparing";
+  if (itemStatuses.some((s) => s === "ready")) return "ready";
+  if (itemStatuses.length > 0 && itemStatuses.every((s) => s === "served")) return "served";
+
+  if (rawOrderStatus === "preparing") return "preparing";
+  if (rawOrderStatus === "ready") return "ready";
+  return "new";
+}
+
 export function mapOrderDtoToDisplayTicket<TStation extends string>(
   dto: OrderDto,
   station: "kitchen" | "bar",
@@ -66,15 +91,7 @@ export function mapOrderDtoToDisplayTicket<TStation extends string>(
   );
   if (stationItems.length === 0) return null;
 
-  const rawStatus = dto.status.toLowerCase();
-  const status: DisplayTicketStatus =
-    rawStatus === "preparing"
-      ? "preparing"
-      : rawStatus === "ready"
-        ? "ready"
-        : rawStatus === "served" || rawStatus === "paid"
-          ? "served"
-          : "new";
+  const status = resolveStationTicketStatus(dto.status, stationItems);
 
   const createdMs = new Date(dto.created_at).getTime() || nowMs;
   const elapsedSeconds =

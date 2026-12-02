@@ -96,12 +96,14 @@ export function PosBayarView({ tableParam, orderIdParam, billSplitIdParam }: Pos
     queryKey: queryKeys.orders.detail(resolvedOrderId ?? "none"),
     queryFn: () => fetchOrderDetail(resolvedOrderId!),
     enabled: resolvedOrderId !== null,
+    refetchOnMount: "always",
   });
 
   const paymentsQuery = useQuery({
     queryKey: queryKeys.payments.detail(resolvedOrderId ?? "none"),
     queryFn: () => fetchOrderPayments(resolvedOrderId!),
     enabled: resolvedOrderId !== null,
+    refetchOnMount: "always",
     refetchInterval: (q) => (q.state.data?.latest_payment?.status === "pending" ? 5000 : false),
   });
 
@@ -109,22 +111,35 @@ export function PosBayarView({ tableParam, orderIdParam, billSplitIdParam }: Pos
     queryKey: [...queryKeys.orders.detail(resolvedOrderId ?? "none"), "splits"],
     queryFn: () => fetchBillSplits(resolvedOrderId!),
     enabled: resolvedOrderId !== null,
+    refetchOnMount: "always",
   });
+
+  const [selectedSplitId, setSelectedSplitId] = useState<number | null>(null);
+  const splits = useMemo(() => splitsQuery.data?.splits ?? [], [splitsQuery.data]);
 
   const order = orderQuery.data;
   const items = useMemo(
     () => (order?.items ?? []).filter((item) => !item.voided_at),
     [order?.items],
   );
-  const activeSplit = useMemo(
-    () => (splitsQuery.data?.splits ?? []).find((s) => s.id === activeSplitId) ?? null,
-    [splitsQuery.data, activeSplitId],
-  );
+  const activeSplit = useMemo(() => {
+    if (splits.length === 0) return null;
+    if (selectedSplitId !== null) {
+      const manual = splits.find((s) => s.id === selectedSplitId);
+      if (manual) return manual;
+    }
+    const fromParam = activeSplitId ? splits.find((s) => s.id === activeSplitId) : undefined;
+    if (fromParam && fromParam.remaining_amount > 0) return fromParam;
+    return splits.find((s) => s.remaining_amount > 0) ?? fromParam ?? splits[0] ?? null;
+  }, [splits, selectedSplitId, activeSplitId]);
 
   const dueAmount = useMemo(() => {
     if (activeSplit) return Math.max(0, activeSplit.remaining_amount);
     if (!order) return 0;
-    return order.remaining_amount > 0 ? order.remaining_amount : order.total_amount;
+    if (order.payment_status === "paid") return 0;
+    return typeof order.remaining_amount === "number"
+      ? Math.max(0, order.remaining_amount)
+      : order.total_amount;
   }, [order, activeSplit]);
 
   const [paymentMethod, setPaymentMethod] = useState<string>("cash");
@@ -136,7 +151,8 @@ export function PosBayarView({ tableParam, orderIdParam, billSplitIdParam }: Pos
   const cashGiven = cashGivenOverride ?? (dueAmount > 0 ? dueAmount : 0);
   const changeAmount = Math.max(0, cashGiven - dueAmount);
   const latestPayment = paymentsQuery.data?.latest_payment ?? null;
-  const isPaid = order?.payment_status === "paid" || dueAmount === 0;
+  const hasUnpaidSplits = splits.some((s) => s.remaining_amount > 0);
+  const isPaid = order?.payment_status === "paid" || (!hasUnpaidSplits && dueAmount === 0);
 
   const presets = useMemo(() => {
     if (dueAmount <= 0) return [];
@@ -186,6 +202,8 @@ export function PosBayarView({ tableParam, orderIdParam, billSplitIdParam }: Pos
       });
     },
     onSuccess: async (res) => {
+      setCashGivenOverride(null);
+      setSelectedSplitId(null);
       await invalidatePaymentState();
       if (res.payment.status === "pending") {
         toastAction("info", `QRIS ${res.order.code} dibuat · Menunggu scan pembayaran`);
@@ -454,6 +472,43 @@ export function PosBayarView({ tableParam, orderIdParam, billSplitIdParam }: Pos
                 </p>
               </div>
 
+              {splits.length > 0 && !isPaid && (
+                <div className="border-specular-neutral flex flex-col gap-2 rounded-[10px] bg-[#FAFAFA] p-3">
+                  <span className="text-[11px] font-semibold text-[#52525B]">
+                    Pilih Split Tagihan
+                  </span>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {splits.map((split) => {
+                      const splitDone = split.remaining_amount <= 0;
+                      const selected = activeSplit?.id === split.id;
+                      return (
+                        <button
+                          key={split.id}
+                          type="button"
+                          disabled={splitDone}
+                          onClick={() => {
+                            setSelectedSplitId(split.id);
+                            setCashGivenOverride(null);
+                          }}
+                          className={`flex flex-col items-start rounded-lg border px-2.5 py-2 text-left text-[11px] transition ${
+                            splitDone
+                              ? "cursor-default border-emerald-200 bg-emerald-50 text-emerald-700"
+                              : selected
+                                ? "cursor-pointer border-[#18181B] bg-white font-semibold text-[#18181B] shadow-2xs"
+                                : "cursor-pointer border-zinc-200 bg-white text-[#52525B] hover:border-zinc-400"
+                          }`}
+                        >
+                          <span className="truncate font-semibold">{split.label}</span>
+                          <span className="tabular-nums">
+                            {splitDone ? "Lunas" : formatIdr(split.remaining_amount)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               <PaymentMethodSelector value={paymentMethod} onChange={setPaymentMethod} />
 
               {paymentMethod === "cash" && dueAmount > 0 && (
@@ -545,7 +600,9 @@ export function PosBayarView({ tableParam, orderIdParam, billSplitIdParam }: Pos
                 <button
                   type="button"
                   onClick={() => payMutation.mutate()}
-                  disabled={payMutation.isPending}
+                  disabled={
+                    payMutation.isPending || orderQuery.isFetching || splitsQuery.isFetching
+                  }
                   className="border-specular-primary flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[10px] bg-[#18181B] bg-gradient-to-r from-[#52525B] to-[#0A0A0A] text-[13px] font-semibold text-white shadow-xs transition hover:opacity-95 disabled:opacity-50"
                 >
                   {payMutation.isPending

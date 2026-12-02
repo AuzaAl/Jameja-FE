@@ -77,6 +77,17 @@ function MenuForm({
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
 
+  // Resolve defaults dynamically if categoryOptions finishes loading after the modal opens
+  const resolvedOption =
+    categoryOptions?.find((opt) => opt.name === category) ??
+    (!editItem ? categoryOptions?.[0] : undefined);
+  const effectiveCategory = resolvedOption?.name ?? category;
+  const effectiveCategoryId = categoryId ?? resolvedOption?.id;
+  const effectiveStation =
+    station !== "Dapur" || !resolvedOption
+      ? station
+      : resolvedOption.station_label || (resolvedOption.station === "bar" ? "Bar" : "Dapur");
+
   const marginPercent =
     sellingPrice > 0 ? Number((((sellingPrice - costPrice) / sellingPrice) * 100).toFixed(1)) : 0;
 
@@ -95,11 +106,11 @@ function MenuForm({
 
     const newItem: AdminMenuItem = {
       id: editItem ? editItem.id : `item-${Date.now()}`,
-      categoryId,
+      categoryId: effectiveCategoryId,
       sku: sku.trim() || `MENU-${Date.now().toString().slice(-4)}`,
       name: name.trim(),
-      category,
-      station,
+      category: effectiveCategory,
+      station: effectiveStation,
       costPrice: Number(costPrice) || 0,
       sellingPrice: Number(sellingPrice) || 0,
       marginPercent,
@@ -109,7 +120,7 @@ function MenuForm({
     };
 
     try {
-      await onSave(newItem, { categoryId, photoFile, removePhoto });
+      await onSave(newItem, { categoryId: effectiveCategoryId, photoFile, removePhoto });
       onClose();
     } catch {
       // Mutation onError handles user feedback cleanly without closing the drawer.
@@ -148,7 +159,7 @@ function MenuForm({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <SelectField
           label="Kategori"
-          value={category}
+          value={effectiveCategory}
           onValueChange={handleCategoryChange}
           options={categories.map((cat) => ({ value: cat, label: cat }))}
           className="[&_label]:text-[12px] [&_label]:text-zinc-700"
@@ -158,13 +169,13 @@ function MenuForm({
           <div className="flex flex-col gap-1.5">
             <label className="text-[12px] font-medium text-zinc-700">Kitchen Station</label>
             <div className="flex h-[38px] items-center rounded-[8px] border border-[#E4E4E7] bg-[#F4F4F5] px-3 text-[13px] font-medium text-zinc-700">
-              {station} (otomatis dari kategori)
+              {effectiveStation} (otomatis dari kategori)
             </div>
           </div>
         ) : (
           <SelectField
             label="Kitchen Station"
-            value={station}
+            value={effectiveStation}
             onValueChange={(val) => setStation(val as KitchenStation)}
             options={STATIONS.map((st) => ({ value: st, label: st }))}
             className="[&_label]:text-[12px] [&_label]:text-zinc-700"
@@ -293,7 +304,7 @@ function MenuForm({
         </button>
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || (categoryOptions !== undefined && !effectiveCategoryId)}
           className="border-specular-primary flex h-[38px] cursor-pointer items-center gap-1.5 rounded-[10px] px-5 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 active:scale-95 disabled:opacity-60"
           style={{
             background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",

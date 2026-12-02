@@ -76,4 +76,29 @@ describe("display station board mapper", () => {
 
     expect(mapOrderDtoToDisplayTicket(barOnly, "kitchen", "Hot Line", Date.now(), 600)).toBeNull();
   });
+
+  it("derives independent station status from item statuses on mixed orders", () => {
+    const mixedOrder: OrderDto = {
+      ...sampleOrder,
+      status: "preparing",
+      items: [
+        {
+          ...sampleOrder.items![0]!,
+          station: "kitchen",
+          status: "ready",
+        },
+        {
+          ...sampleOrder.items![1]!,
+          station: "bar",
+          status: "new",
+        },
+      ],
+    };
+
+    const kds = mapOrderDtoToDisplayTicket(mixedOrder, "kitchen", "Hot Line", Date.now(), 600);
+    const bds = mapOrderDtoToDisplayTicket(mixedOrder, "bar", "Bar", Date.now(), 300);
+
+    expect(kds?.status).toBe("ready");
+    expect(bds?.status).toBe("new");
+  });
 });
