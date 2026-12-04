@@ -72,8 +72,10 @@ export async function ensureShiftOpen(page: Page, openingCash?: string): Promise
 }
 
 export async function findAndSelectTable(page: Page, tableCode: string): Promise<void> {
-  // Wait for floor table buttons ("... 4 seats") to finish loading from /api/tables
-  await expect(page.getByRole("button", { name: /\bseats\b/i }).first()).toBeVisible({
+  // Wait for floor table buttons ("IND-01 4" or "... 4 seats") to finish loading from /api/tables
+  await expect(
+    page.getByRole("button", { name: /\bseats\b|^(?:IND|OUT|VIP|T)-\d+/i }).first(),
+  ).toBeVisible({
     timeout: 15_000,
   });
 

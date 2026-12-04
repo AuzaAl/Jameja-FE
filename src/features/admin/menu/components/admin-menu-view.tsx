@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AdminTopbar } from "@/features/admin/components/admin-topbar";
+import { useSession } from "@/features/auth/hooks";
 import { toApiError } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { toastAction } from "@/lib/toast-action";
@@ -26,13 +27,16 @@ import {
 import { MenuKpiCards } from "./menu-kpi-cards";
 import { MenuToolbar } from "./menu-toolbar";
 import { MenuCatalogTable } from "./menu-catalog-table";
-import { AddMenuModal, type AddMenuSubmitMeta } from "./add-menu-modal";
+import { AddMenuModal, clearNewMenuDraft, type AddMenuSubmitMeta } from "./add-menu-modal";
 import { KelolaKategoriDrawer } from "./kelola-kategori-drawer";
 import type { AdminMenuItem } from "../types";
 
 export function AdminMenuView() {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
+  const { user } = useSession();
+  // Supervisor only holds `menu.availability` permission, not `menu.manage`.
+  const canManageCatalog = user?.role !== "supervisor";
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("Semua Kategori");
@@ -153,7 +157,18 @@ export function AdminMenuView() {
         : await createMenu(payload);
 
       if (meta?.photoFile) {
-        await uploadMenuPhoto(saved.id, meta.photoFile);
+        try {
+          await uploadMenuPhoto(saved.id, meta.photoFile);
+        } catch (uploadErr) {
+          // Promote newly created menu to edit mode so retrying photo upload updates instead of duplicating.
+          await invalidateMenuQueries();
+          clearNewMenuDraft();
+          if (!editingItem) {
+            setEditingItem(mapMenuDtoToAdminItem(saved));
+          }
+          const detail = toApiError(uploadErr).message;
+          throw new Error(`Menu tersimpan, namun foto gagal diunggah: ${detail}`);
+        }
       } else if (meta?.removePhoto && editingItem?.photoUrl) {
         await deleteMenuPhoto(saved.id);
       }
@@ -261,6 +276,7 @@ export function AdminMenuView() {
               totalMenuCount={items.length}
               isCategoryOpen={isCategoryOpen}
               onToggleCategoryOpen={() => setIsCategoryOpen((prev) => !prev)}
+              canManageCatalog={canManageCatalog}
             />
 
             {menusQuery.isError ? (
@@ -283,6 +299,7 @@ export function AdminMenuView() {
                 selectedStation={selectedStation}
                 onStationChange={setSelectedStation}
                 stations={stations}
+                canManageCatalog={canManageCatalog}
               />
             )}
           </main>

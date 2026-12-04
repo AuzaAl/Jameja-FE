@@ -46,6 +46,13 @@ test.describe("Auth, Onboarding & Security Invariants", () => {
 
     await page.goto("/pos");
     await expect(page).toHaveURL(/\/auth\/login/, { timeout: 15_000 });
+
+    // Immediate email re-login without a manual browser refresh must succeed without CSRF 419
+    await page.locator("#login-identifier").fill("kasir.pusat@jameja.test");
+    await page.locator("#login-password").fill("password");
+    await page.getByRole("button", { name: "Masuk POS" }).click();
+    await expect(page).toHaveURL(/\/(pos|auth\/buka-shift)/, { timeout: 15_000 });
+    await logoutViaUi(page);
   });
 
   test("supports quick numpad PIN login for outlet staff", async ({ page }) => {

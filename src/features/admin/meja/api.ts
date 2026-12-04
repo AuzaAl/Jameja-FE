@@ -1,4 +1,4 @@
-import { apiClient, apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api-client";
+import { apiClient, apiDelete, apiGet, apiPatch, apiPost, apiPut } from "@/lib/api-client";
 import type { AdminTableItem, TableFloorStatus } from "./types";
 
 export interface AreaDto {
@@ -23,6 +23,8 @@ export interface DiningTableDto {
   code: string;
   name?: string | null;
   capacity: number;
+  pos_x?: number | null;
+  pos_y?: number | null;
   status: string;
   status_label?: string | null;
   is_active: boolean;
@@ -78,11 +80,11 @@ export function mapDiningTableDtoToAdminItem(dto: DiningTableDto, index = 0): Ad
     areaGroup: inferAreaGroup(areaName),
     capacity: Number(dto.capacity ?? 4),
     status: dto.is_active ? "QR Aktif" : "Nonaktif",
-    // shortcut: BE DiningTableResource does not expose scan counters or x/y floor coordinates.
+    // shortcut: BE DiningTableResource does not expose scan counters yet.
     todayScans: 0,
     floorStatus: mapTableStatusToFloorStatus(dto.status),
-    x: 60 + col * 180,
-    y: 60 + row * 140,
+    x: typeof dto.pos_x === "number" ? dto.pos_x : 60 + col * 180,
+    y: typeof dto.pos_y === "number" ? dto.pos_y : 60 + row * 140,
     qrCodeUrl: dto.qr_payload ?? undefined,
     qrDownloadUrl: dto.qr_download_url ?? undefined,
   };
@@ -132,10 +134,18 @@ export async function updateTable(
     name?: string | null;
     area_id?: number | null;
     capacity?: number;
+    pos_x?: number | null;
+    pos_y?: number | null;
     is_active?: boolean;
   },
 ): Promise<DiningTableDto> {
   return apiPatch<DiningTableDto>(`/tables/${tableId}`, payload);
+}
+
+export async function saveTableLayout(
+  positions: Array<{ id: number; pos_x: number; pos_y: number }>,
+): Promise<DiningTableDto[]> {
+  return apiPut<DiningTableDto[]>("/tables/layout", { positions });
 }
 
 export async function deleteTable(tableId: number | string): Promise<void> {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -10,26 +10,23 @@ import { clearClientAuthStorage } from "@/lib/auth-session";
 export default function LogoutPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const startedRef = useRef(false);
 
   useEffect(() => {
-    let active = true;
+    // Guard against React StrictMode firing duplicate overlapping /auth/logout calls.
+    if (startedRef.current) return;
+    startedRef.current = true;
 
     async function runLogout() {
       try {
         await authService.logout();
       } finally {
         clearClientAuthStorage(queryClient);
-        if (active) {
-          router.replace("/auth/login");
-        }
+        router.replace("/auth/login");
       }
     }
 
     void runLogout();
-
-    return () => {
-      active = false;
-    };
   }, [queryClient, router]);
 
   return (

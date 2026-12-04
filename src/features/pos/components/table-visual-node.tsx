@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 import type { FloorTable, TableStatus } from "../types";
 import { cn } from "@/lib/utils";
+import { Users } from "lucide-react";
 
 interface TableVisualNodeProps {
   table: FloorTable;
@@ -267,8 +268,12 @@ export function TableVisualNode({
           {table.number}
         </span>
 
-        <span style={{ color: theme.metaColor }} className="text-[11.5px] leading-none font-normal">
-          {table.capacity} seats
+        <span
+          style={{ color: theme.metaColor }}
+          className="flex items-center gap-[2px] text-[11.5px] leading-none font-normal"
+        >
+          <Users className="size-[14px]" />
+          {table.capacity}
         </span>
 
         {pillLabel && theme.pillFill && theme.pillText && (

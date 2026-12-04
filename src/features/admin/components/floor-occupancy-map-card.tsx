@@ -180,7 +180,7 @@ export function FloorOccupancyMapCard({ tables = [] }: FloorOccupancyMapCardProp
           </div>
 
           <Link
-            href={"/admin/meja" as Route}
+            href={"/admin/meja?tab=denah" as Route}
             className="border-specular-neutral inline-flex h-[28px] shrink-0 items-center gap-1 rounded-[8px] bg-white px-2.5 text-[12px] font-medium whitespace-nowrap text-[#09090B] shadow-2xs transition-colors hover:bg-zinc-50"
           >
             <span>Kelola Denah</span>
@@ -342,7 +342,7 @@ export function FloorOccupancyMapCard({ tables = [] }: FloorOccupancyMapCardProp
               </div>
 
               <Link
-                href={"/admin/meja" as Route}
+                href={"/admin/meja?tab=denah" as Route}
                 className="inline-flex items-center gap-1 font-medium whitespace-nowrap text-[#2563EB] hover:underline"
               >
                 <span>Buka di Denah Meja</span>

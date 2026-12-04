@@ -78,7 +78,7 @@ export function QrDetailModal({ table, isOpen, onClose, onToggleStatus }: QrDeta
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#F4F4F5] pb-1">
           <div className="flex items-center gap-2.5">
-            <div className="border-specular-neutral flex h-[34px] w-[34px] items-center justify-center rounded-[8px] bg-[#F4F4F5] text-[13px] font-semibold text-[#09090B]">
+            <div className="border-specular-neutral inline-flex h-[38px] min-w-[60px] shrink-0 items-center justify-center rounded-[8px] bg-[#F4F4F5] px-2.5 text-[13px] font-semibold whitespace-nowrap text-[#09090B] tabular-nums">
               {table.code}
             </div>
             <div>

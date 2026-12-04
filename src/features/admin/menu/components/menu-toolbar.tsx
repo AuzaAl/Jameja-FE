@@ -26,6 +26,7 @@ interface MenuToolbarProps {
   totalMenuCount?: number;
   isCategoryOpen?: boolean;
   onToggleCategoryOpen?: () => void;
+  canManageCatalog?: boolean;
 }
 
 const CATEGORY_ITEMS = [
@@ -65,6 +66,7 @@ export function MenuToolbar({
   totalMenuCount,
   isCategoryOpen: controlledCategoryOpen,
   onToggleCategoryOpen,
+  canManageCatalog = true,
 }: MenuToolbarProps) {
   const dynamicCategoryItems = categories
     ? [
@@ -223,26 +225,32 @@ export function MenuToolbar({
         </DropdownMenu>
       </div>
 
-      {/* Toolbar Right: "Kelola Kategori" + "+ Tambah Menu" */}
+      {/* Toolbar Right: "Kelola Kategori" + "+ Tambah Menu" (Admin catalog owners only) */}
       <div className="flex shrink-0 items-center gap-2.5 self-end md:self-center">
-        {/* Button: Kelola Kategori */}
-        <button
-          type="button"
-          onClick={onManageCategoriesClick}
-          className="border-specular-neutral h-[36px] rounded-[8px] bg-white px-4 text-[13px] font-semibold text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
-        >
-          Kelola Kategori
-        </button>
+        {canManageCatalog ? (
+          <>
+            <button
+              type="button"
+              onClick={onManageCategoriesClick}
+              className="border-specular-neutral h-[36px] rounded-[8px] bg-white px-4 text-[13px] font-semibold text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
+            >
+              Kelola Kategori
+            </button>
 
-        {/* Button: + Tambah Menu */}
-        <button
-          type="button"
-          onClick={onAddMenuClick}
-          className="border-specular-primary flex h-[36px] items-center gap-1.5 rounded-[8px] bg-[#18181B] px-4 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-black active:scale-95"
-        >
-          <Plus className="h-4 w-4 text-white" />
-          <span>Tambah Menu</span>
-        </button>
+            <button
+              type="button"
+              onClick={onAddMenuClick}
+              className="border-specular-primary flex h-[36px] items-center gap-1.5 rounded-[8px] bg-[#18181B] px-4 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-black active:scale-95"
+            >
+              <Plus className="h-4 w-4 text-white" />
+              <span>Tambah Menu</span>
+            </button>
+          </>
+        ) : (
+          <span className="rounded-[8px] bg-[#F4F4F5] px-3 py-1.5 text-[12px] font-medium text-[#52525B]">
+            Mode Supervisor · Kontrol Ketersediaan Stok
+          </span>
+        )}
       </div>
     </div>
   );

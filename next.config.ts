@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
   typedRoutes: true,
   // Allow images served from the Laravel API / object storage (S3 / Cloudflare R2).
   images: {
+    dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
     remotePatterns: [
       { protocol: "http", hostname: "localhost" },
       { protocol: "http", hostname: "127.0.0.1" },

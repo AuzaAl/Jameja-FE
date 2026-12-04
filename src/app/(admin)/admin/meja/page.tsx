@@ -6,7 +6,14 @@ export const metadata = {
   description: "Kelola daftar meja, QR Code self-order, dan denah tata letak restoran JaMeja.",
 };
 
-export default function AdminMejaPage() {
+interface AdminMejaPageProps {
+  searchParams: Promise<{ tab?: string }>;
+}
+
+export default async function AdminMejaPage({ searchParams }: AdminMejaPageProps) {
+  const { tab } = await searchParams;
+  const initialTab = tab === "denah" ? "denah" : "daftar";
+
   return (
     <Suspense
       fallback={
@@ -15,7 +22,7 @@ export default function AdminMejaPage() {
         </div>
       }
     >
-      <AdminMejaView />
+      <AdminMejaView key={initialTab} initialTab={initialTab} />
     </Suspense>
   );
 }

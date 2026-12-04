@@ -12,6 +12,7 @@ import {
   fetchAreas,
   fetchTables,
   mapDiningTableDtoToAdminItem,
+  saveTableLayout,
   updateTable,
 } from "../api";
 import { MejaTabSwitcher } from "./meja-tab-switcher";
@@ -22,10 +23,14 @@ import { QrDetailModal } from "./qr-detail-modal";
 import { AddTableModal, type AddTableSubmitMeta } from "./add-table-modal";
 import type { AdminTableItem, TableArea } from "../types";
 
-export function AdminMejaView() {
+interface AdminMejaViewProps {
+  initialTab?: "daftar" | "denah";
+}
+
+export function AdminMejaView({ initialTab = "daftar" }: AdminMejaViewProps = {}) {
   const queryClient = useQueryClient();
 
-  const [activeTab, setActiveTab] = useState<"daftar" | "denah">("daftar");
+  const [activeTab, setActiveTab] = useState<"daftar" | "denah">(initialTab);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedArea, setSelectedArea] = useState<TableArea>("Semua");
   const [currentPage, setCurrentPage] = useState(1);
@@ -151,6 +156,28 @@ export function AdminMejaView() {
     },
   });
 
+  const saveLayoutMutation = useMutation({
+    mutationFn: async () => {
+      const positions = tables
+        .map((t) => ({
+          id: Number(t.id),
+          pos_x: Math.round(t.x),
+          pos_y: Math.round(t.y),
+        }))
+        .filter((item) => Number.isFinite(item.id) && item.id > 0);
+      if (positions.length === 0) return [];
+      return saveTableLayout(positions);
+    },
+    onSuccess: async () => {
+      await invalidateTables();
+      setPositionOverrides({});
+      toastAction("save", "Tata letak denah meja berhasil disimpan secara permanen");
+    },
+    onError: (err) => {
+      toast.error(toApiError(err).message);
+    },
+  });
+
   const handleToggleTableStatus = (tableId: string) => {
     const target = tables.find((t) => t.id === tableId);
     if (!target) return;
@@ -191,8 +218,10 @@ export function AdminMejaView() {
             }}
             onAddTable={() => setIsAddModalOpen(true)}
             onSaveLayout={() => {
-              toastAction("save", "Tata letak denah berhasil disimpan di sesi aktif");
+              saveLayoutMutation.mutate();
             }}
+            isSavingLayout={saveLayoutMutation.isPending}
+            hasUnsavedLayout={Object.keys(positionOverrides).length > 0}
           />
 
           {activeTab === "daftar" ? (

@@ -119,7 +119,7 @@ export function PosTransferMergeModal({
   const NODE_W = 98;
   const NODE_H = 88;
   const GRID_PAD_X = 24;
-  const GRID_PAD_Y = 58;
+  const GRID_PAD_Y = 72;
 
   function getNodeCenter(tbl: ModalFloorTable) {
     return {
@@ -135,6 +135,113 @@ export function PosTransferMergeModal({
 
   const srcPos = getNodeCenter(masterTable);
   const dstPos = getNodeCenter(mode === "pindah" ? selectedTransferTable : selectedMergeTable);
+  const isSameRow = srcPos.row === dstPos.row;
+  const isTargetBelow = dstPos.row > srcPos.row;
+  const isSameCol = srcPos.col === dstPos.col;
+
+  // Compute collision-free orthogonal connector path in open gutters / overhead lane
+  const connectorGeometry = (() => {
+    const r = 10;
+    if (mode === "pindah") {
+      if (isSameCol && dstPos.row !== srcPos.row) {
+        const y1 = isTargetBelow ? srcPos.bottom + 8 : srcPos.top - 8;
+        const y2 = isTargetBelow ? dstPos.top - 12 : dstPos.bottom + 12;
+        return {
+          path: `M ${srcPos.x} ${y1} L ${dstPos.x} ${y2}`,
+          arrowTip: {
+            x: dstPos.x,
+            y: y2,
+            dir: isTargetBelow ? ("down" as const) : ("up" as const),
+          },
+          pillLeft: srcPos.x + 14,
+          pillTop: (y1 + y2) / 2 - 12,
+          pillCentered: false,
+          sourceBadgeBelow: !isTargetBelow,
+        };
+      }
+
+      if (isSameRow) {
+        const laneY = srcPos.top - 42;
+        const dir = dstPos.x >= srcPos.x ? 1 : -1;
+        const startY = srcPos.top - 8;
+        const endY = dstPos.top - 12;
+        const path = `M ${srcPos.x} ${startY} L ${srcPos.x} ${laneY + r} Q ${srcPos.x} ${laneY} ${srcPos.x + dir * r} ${laneY} L ${dstPos.x - dir * r} ${laneY} Q ${dstPos.x} ${laneY} ${dstPos.x} ${laneY + r} L ${dstPos.x} ${endY}`;
+        return {
+          path,
+          arrowTip: { x: dstPos.x, y: endY, dir: "down" as const },
+          pillLeft: (srcPos.x + dstPos.x) / 2,
+          pillTop: laneY - 12,
+          pillCentered: true,
+          sourceBadgeBelow: true,
+        };
+      }
+
+      if (isTargetBelow) {
+        const startY = srcPos.bottom + 8;
+        const laneY = srcPos.bottom + 26;
+        const endY = dstPos.top - 12;
+        const dir = dstPos.x >= srcPos.x ? 1 : -1;
+        const path = `M ${srcPos.x} ${startY} L ${srcPos.x} ${laneY - r} Q ${srcPos.x} ${laneY} ${srcPos.x + dir * r} ${laneY} L ${dstPos.x - dir * r} ${laneY} Q ${dstPos.x} ${laneY} ${dstPos.x} ${laneY + r} L ${dstPos.x} ${endY}`;
+        return {
+          path,
+          arrowTip: { x: dstPos.x, y: endY, dir: "down" as const },
+          pillLeft: (srcPos.x + dstPos.x) / 2,
+          pillTop: laneY - 12,
+          pillCentered: true,
+          sourceBadgeBelow: false,
+        };
+      }
+
+      // Target is in a higher row
+      const startY = srcPos.top - 8;
+      const laneY = srcPos.top - 26;
+      const endY = dstPos.bottom + 12;
+      const dir = dstPos.x >= srcPos.x ? 1 : -1;
+      const path = `M ${srcPos.x} ${startY} L ${srcPos.x} ${laneY + r} Q ${srcPos.x} ${laneY} ${srcPos.x + dir * r} ${laneY} L ${dstPos.x - dir * r} ${laneY} Q ${dstPos.x} ${laneY} ${dstPos.x} ${laneY - r} L ${dstPos.x} ${endY}`;
+      return {
+        path,
+        arrowTip: { x: dstPos.x, y: endY, dir: "up" as const },
+        pillLeft: (srcPos.x + dstPos.x) / 2,
+        pillTop: laneY - 12,
+        pillCentered: true,
+        sourceBadgeBelow: true,
+      };
+    }
+
+    // Gabung mode bridge in clear overhead or inter-row gutter
+    const dir = dstPos.x >= srcPos.x ? 1 : -1;
+    if (isSameRow) {
+      const laneY = srcPos.top - 42;
+      const path =
+        Math.abs(dstPos.x - srcPos.x) < 24
+          ? `M ${srcPos.x} ${srcPos.top - 8} L ${dstPos.x} ${dstPos.top - 10}`
+          : `M ${srcPos.x} ${srcPos.top - 8} L ${srcPos.x} ${laneY + r} Q ${srcPos.x} ${laneY} ${srcPos.x + dir * r} ${laneY} L ${dstPos.x - dir * r} ${laneY} Q ${dstPos.x} ${laneY} ${dstPos.x} ${laneY + r} L ${dstPos.x} ${dstPos.top - 10}`;
+      return {
+        path,
+        arrowTip: null,
+        pillLeft: (srcPos.x + dstPos.x) / 2,
+        pillTop: laneY - 12,
+        pillCentered: true,
+        sourceBadgeBelow: true,
+      };
+    }
+
+    const upper = isTargetBelow ? srcPos : dstPos;
+    const lower = isTargetBelow ? dstPos : srcPos;
+    const laneY = upper.bottom + 26;
+    const bridgeDir = lower.x >= upper.x ? 1 : -1;
+    const path = isSameCol
+      ? `M ${upper.x} ${upper.bottom + 8} L ${lower.x} ${lower.top - 10}`
+      : `M ${upper.x} ${upper.bottom + 8} L ${upper.x} ${laneY - r} Q ${upper.x} ${laneY} ${upper.x + bridgeDir * r} ${laneY} L ${lower.x - bridgeDir * r} ${laneY} Q ${lower.x} ${laneY} ${lower.x} ${laneY + r} L ${lower.x} ${lower.top - 10}`;
+    return {
+      path,
+      arrowTip: null,
+      pillLeft: isSameCol ? upper.x + 14 : (upper.x + lower.x) / 2,
+      pillTop: laneY - 12,
+      pillCentered: !isSameCol,
+      sourceBadgeBelow: !isTargetBelow,
+    };
+  })();
 
   return (
     <div
@@ -271,87 +378,53 @@ export function PosTransferMergeModal({
                   className="pointer-events-none absolute inset-0 z-10 size-full overflow-visible"
                   fill="none"
                 >
-                  {mode === "pindah" ? (
-                    <>
-                      {srcPos.col === dstPos.col && dstPos.row > srcPos.row ? (
-                        <>
-                          <line
-                            x1={srcPos.x}
-                            y1={srcPos.bottom + 6}
-                            x2={dstPos.x}
-                            y2={dstPos.top - 12}
-                            stroke="#2563EB"
-                            strokeWidth="1.75"
-                          />
-                          <polyline
-                            points={`${dstPos.x - 5},${dstPos.top - 17} ${dstPos.x},${dstPos.top - 11} ${dstPos.x + 5},${dstPos.top - 17}`}
-                            stroke="#2563EB"
-                            strokeWidth="1.75"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </>
-                      ) : (
-                        <>
-                          <path
-                            d={`M ${srcPos.x} ${srcPos.bottom + 6} L ${srcPos.x} ${(srcPos.bottom + dstPos.top) / 2} L ${dstPos.x} ${(srcPos.bottom + dstPos.top) / 2} L ${dstPos.x} ${dstPos.top - 12}`}
-                            stroke="#2563EB"
-                            strokeWidth="1.75"
-                            strokeLinejoin="round"
-                          />
-                          <polyline
-                            points={`${dstPos.x - 5},${dstPos.top - 17} ${dstPos.x},${dstPos.top - 11} ${dstPos.x + 5},${dstPos.top - 17}`}
-                            stroke="#2563EB"
-                            strokeWidth="1.75"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </>
-                      )}
-                    </>
-                  ) : (
-                    /* Merge Bridge Bracket Connector across top */
-                    <path
-                      d={`M ${dstPos.x} ${dstPos.top - 10} L ${dstPos.x} ${Math.min(srcPos.top, dstPos.top) - 38} L ${srcPos.x} ${Math.min(srcPos.top, dstPos.top) - 38} L ${srcPos.x} ${srcPos.top - 6}`}
+                  <path
+                    d={connectorGeometry.path}
+                    stroke="#2563EB"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  {connectorGeometry.arrowTip?.dir === "down" && (
+                    <polyline
+                      points={`${connectorGeometry.arrowTip.x - 5},${connectorGeometry.arrowTip.y - 6} ${connectorGeometry.arrowTip.x},${connectorGeometry.arrowTip.y} ${connectorGeometry.arrowTip.x + 5},${connectorGeometry.arrowTip.y - 6}`}
                       stroke="#2563EB"
-                      strokeWidth="1.75"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  )}
+                  {connectorGeometry.arrowTip?.dir === "up" && (
+                    <polyline
+                      points={`${connectorGeometry.arrowTip.x - 5},${connectorGeometry.arrowTip.y + 6} ${connectorGeometry.arrowTip.x},${connectorGeometry.arrowTip.y} ${connectorGeometry.arrowTip.x + 5},${connectorGeometry.arrowTip.y + 6}`}
+                      stroke="#2563EB"
+                      strokeWidth="2"
+                      strokeLinecap="round"
                       strokeLinejoin="round"
                     />
                   )}
                 </svg>
 
                 {/* Connector Badge Pill */}
-                {mode === "pindah" ? (
-                  <div
-                    style={{
-                      left:
-                        srcPos.col === dstPos.col ? srcPos.x + 14 : (srcPos.x + dstPos.x) / 2 - 47,
-                      top: (srcPos.bottom + dstPos.top) / 2 - 12,
-                      ...BLUE_CARD_STYLE,
-                    }}
-                    className="pointer-events-none absolute z-30 inline-flex h-[24px] items-center rounded-full px-3 text-[11.5px] font-semibold text-[#1D4ED8] shadow-2xs"
-                  >
-                    {masterTable.code} → {selectedTransferTable.code}
-                  </div>
-                ) : (
-                  <div
-                    style={{
-                      left: (srcPos.x + dstPos.x) / 2,
-                      top: Math.min(srcPos.top, dstPos.top) - 50,
-                      transform: "translateX(-50%)",
-                      ...BLUE_CARD_STYLE,
-                    }}
-                    className="pointer-events-none absolute z-30 inline-flex h-[24px] items-center rounded-full px-3 text-[11.5px] font-semibold whitespace-nowrap text-[#1D4ED8] shadow-2xs"
-                  >
-                    Gabung {selectedMergeTable.code} + {masterTable.code}
-                  </div>
-                )}
+                <div
+                  style={{
+                    left: connectorGeometry.pillLeft,
+                    top: connectorGeometry.pillTop,
+                    ...(connectorGeometry.pillCentered ? { transform: "translateX(-50%)" } : {}),
+                    ...BLUE_CARD_STYLE,
+                  }}
+                  className="pointer-events-none absolute z-30 inline-flex h-[24px] items-center rounded-full px-3 text-[11.5px] font-semibold whitespace-nowrap text-[#1D4ED8] shadow-2xs"
+                >
+                  {mode === "pindah"
+                    ? `${masterTable.code} → ${selectedTransferTable.code}`
+                    : `Gabung ${selectedMergeTable.code} + ${masterTable.code}`}
+                </div>
 
                 {/* Master / Source Black Pill */}
                 <div
                   style={{
                     left: srcPos.x,
-                    top: mode === "pindah" ? srcPos.top - 32 : srcPos.bottom + 8,
+                    top: connectorGeometry.sourceBadgeBelow ? srcPos.bottom + 8 : srcPos.top - 32,
                     transform: "translateX(-50%)",
                   }}
                   className="pointer-events-none absolute z-30 inline-flex h-[24px] items-center rounded-full bg-[#09090B] px-3 text-[11.5px] font-semibold whitespace-nowrap text-white shadow-xs"

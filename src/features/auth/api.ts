@@ -147,6 +147,7 @@ export const authService = {
 
   /** Email + password login. */
   login: async (payload: LoginPayload): Promise<AuthSessionResponse> => {
+    await ensureCsrfCookie(true);
     const res = await apiPost<
       {
         token: string;
@@ -163,6 +164,7 @@ export const authService = {
 
   /** Fast PIN login for supervisor / kasir / waiter. */
   loginWithPin: async (payload: PinLoginPayload): Promise<AuthSessionResponse> => {
+    await ensureCsrfCookie(true);
     const res = await apiPost<
       {
         token: string;

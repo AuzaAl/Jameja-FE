@@ -41,6 +41,8 @@ describe("pos api mappers", () => {
         code: "T-10",
         name: "Meja 10",
         capacity: 6,
+        pos_x: 464,
+        pos_y: 256,
         status: "processing",
         status_label: "Diproses",
         is_active: true,
@@ -109,6 +111,8 @@ describe("pos api mappers", () => {
     );
 
     expect(table.zone).toBe("2nd Floor");
+    expect(table.x).toBe(464);
+    expect(table.y).toBe(256);
     expect(table.status).toBe("CALLING");
     expect(table.hasCall).toBe(true);
     expect(table.activeOrderId).toBe(55);

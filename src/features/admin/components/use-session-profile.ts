@@ -12,6 +12,7 @@ interface SessionProfile {
   name: string;
   initials: string;
   roleLabel: string;
+  shortRoleLabel: string;
   role: Role | null;
   outletName: string | null;
 }
@@ -20,6 +21,7 @@ const DEFAULT_PROFILE: SessionProfile = {
   name: "Admin Outlet",
   initials: "AO",
   roleLabel: "Admin",
+  shortRoleLabel: "Admin",
   role: null,
   outletName: null,
 };
@@ -38,6 +40,7 @@ function buildCookieFallback(role: Role | null): SessionProfile {
     name: `${label} Outlet`,
     initials: label.slice(0, 2).toUpperCase(),
     roleLabel: `Shift · ${label}`,
+    shortRoleLabel: label,
     role,
     outletName: null,
   };
@@ -61,6 +64,7 @@ export function useSessionProfile(): SessionProfile {
       name: user.name,
       initials: getInitials(user.name),
       roleLabel: currentOutlet ? `${label} · ${currentOutlet.name}` : label,
+      shortRoleLabel: label,
       role: user.role,
       outletName: currentOutlet?.name ?? null,
     };

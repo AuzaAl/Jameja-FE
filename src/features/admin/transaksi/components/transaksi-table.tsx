@@ -60,28 +60,28 @@ export function TransaksiTable({
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Table Content */}
       <div className="no-scrollbar flex-1 overflow-x-auto overflow-y-auto">
-        <table className="w-full min-w-[820px] border-collapse text-left">
+        <table className="w-full min-w-[960px] border-collapse text-left">
           <thead>
             <tr className="border-b border-[#E4E4E7] bg-[#FAFAFA]/70">
-              <th className="px-5 py-2.5 text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">
+              <th className="min-w-[210px] px-5 py-2.5 text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">
                 ORDER &amp; SESI
               </th>
-              <th className="w-[155px] px-4 py-2.5 text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">
+              <th className="w-[260px] min-w-[235px] px-4 py-2.5 text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">
                 MEJA &amp; KANAL
               </th>
               <th className="w-[130px] px-4 py-2.5 text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">
                 STAF / KASIR
               </th>
-              <th className="w-[130px] px-4 py-2.5 text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">
+              <th className="w-[120px] px-4 py-2.5 text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">
                 METODE
               </th>
-              <th className="w-[140px] px-4 py-2.5 text-right text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">
+              <th className="w-[130px] px-4 py-2.5 text-right text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">
                 TOTAL
               </th>
-              <th className="w-[135px] px-4 py-2.5 text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">
+              <th className="w-[130px] px-4 py-2.5 text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">
                 STATUS
               </th>
-              <th className="w-[95px] px-5 py-2.5 text-right text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">
+              <th className="w-[90px] px-5 py-2.5 text-right text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">
                 AKSI
               </th>
             </tr>
@@ -117,11 +117,19 @@ export function TransaksiTable({
                     </td>
 
                     {/* MEJA & KANAL */}
-                    <td className="px-4 py-2.5">
-                      <div className="flex flex-col">
-                        <span className="text-[13px] font-medium text-[#09090B]">
-                          {tx.tableCode} · {tx.guestName}
-                        </span>
+                    <td className="max-w-[280px] px-4 py-2.5">
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span className="shrink-0 rounded-[5px] bg-[#F4F4F5] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#18181B]">
+                            {tx.tableCode}
+                          </span>
+                          <span
+                            title={tx.guestName}
+                            className="min-w-0 truncate text-[13px] font-medium text-[#09090B]"
+                          >
+                            {tx.guestName}
+                          </span>
+                        </div>
                         <span className="text-[11.5px] text-[#71717A]">{tx.channel}</span>
                       </div>
                     </td>

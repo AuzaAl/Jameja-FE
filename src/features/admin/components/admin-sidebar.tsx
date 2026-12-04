@@ -117,10 +117,11 @@ export function AdminSidebar({
   const profile = useSessionProfile();
   const effectiveUserName = userName ?? profile.name;
   const effectiveInitials = userInitials ?? profile.initials;
-  const effectiveUserRole = userRole ?? profile.roleLabel;
+  const effectiveUserRole = userRole ?? profile.shortRoleLabel;
   const currentPath = activePath ?? pathname;
 
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileExpanded, setMobileExpanded] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -129,7 +130,9 @@ export function AdminSidebar({
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        if (collapsed) {
+        if (window.innerWidth < 768) {
+          setMobileExpanded(true);
+        } else if (collapsed) {
           setCollapsed(false);
         }
         requestAnimationFrame(() => {
@@ -143,29 +146,63 @@ export function AdminSidebar({
 
   const effectiveBrandSubtitle = brandSubtitle ?? getSubtitleForPath(currentPath);
 
+  // Supervisor lacks `outlets.manage`, so hide outlet-level payment & system settings routes.
+  const roleAllowedItems = ADMIN_NAV_ITEMS.filter((item) => {
+    if (profile.role === "supervisor") {
+      return item.href !== "/admin/pembayaran" && item.href !== "/admin/settings";
+    }
+    return true;
+  });
+
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const visibleItems = normalizedQuery
-    ? ADMIN_NAV_ITEMS.filter((item) => item.name.toLowerCase().includes(normalizedQuery))
-    : ADMIN_NAV_ITEMS;
+    ? roleAllowedItems.filter((item) => item.name.toLowerCase().includes(normalizedQuery))
+    : roleAllowedItems;
+
+  const handleToggleSidebar = () => {
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setMobileExpanded((prev) => !prev);
+      return;
+    }
+    setCollapsed((prev) => !prev);
+  };
 
   return (
-    <aside
-      className={cn(
-        "flex h-full shrink-0 flex-col justify-between overflow-y-auto border-r border-[#ECEDF0] bg-[#FAFAFA] transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] select-none",
-        collapsed ? "w-[68px]" : "w-[240px]",
-      )}
-    >
-      {/* Top Section */}
-      <div className="flex flex-col gap-4 pt-[19px] pb-8">
-        {/* Header: Brand + Collapse Toggle */}
+    <>
+      {mobileExpanded && (
         <div
-          className={cn(
-            "flex h-[31px] items-center px-[14px]",
-            collapsed ? "justify-center" : "justify-between",
-          )}
-        >
-          {!collapsed && (
-            <Link href={"/admin" as Route} className="flex min-w-0 items-center gap-[10px]">
+          aria-hidden="true"
+          onClick={() => setMobileExpanded(false)}
+          className="fixed inset-0 z-30 bg-black/40 md:hidden"
+        />
+      )}
+
+      <aside
+        className={cn(
+          "flex h-full shrink-0 flex-col justify-between overflow-y-auto border-r border-[#ECEDF0] bg-[#FAFAFA] transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] select-none md:static md:z-auto md:shadow-none",
+          mobileExpanded ? "fixed inset-y-0 left-0 z-40 w-[240px] shadow-xl" : "w-[60px]",
+          collapsed ? "md:w-[68px]" : "md:w-[240px]",
+        )}
+      >
+        {/* Top Section */}
+        <div className="flex flex-col gap-4 pt-[19px] pb-8">
+          {/* Header: Brand + Collapse Toggle */}
+          <div
+            className={cn(
+              "flex h-[31px] items-center px-[14px]",
+              mobileExpanded ? "justify-between" : "justify-center",
+              collapsed ? "md:justify-center" : "md:justify-between",
+            )}
+          >
+            <Link
+              href={"/admin" as Route}
+              onClick={() => setMobileExpanded(false)}
+              className={cn(
+                "min-w-0 items-center gap-[10px]",
+                mobileExpanded ? "flex" : "hidden",
+                collapsed ? "md:hidden" : "md:flex",
+              )}
+            >
               <div className="relative flex h-[30px] w-[30px] shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-[#131415] shadow-2xs">
                 <Image
                   src="/images/auth/JamejaLogo.png"
@@ -184,22 +221,38 @@ export function AdminSidebar({
                 </span>
               </div>
             </Link>
-          )}
 
-          <button
-            type="button"
-            onClick={() => setCollapsed((prev) => !prev)}
-            title={collapsed ? "Buka sidebar" : "Tutup sidebar"}
-            aria-label={collapsed ? "Buka sidebar" : "Tutup sidebar"}
-            className="flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[#E4E4E7] bg-[#F4F4F5] text-[#71717A] transition-colors hover:bg-[#E4E4E7]/70 hover:text-[#09090B]"
+            <button
+              type="button"
+              onClick={handleToggleSidebar}
+              title={mobileExpanded ? "Tutup sidebar" : "Buka sidebar"}
+              aria-label={mobileExpanded ? "Tutup sidebar" : "Buka sidebar"}
+              aria-expanded={mobileExpanded}
+              className="flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[#E4E4E7] bg-[#F4F4F5] text-[#71717A] transition-colors hover:bg-[#E4E4E7]/70 hover:text-[#09090B] focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none md:hidden"
+            >
+              <PanelLeft className="h-[14px] w-[14px]" />
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleSidebar}
+              title={collapsed ? "Buka sidebar" : "Tutup sidebar"}
+              aria-label={collapsed ? "Buka sidebar" : "Tutup sidebar"}
+              aria-expanded={!collapsed}
+              className="hidden h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[#E4E4E7] bg-[#F4F4F5] text-[#71717A] transition-colors hover:bg-[#E4E4E7]/70 hover:text-[#09090B] focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none md:flex"
+            >
+              <PanelLeft className="h-[14px] w-[14px]" />
+            </button>
+          </div>
+
+          {/* Search (expanded) */}
+          <div
+            className={cn(
+              "px-[14px]",
+              mobileExpanded ? "block" : "hidden",
+              collapsed ? "md:hidden" : "md:block",
+            )}
           >
-            <PanelLeft className="h-[14px] w-[14px]" />
-          </button>
-        </div>
-
-        {/* Search */}
-        {!collapsed ? (
-          <div className="px-[14px]">
             <label className="flex h-[36px] w-full cursor-text items-center justify-between rounded-[10px] border border-[#ECEDF0] bg-[#F4F4F5] px-[10px] transition-colors focus-within:border-[#D4D4D8] focus-within:bg-white">
               <div className="flex min-w-0 flex-1 items-center gap-2">
                 <Search className="h-[14px] w-[14px] shrink-0 text-[#71717A]" />
@@ -212,6 +265,7 @@ export function AdminSidebar({
                     if (e.key === "Enter" && visibleItems.length > 0) {
                       router.push(visibleItems[0].href);
                       setSearchQuery("");
+                      setMobileExpanded(false);
                     } else if (e.key === "Escape") {
                       setSearchQuery("");
                       searchInputRef.current?.blur();
@@ -230,93 +284,126 @@ export function AdminSidebar({
               )}
             </label>
           </div>
-        ) : (
-          <div className="flex justify-center px-[14px]">
+
+          {/* Search (compact rail) */}
+          <div
+            className={cn(
+              "justify-center px-[14px]",
+              mobileExpanded ? "hidden" : "flex",
+              collapsed ? "md:flex" : "md:hidden",
+            )}
+          >
             <button
               type="button"
               onClick={() => {
-                setCollapsed(false);
+                if (typeof window !== "undefined" && window.innerWidth < 768) {
+                  setMobileExpanded(true);
+                } else {
+                  setCollapsed(false);
+                }
                 requestAnimationFrame(() => searchInputRef.current?.focus());
               }}
               title="Cari navigasi (⌘K)"
-              className="flex h-[36px] w-[36px] cursor-pointer items-center justify-center rounded-[10px] border border-[#ECEDF0] bg-[#F4F4F5] text-[#71717A] transition-colors hover:bg-[#E4E4E7]/70 hover:text-[#09090B]"
+              aria-label="Cari navigasi"
+              className="flex h-[36px] w-[36px] cursor-pointer items-center justify-center rounded-[10px] border border-[#ECEDF0] bg-[#F4F4F5] text-[#71717A] transition-colors hover:bg-[#E4E4E7]/70 hover:text-[#09090B] focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none"
             >
               <Search className="h-[14px] w-[14px]" />
             </button>
           </div>
-        )}
 
-        {/* Navigation */}
-        <div className="flex flex-col gap-[1px] px-[14px]">
-          {!collapsed && (
-            <span className="px-[2px] py-[2px] text-[11px] leading-[13px] font-bold tracking-[0.6px] text-[#5F7261]">
+          {/* Navigation */}
+          <div className="flex flex-col gap-[1px] px-[14px]">
+            <span
+              className={cn(
+                "px-[2px] py-[2px] text-[11px] leading-[13px] font-bold tracking-[0.6px] text-[#71717A]",
+                mobileExpanded ? "block" : "hidden",
+                collapsed ? "md:hidden" : "md:block",
+              )}
+            >
               {sectionLabel}
             </span>
-          )}
 
-          <nav className="relative flex flex-col gap-1 py-[6px]" aria-label="Admin Navigation">
-            {visibleItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = item.match(currentPath);
+            <nav className="relative flex flex-col gap-1 py-[6px]" aria-label="Admin Navigation">
+              {visibleItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = item.match(currentPath);
 
-              return (
-                <Link
-                  key={item.name}
-                  href={item.href}
-                  title={collapsed ? item.name : undefined}
-                  className={cn(
-                    "group relative flex h-[34px] w-full items-center gap-[10px] rounded-[8px] transition-colors",
-                    collapsed ? "justify-center px-0" : "px-[10px]",
-                    isActive
-                      ? "font-medium text-white"
-                      : "font-normal text-[#18181B] hover:bg-black/[0.04] active:bg-black/[0.07]",
-                  )}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="admin-sidebar-active-pill"
-                      data-testid="admin-sidebar-active-pill"
-                      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                      style={{
-                        background:
-                          "linear-gradient(135deg, #525252 1%, #0A0A0A 58%, #0A0A0A 100%)",
-                        boxShadow: "2px 3px 4px rgba(0, 0, 0, 0.25)",
-                      }}
-                      className="border-specular-primary pointer-events-none absolute inset-0 rounded-[8px]"
-                    />
-                  )}
-                  <Icon
+                return (
+                  <Link
+                    key={item.name}
+                    href={item.href}
+                    onClick={() => setMobileExpanded(false)}
+                    title={item.name}
+                    aria-label={item.name}
                     className={cn(
-                      "relative z-10 h-4 w-4 shrink-0 transition-colors duration-150",
-                      isActive ? "text-white" : "text-[#71717A] group-hover:text-[#18181B]",
+                      "group relative flex h-[34px] w-full items-center gap-[10px] rounded-[8px] transition-colors focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none",
+                      mobileExpanded ? "px-[10px]" : "justify-center px-0",
+                      collapsed ? "md:justify-center md:px-0" : "md:justify-start md:px-[10px]",
+                      isActive
+                        ? "font-medium text-white"
+                        : "font-normal text-[#18181B] hover:bg-black/[0.04] active:bg-black/[0.07]",
                     )}
-                  />
-                  {!collapsed && (
-                    <span className="relative z-10 truncate text-[13px] leading-4">
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="admin-sidebar-active-pill"
+                        data-testid="admin-sidebar-active-pill"
+                        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                        style={{
+                          background:
+                            "linear-gradient(135deg, #525252 1%, #0A0A0A 58%, #0A0A0A 100%)",
+                          boxShadow: "2px 3px 4px rgba(0, 0, 0, 0.25)",
+                        }}
+                        className="border-specular-primary pointer-events-none absolute inset-0 rounded-[8px]"
+                      />
+                    )}
+                    <Icon
+                      className={cn(
+                        "relative z-10 h-4 w-4 shrink-0 transition-colors duration-150",
+                        isActive ? "text-white" : "text-[#71717A] group-hover:text-[#18181B]",
+                      )}
+                    />
+                    <span
+                      className={cn(
+                        "relative z-10 truncate text-[13px] leading-4",
+                        mobileExpanded ? "inline" : "hidden",
+                        collapsed ? "md:hidden" : "md:inline",
+                      )}
+                    >
                       {item.name}
                     </span>
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
         </div>
-      </div>
 
-      {/* User Footer */}
-      <div className="px-[10px] pt-[10px] pb-[12px]">
-        <div
-          className={cn(
-            "flex h-[40px] w-full items-center",
-            collapsed ? "justify-center" : "justify-between gap-[9px] px-[4px]",
-          )}
-        >
-          <div className="flex min-w-0 items-center gap-[9px]">
-            <div className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-[#18181B] text-[11px] font-bold text-white">
-              {effectiveInitials}
-            </div>
-            {!collapsed && (
-              <div className="flex min-w-0 flex-col gap-[1px]">
+        {/* User Footer */}
+        <div className="px-[10px] pt-[10px] pb-[12px]">
+          <div
+            className={cn(
+              "flex h-[40px] w-full items-center",
+              mobileExpanded ? "justify-between gap-[9px] px-[4px]" : "justify-center",
+              collapsed
+                ? "md:justify-center md:px-0"
+                : "md:justify-between md:gap-[9px] md:px-[4px]",
+            )}
+          >
+            <div
+              title={`${effectiveUserName} · ${userRole ?? profile.roleLabel}`}
+              className="flex min-w-0 items-center gap-[9px]"
+            >
+              <div className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-[#18181B] text-[11px] font-bold text-white">
+                {effectiveInitials}
+              </div>
+              <div
+                className={cn(
+                  "min-w-0 flex-col gap-[1px]",
+                  mobileExpanded ? "flex" : "hidden",
+                  collapsed ? "md:hidden" : "md:flex",
+                )}
+              >
                 <span className="truncate text-[12.5px] leading-[15px] font-semibold text-[#09090B]">
                   {effectiveUserName}
                 </span>
@@ -324,20 +411,25 @@ export function AdminSidebar({
                   {effectiveUserRole}
                 </span>
               </div>
+            </div>
+
+            {showLogout && (
+              <Link
+                href={"/auth/logout" as Route}
+                title="Keluar / Logout"
+                aria-label="Keluar"
+                className={cn(
+                  "h-[26px] w-[26px] shrink-0 items-center justify-center rounded-[6px] text-[#71717A] transition-colors hover:bg-black/[0.04] hover:text-[#09090B] focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none",
+                  mobileExpanded ? "flex" : "hidden",
+                  collapsed ? "md:hidden" : "md:flex",
+                )}
+              >
+                <LogOut className="h-[14px] w-[14px]" />
+              </Link>
             )}
           </div>
-
-          {!collapsed && showLogout && (
-            <Link
-              href={"/auth/login?logout=1" as Route}
-              title="Keluar / Logout"
-              className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-[6px] text-[#71717A] transition-colors hover:bg-black/[0.04] hover:text-[#09090B]"
-            >
-              <LogOut className="h-[14px] w-[14px]" />
-            </Link>
-          )}
         </div>
-      </div>
-    </aside>
+      </aside>
+    </>
   );
 }

@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { QrCode, Users, Move, Ban, Hand } from "lucide-react";
 import type { AdminTableItem, TableArea, TableFloorStatus } from "../types";
 import {
-  CANVAS_HEIGHT,
   CANVAS_WIDTH,
   GRID_SIZE,
   MAX_ZOOM,
@@ -16,6 +15,7 @@ import {
   clampPan,
   clampZoom,
   computeFitView,
+  computeFloorLayout,
   snapAndClampTablePos,
 } from "./canvas-math";
 
@@ -187,6 +187,11 @@ export function MejaFloorPlanView({
     return tables.filter((t) => t.areaGroup === activeArea);
   }, [tables, activeArea]);
 
+  const floorLayout = useMemo(
+    () => computeFloorLayout(filteredTables, activeArea),
+    [filteredTables, activeArea],
+  );
+
   const selectedTable = selectedTableId
     ? (filteredTables.find((t) => t.id === selectedTableId) ?? null)
     : null;
@@ -222,10 +227,10 @@ export function MejaFloorPlanView({
 
   const handleFitView = useCallback(() => {
     setAnimateCamera(true);
-    const fit = computeFitView(viewportSize.width, viewportSize.height);
+    const fit = computeFitView(viewportSize.width, viewportSize.height, floorLayout.totalHeight);
     setZoom(fit.zoom);
     setPan({ x: fit.x, y: fit.y });
-  }, [viewportSize.width, viewportSize.height]);
+  }, [viewportSize.width, viewportSize.height, floorLayout.totalHeight]);
 
   const handleStepZoom = useCallback(
     (delta: number) => {
@@ -238,12 +243,19 @@ export function MejaFloorPlanView({
           const ratio = nextZoom / prevZoom;
           const nextX = cx - (cx - prevPan.x) * ratio;
           const nextY = cy - (cy - prevPan.y) * ratio;
-          return clampPan(nextX, nextY, nextZoom, viewportSize.width, viewportSize.height);
+          return clampPan(
+            nextX,
+            nextY,
+            nextZoom,
+            viewportSize.width,
+            viewportSize.height,
+            floorLayout.totalHeight,
+          );
         });
         return nextZoom;
       });
     },
-    [viewportSize.width, viewportSize.height],
+    [viewportSize.width, viewportSize.height, floorLayout.totalHeight],
   );
 
   // Wheel: Ctrl/Cmd + Wheel = zoom-to-cursor; plain wheel = bounded pan
@@ -264,12 +276,28 @@ export function MejaFloorPlanView({
       const nextX = cursorX - (cursorX - pan.x) * ratio;
       const nextY = cursorY - (cursorY - pan.y) * ratio;
       setZoom(nextZoom);
-      setPan(clampPan(nextX, nextY, nextZoom, viewportSize.width, viewportSize.height));
+      setPan(
+        clampPan(
+          nextX,
+          nextY,
+          nextZoom,
+          viewportSize.width,
+          viewportSize.height,
+          floorLayout.totalHeight,
+        ),
+      );
       return;
     }
 
     setPan((prev) =>
-      clampPan(prev.x - e.deltaX, prev.y - e.deltaY, zoom, viewportSize.width, viewportSize.height),
+      clampPan(
+        prev.x - e.deltaX,
+        prev.y - e.deltaY,
+        zoom,
+        viewportSize.width,
+        viewportSize.height,
+        floorLayout.totalHeight,
+      ),
     );
   };
 
@@ -309,7 +337,16 @@ export function MejaFloorPlanView({
       const start = panStartRef.current;
       const nextX = start.panX + (e.clientX - start.pointerX);
       const nextY = start.panY + (e.clientY - start.pointerY);
-      setPan(clampPan(nextX, nextY, zoom, viewportSize.width, viewportSize.height));
+      setPan(
+        clampPan(
+          nextX,
+          nextY,
+          zoom,
+          viewportSize.width,
+          viewportSize.height,
+          floorLayout.totalHeight,
+        ),
+      );
     }
   };
 
@@ -369,6 +406,18 @@ export function MejaFloorPlanView({
     { key: "Terrace", label: `Terrace (${areaCounts.terrace})` },
   ];
 
+  const handleSelectArea = (nextArea: TableArea) => {
+    setActiveArea(nextArea);
+    setSelectedTableId(null);
+    const nextTables =
+      nextArea === "Semua" ? tables : tables.filter((t) => t.areaGroup === nextArea);
+    const nextLayout = computeFloorLayout(nextTables, nextArea);
+    setAnimateCamera(true);
+    const fit = computeFitView(viewportSize.width, viewportSize.height, nextLayout.totalHeight);
+    setZoom(fit.zoom);
+    setPan({ x: fit.x, y: fit.y });
+  };
+
   return (
     <div className="border-specular-neutral flex min-h-0 flex-1 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs select-none">
       {/* Area Bar */}
@@ -380,7 +429,7 @@ export function MejaFloorPlanView({
               <button
                 key={pill.key}
                 type="button"
-                onClick={() => setActiveArea(pill.key)}
+                onClick={() => handleSelectArea(pill.key)}
                 className={`flex h-[27px] cursor-pointer items-center justify-center rounded-full px-3 text-[12px] transition-all ${
                   isActive
                     ? "border-specular-status bg-[#EFF6FF] font-semibold text-[#2563EB] shadow-2xs [--specular-color:#2563EB]"
@@ -435,7 +484,7 @@ export function MejaFloorPlanView({
           }
           style={{
             width: CANVAS_WIDTH,
-            height: CANVAS_HEIGHT,
+            height: floorLayout.totalHeight,
             transformOrigin: "0 0",
           }}
           className="relative"
@@ -448,9 +497,26 @@ export function MejaFloorPlanView({
               left: -3600,
               top: -3600,
               width: CANVAS_WIDTH + 7200,
-              height: CANVAS_HEIGHT + 7200,
+              height: floorLayout.totalHeight + 7200,
             }}
           />
+
+          {/* Stacked floor zone dividers & labels in "Semua" overview mode */}
+          {floorLayout.bands.map((band, index) => (
+            <div
+              key={band.area}
+              data-canvas-bg="true"
+              className="pointer-events-none absolute right-4 left-4"
+              style={{ top: band.top + 8 }}
+            >
+              {index > 0 && <div className="mb-2 border-t border-dashed border-[#D4D4D8]" />}
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E4E7] bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-[#52525B] shadow-2xs">
+                <span>{band.area}</span>
+                <span className="font-normal text-[#71717A]">· {band.count} meja</span>
+              </span>
+            </div>
+          ))}
+
           {/* Floating Admin Action Bar */}
           <AnimatePresence>
             {selectedTable && (
@@ -464,7 +530,7 @@ export function MejaFloorPlanView({
                 className="border-specular-neutral absolute z-30 flex h-[36px] items-center gap-1 rounded-[10px] bg-white px-1.5 shadow-[0_4px_14px_rgba(9,9,11,0.12)]"
                 style={{
                   left: `${Math.min(CANVAS_WIDTH - 360, Math.max(16, selectedTable.x - 110))}px`,
-                  top: `${Math.max(12, selectedTable.y - 48)}px`,
+                  top: `${Math.max(12, selectedTable.y + (floorLayout.offsetByArea[selectedTable.areaGroup] ?? 0) - 48)}px`,
                 }}
               >
                 <button
@@ -565,7 +631,7 @@ export function MejaFloorPlanView({
                 whileTap={{ scale: 0.98 }}
                 animate={{
                   left: table.x,
-                  top: table.y,
+                  top: table.y + (floorLayout.offsetByArea[table.areaGroup] ?? 0),
                   scale: isDragging ? 1.04 : 1,
                 }}
                 transition={

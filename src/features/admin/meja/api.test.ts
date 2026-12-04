@@ -51,4 +51,24 @@ describe("admin meja api mappers", () => {
     expect(item.status).toBe("Nonaktif");
     expect(item.floorStatus).toBe("Billing");
   });
+
+  it("prefers persisted pos_x and pos_y over fallback grid coordinates", () => {
+    const item = mapDiningTableDtoToAdminItem(
+      {
+        id: 12,
+        outlet_id: 1,
+        area_id: 1,
+        code: "IND-12",
+        capacity: 4,
+        pos_x: 416,
+        pos_y: 288,
+        status: "available",
+        is_active: true,
+      },
+      3,
+    );
+
+    expect(item.x).toBe(416);
+    expect(item.y).toBe(288);
+  });
 });

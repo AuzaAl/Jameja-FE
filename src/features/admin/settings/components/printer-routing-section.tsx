@@ -7,12 +7,14 @@ interface PrinterRoutingSectionProps {
   printers: PrinterStationItem[];
   onTestAll: () => void;
   onTestPrinter: (printer: PrinterStationItem) => void;
+  onToggleStatus?: (printerId: string) => void;
 }
 
 export function PrinterRoutingSection({
   printers,
   onTestAll,
   onTestPrinter,
+  onToggleStatus,
 }: PrinterRoutingSectionProps) {
   return (
     <div className="border-specular-neutral flex w-full shrink-0 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs">
@@ -53,10 +55,23 @@ export function PrinterRoutingSection({
 
               {/* Right Column: Status + Test Button */}
               <div className="flex items-center gap-3">
-                <div className="border-specular-status flex items-center gap-1.5 rounded-[6px] bg-[#ECFDF5] px-2.5 py-1 text-[#065F46] [--specular-color:#059669]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" />
+                <button
+                  type="button"
+                  onClick={() => onToggleStatus?.(p.id)}
+                  title="Klik untuk ubah status aktif printer"
+                  className={`border-specular-status flex cursor-pointer items-center gap-1.5 rounded-[6px] px-2.5 py-1 transition-opacity hover:opacity-85 ${
+                    p.status === "Online"
+                      ? "bg-[#ECFDF5] text-[#065F46] [--specular-color:#059669]"
+                      : "bg-[#F4F4F5] text-[#52525B] [--specular-color:#71717A]"
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      p.status === "Online" ? "bg-[#059669]" : "bg-[#71717A]"
+                    }`}
+                  />
                   <span className="text-[11.5px] leading-none font-medium">{p.status}</span>
-                </div>
+                </button>
 
                 <button
                   type="button"

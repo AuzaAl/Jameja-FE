@@ -29,6 +29,7 @@ interface MenuCatalogTableProps {
   selectedStation: string;
   onStationChange: (station: string) => void;
   stations?: string[];
+  canManageCatalog?: boolean;
 }
 
 const STATION_OPTIONS: string[] = [
@@ -56,6 +57,7 @@ export function MenuCatalogTable({
   selectedStation,
   onStationChange,
   stations,
+  canManageCatalog = true,
 }: MenuCatalogTableProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const stationOptions = stations ? ["Semua Station", ...stations] : STATION_OPTIONS;
@@ -260,13 +262,15 @@ export function MenuCatalogTable({
                           align="end"
                           className="w-44 rounded-[12px] bg-white p-1.5 shadow-[0_8px_20px_-4px_rgba(9,9,11,0.12)]"
                         >
-                          <DropdownMenuItem
-                            onSelect={() => onEditItem(item)}
-                            className="cursor-pointer gap-2 rounded-[8px] px-2.5 py-2 text-[12px] font-medium text-[#18181B]"
-                          >
-                            <Edit2 className="h-3.5 w-3.5 text-[#71717A]" />
-                            <span>Edit Detail / Harga</span>
-                          </DropdownMenuItem>
+                          {canManageCatalog && (
+                            <DropdownMenuItem
+                              onSelect={() => onEditItem(item)}
+                              className="cursor-pointer gap-2 rounded-[8px] px-2.5 py-2 text-[12px] font-medium text-[#18181B]"
+                            >
+                              <Edit2 className="h-3.5 w-3.5 text-[#71717A]" />
+                              <span>Edit Detail / Harga</span>
+                            </DropdownMenuItem>
+                          )}
                           <DropdownMenuItem
                             onSelect={() => onToggleStatus(item.id)}
                             className="cursor-pointer gap-2 rounded-[8px] px-2.5 py-2 text-[12px] font-medium text-[#18181B]"
@@ -283,15 +287,19 @@ export function MenuCatalogTable({
                               </>
                             )}
                           </DropdownMenuItem>
-                          <DropdownMenuSeparator className="my-1 bg-[#F4F4F5]" />
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onSelect={() => onDeleteItem(item.id)}
-                            className="cursor-pointer gap-2 rounded-[8px] px-2.5 py-2 text-[12px] font-medium text-[#E11D48]"
-                          >
-                            <Trash2 className="h-3.5 w-3.5 text-[#E11D48]" />
-                            <span>Hapus Menu</span>
-                          </DropdownMenuItem>
+                          {canManageCatalog && (
+                            <>
+                              <DropdownMenuSeparator className="my-1 bg-[#F4F4F5]" />
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onSelect={() => onDeleteItem(item.id)}
+                                className="cursor-pointer gap-2 rounded-[8px] px-2.5 py-2 text-[12px] font-medium text-[#E11D48]"
+                              >
+                                <Trash2 className="h-3.5 w-3.5 text-[#E11D48]" />
+                                <span>Hapus Menu</span>
+                              </DropdownMenuItem>
+                            </>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </td>

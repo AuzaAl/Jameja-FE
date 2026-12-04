@@ -164,7 +164,21 @@ export function toApiError(error: unknown): ApiErrorBody {
 
 apiClient.interceptors.response.use(
   (response) => response,
-  (error: unknown) => {
+  async (error: unknown) => {
+    if (error instanceof AxiosError && error.response?.status === 419 && error.config) {
+      const retryConfig = error.config as AxiosRequestConfig & { _csrfRetried?: boolean };
+      if (!retryConfig._csrfRetried) {
+        retryConfig._csrfRetried = true;
+        csrfPrimed = false;
+        try {
+          await ensureCsrfCookie(true);
+          return await apiClient.request(retryConfig);
+        } catch (retryError) {
+          return Promise.reject(toApiError(retryError));
+        }
+      }
+    }
+
     const apiError = toApiError(error);
     const originalUrl = error instanceof AxiosError ? error.config?.url : undefined;
 
@@ -215,6 +229,11 @@ export function withIdempotency(
 // ---------------------------------------------------------------------------
 
 let csrfPrimed = false;
+
+/** Reset cached CSRF cookie state (e.g. after logout or session invalidation). */
+export function resetCsrfPrimed(): void {
+  csrfPrimed = false;
+}
 
 /**
  * Fetch the Sanctum CSRF cookie so subsequent state-changing requests

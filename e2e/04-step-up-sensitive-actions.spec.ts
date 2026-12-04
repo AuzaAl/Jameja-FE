@@ -48,6 +48,12 @@ test.describe("Supervisor Step-Up PIN on Sensitive POS Actions", () => {
     await page.getByRole("button", { name: /Kirim ke Dapur & Bar/i }).click();
     await expect(page).toHaveURL(/\/pos\/order\/\d+/, { timeout: 15_000 });
 
+    // Verify Pure Order Overview (PosWindowTitleBar, Cat Chef mascot, no Tambah Cepat clutter)
+    await expect(page.getByTestId("pos-window-title-bar")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText("Rekomendasi Tambah Cepat")).toHaveCount(0);
+    await expect(page.getByAltText(/Koki Kucing/i).first()).toBeVisible();
+
+    await page.getByRole("button", { name: "Batalkan Pesanan (PIN)" }).click();
     const pinInput = page.getByPlaceholder("PIN Otorisasi Supervisor/Admin (4–8 digit)");
     const cancelBtn = page.getByRole("button", { name: "Konfirmasi Batal Pesanan" });
 

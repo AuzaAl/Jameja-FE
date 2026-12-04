@@ -9,6 +9,7 @@ import {
   clampPan,
   clampZoom,
   computeFitView,
+  computeFloorLayout,
   snapAndClampTablePos,
 } from "./canvas-math";
 
@@ -43,5 +44,26 @@ describe("meja canvas-math", () => {
       x: CANVAS_WIDTH - TABLE_WIDTH - 16,
       y: CANVAS_HEIGHT - TABLE_HEIGHT - 64,
     });
+  });
+
+  it("stacks floor zones vertically in Semua mode so tables on different floors never overlap", () => {
+    const tables = [
+      { areaGroup: "Lantai 1", y: 64 },
+      { areaGroup: "Lantai 2", y: 64 },
+      { areaGroup: "Terrace", y: 64 },
+    ];
+    const layout = computeFloorLayout(tables, "Semua");
+    expect(layout.bands.map((b) => b.area)).toEqual(["Lantai 1", "Lantai 2", "Terrace"]);
+    expect(layout.offsetByArea["Lantai 1"]).toBe(0);
+    expect(layout.offsetByArea["Lantai 2"]).toBeGreaterThan(64 + TABLE_HEIGHT);
+    expect(layout.offsetByArea["Terrace"]).toBeGreaterThan(
+      layout.offsetByArea["Lantai 2"] + 64 + TABLE_HEIGHT,
+    );
+    expect(layout.totalHeight).toBeGreaterThan(CANVAS_HEIGHT);
+
+    const single = computeFloorLayout(tables, "Lantai 2");
+    expect(single.bands).toEqual([]);
+    expect(single.offsetByArea["Lantai 2"]).toBe(0);
+    expect(single.totalHeight).toBe(CANVAS_HEIGHT);
   });
 });

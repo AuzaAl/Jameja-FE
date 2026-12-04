@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,14 +21,23 @@ import { ROLE_LABEL, type Role } from "@/lib/constants";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "cn";
 
+const emptySubscribe = () => () => {};
+
 export function OutletView() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user, currentOutlet } = useSession();
+  const cookieRole = useSyncExternalStore(
+    emptySubscribe,
+    () => getSessionRole(),
+    () => null,
+  );
 
   const outletsQuery = useQuery({
     queryKey: queryKeys.outlets.list(),
     queryFn: authService.outlets,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 
   const outlets = outletsQuery.data ?? [];
@@ -38,7 +47,7 @@ export function OutletView() {
 
   const effectiveOutletId = selectedOutletId ?? currentOutlet?.id ?? outlets[0]?.id ?? null;
 
-  const currentRole: Role = user?.role ?? getSessionRole() ?? "kasir";
+  const currentRole: Role = user?.role ?? cookieRole ?? "kasir";
 
   async function handleSelect() {
     if (!effectiveOutletId) return;
@@ -135,9 +144,31 @@ export function OutletView() {
             <div className="h-16 animate-pulse rounded-xl bg-zinc-100" />
             <div className="h-16 animate-pulse rounded-xl bg-zinc-100" />
           </div>
+        ) : outletsQuery.isError ? (
+          <div className="flex flex-col items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50/70 p-4 text-center text-xs text-rose-700">
+            <span>Gagal memuat daftar outlet.</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void outletsQuery.refetch()}
+              className="h-8 border-rose-200 bg-white text-xs text-rose-700 hover:bg-rose-50"
+            >
+              Muat Ulang Outlet
+            </Button>
+          </div>
         ) : outlets.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-zinc-300 p-5 text-center text-xs text-zinc-500">
-            Tidak ada outlet aktif yang tersedia untuk akun ini.
+          <div className="flex flex-col items-center gap-2.5 rounded-xl border border-dashed border-zinc-300 p-5 text-center text-xs text-zinc-500">
+            <span>Tidak ada outlet aktif yang tersedia untuk akun ini.</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void outletsQuery.refetch()}
+              className="h-8 text-xs"
+            >
+              Muat Ulang Outlet
+            </Button>
           </div>
         ) : (
           outlets.map((outlet) => {

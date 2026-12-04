@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
+import type { Route } from "next";
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check } from "lucide-react";
+import { Check, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { AdminTopbar } from "@/features/admin/components/admin-topbar";
 import { fetchOperationalSettings, updateOperationalSettings } from "@/features/admin/settings/api";
@@ -42,6 +44,7 @@ export function AdminPembayaranView() {
   const initialModal = searchParams?.get("modal");
   const queryClient = useQueryClient();
   const { user, currentOutlet } = useSession();
+  const canManageOutlets = user?.role === "admin";
 
   const [draft, setDraft] = useState<PembayaranSettingsData>(DEFAULT_PEMBAYARAN_DATA);
   const [taxRulesOverride, setTaxRulesOverride] = useState<Partial<TaxRuleSettings>>({});
@@ -56,7 +59,7 @@ export function AdminPembayaranView() {
   const operationalQuery = useQuery({
     queryKey: queryKeys.settings.operational(),
     queryFn: fetchOperationalSettings,
-    enabled: Boolean(currentOutlet?.id),
+    enabled: Boolean(currentOutlet?.id) && canManageOutlets,
   });
 
   const resolvedTaxRules = useMemo<TaxRuleSettings>(() => {
@@ -182,55 +185,78 @@ export function AdminPembayaranView() {
         {/* Dashboard Well / Content Scroll Area */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3.5 pb-3.5">
           <main className="border-specular-neutral relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-[16px] bg-[#F5F6F8] p-4 lg:p-5">
-            {/* Top Action Strip */}
-            <div className="flex min-h-[38px] shrink-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
-              {/* Left Status Line */}
-              <p className="text-[13px] font-normal text-[#52525B]">{statusLine}</p>
-
-              {/* Right Action Buttons */}
-              <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
-                {/* Btn · Reset Default */}
-                <button
-                  type="button"
-                  onClick={handleResetToDefault}
-                  className="border-specular-neutral flex h-[38px] cursor-pointer items-center rounded-[8px] bg-white px-4 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98"
+            {user && !canManageOutlets ? (
+              <div className="border-specular-neutral flex flex-1 flex-col items-center justify-center rounded-[16px] bg-white p-8 text-center">
+                <div className="mb-3 flex size-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                  <ShieldAlert className="size-6" />
+                </div>
+                <h2 className="text-[15px] font-semibold text-[#09090B]">
+                  Akses Terbatas untuk Peran Supervisor
+                </h2>
+                <p className="mt-1 max-w-md text-[13px] text-[#71717A]">
+                  Pengaturan rekening settlement, payment gateway, dan pajak outlet hanya dapat
+                  diakses oleh Admin Outlet.
+                </p>
+                <Link
+                  href={"/admin" as Route}
+                  className="border-specular-primary mt-4 inline-flex h-9 items-center rounded-[8px] bg-[#09090B] px-4 text-[12.5px] font-semibold text-white"
                 >
-                  Reset Default
-                </button>
-
-                {/* Btn · Simpan Perubahan */}
-                <button
-                  type="button"
-                  disabled={saveMutation.isPending}
-                  onClick={handleSaveChanges}
-                  className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-2 rounded-[8px] px-4 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 active:scale-98 disabled:opacity-60"
-                  style={{
-                    background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
-                  }}
-                >
-                  <Check className="h-4 w-4 text-white" />
-                  <span>{saveMutation.isPending ? "Menyimpan..." : "Simpan Perubahan"}</span>
-                </button>
+                  Kembali ke Dashboard
+                </Link>
               </div>
-            </div>
+            ) : (
+              <>
+                {/* Top Action Strip */}
+                <div className="flex min-h-[38px] shrink-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                  {/* Left Status Line */}
+                  <p className="text-[13px] font-normal text-[#52525B]">{statusLine}</p>
 
-            {/* Section 1 · Metode Pembayaran (PRD Kasir & Self-Service) */}
-            <MetodePembayaranSection
-              methods={data.methods}
-              onToggleMethod={handleToggleMethod}
-              onOpenAddModal={() => setIsTambahMetodeOpen(true)}
-            />
+                  {/* Right Action Buttons */}
+                  <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
+                    {/* Btn · Reset Default */}
+                    <button
+                      type="button"
+                      onClick={handleResetToDefault}
+                      className="border-specular-neutral flex h-[38px] cursor-pointer items-center rounded-[8px] bg-white px-4 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98"
+                    >
+                      Reset Default
+                    </button>
 
-            {/* Section 2 · Pajak, Biaya Layanan & Aturan Tagihan */}
-            <PajakAturanSection taxRules={data.taxRules} onChangeRule={handleChangeTaxRule} />
+                    {/* Btn · Simpan Perubahan */}
+                    <button
+                      type="button"
+                      disabled={saveMutation.isPending}
+                      onClick={handleSaveChanges}
+                      className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-2 rounded-[8px] px-4 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 active:scale-98 disabled:opacity-60"
+                      style={{
+                        background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
+                      }}
+                    >
+                      <Check className="h-4 w-4 text-white" />
+                      <span>{saveMutation.isPending ? "Menyimpan..." : "Simpan Perubahan"}</span>
+                    </button>
+                  </div>
+                </div>
 
-            {/* Section 3 · Rekening Settlement & Gateway */}
-            <RekeningGatewaySection
-              settlement={data.settlement}
-              gateway={data.gateway}
-              onOpenUbahRekening={() => setIsUbahRekeningOpen(true)}
-              onOpenKelolaKey={() => setIsKelolaKeyOpen(true)}
-            />
+                {/* Section 1 · Metode Pembayaran (PRD Kasir & Self-Service) */}
+                <MetodePembayaranSection
+                  methods={data.methods}
+                  onToggleMethod={handleToggleMethod}
+                  onOpenAddModal={() => setIsTambahMetodeOpen(true)}
+                />
+
+                {/* Section 2 · Pajak, Biaya Layanan & Aturan Tagihan */}
+                <PajakAturanSection taxRules={data.taxRules} onChangeRule={handleChangeTaxRule} />
+
+                {/* Section 3 · Rekening Settlement & Gateway */}
+                <RekeningGatewaySection
+                  settlement={data.settlement}
+                  gateway={data.gateway}
+                  onOpenUbahRekening={() => setIsUbahRekeningOpen(true)}
+                  onOpenKelolaKey={() => setIsKelolaKeyOpen(true)}
+                />
+              </>
+            )}
           </main>
         </div>
       </div>

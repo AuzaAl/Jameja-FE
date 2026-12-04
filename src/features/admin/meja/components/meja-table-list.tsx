@@ -28,8 +28,8 @@ export function MejaTableList({
     <div className="flex min-h-0 flex-1 flex-col select-none">
       {/* Table Header (Figcraft: size 984x37, bg #FAFAFA, pad 12px 20px) */}
       <div className="flex items-center justify-between border-y border-[#E4E4E7] bg-[#FAFAFA] px-5 py-3 text-[11px] font-semibold tracking-wider text-[#71717A]">
-        <div className="w-[220px]">MEJA</div>
-        <div className="w-[220px]">AREA / ZONA</div>
+        <div className="w-[230px]">MEJA</div>
+        <div className="w-[210px]">AREA / ZONA</div>
         <div className="w-[130px]">KAPASITAS</div>
         <div className="w-[140px]">STATUS QR</div>
         <div className="w-[120px]">SCAN HARI INI</div>
@@ -56,8 +56,8 @@ export function MejaTableList({
                 key={table.id}
                 className="flex h-[58px] items-center justify-between px-5 py-3 transition-colors hover:bg-[#FAFAFA]"
               >
-                {/* Col Meja (Figcraft: width 220px, badge 34x34, text 14px SemiBold) */}
-                <div className="flex w-[220px] min-w-0 items-center gap-2.5">
+                {/* Col Meja (single-line padded code pill + table name) */}
+                <div className="flex w-[230px] min-w-0 items-center gap-3">
                   <div
                     title={`Status Denah: ${visualStatus}`}
                     style={
@@ -67,7 +67,7 @@ export function MejaTableList({
                         "--specular-color": theme.strokeTop,
                       } as CSSProperties
                     }
-                    className="border-specular-status flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[8px] text-[11px] font-semibold transition-colors"
+                    className="border-specular-status inline-flex h-[38px] min-w-[60px] shrink-0 items-center justify-center rounded-[10px] px-2.5 text-[12px] font-semibold tracking-tight whitespace-nowrap tabular-nums transition-colors"
                   >
                     {table.code}
                   </div>
@@ -76,8 +76,8 @@ export function MejaTableList({
                   </span>
                 </div>
 
-                {/* Col Area (Figcraft: width 220px, text 13px Medium #18181B) */}
-                <div className="w-[220px] truncate text-[13px] font-medium text-[#18181B]">
+                {/* Col Area */}
+                <div className="w-[210px] truncate text-[13px] font-medium text-[#18181B]">
                   {table.area}
                 </div>
 

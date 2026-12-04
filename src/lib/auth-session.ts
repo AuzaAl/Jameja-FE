@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { setAuthToken } from "@/lib/api-client";
+import { resetCsrfPrimed, setAuthToken } from "@/lib/api-client";
 import { clearSessionMarker } from "@/lib/auth-cookie";
 import { disconnectEcho } from "@/lib/echo";
 
@@ -69,6 +69,7 @@ export function syncSessionScope(
 
 export function clearClientAuthStorage(queryClient?: QueryClient | null): void {
   setAuthToken(null);
+  resetCsrfPrimed();
   clearSessionMarker();
   disconnectEcho();
 

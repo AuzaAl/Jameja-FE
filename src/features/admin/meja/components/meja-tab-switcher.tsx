@@ -9,6 +9,8 @@ interface MejaTabSwitcherProps {
   onPrintAllQr?: () => void;
   onAddTable?: () => void;
   onSaveLayout?: () => void;
+  isSavingLayout?: boolean;
+  hasUnsavedLayout?: boolean;
 }
 
 export function MejaTabSwitcher({
@@ -18,6 +20,8 @@ export function MejaTabSwitcher({
   onPrintAllQr,
   onAddTable,
   onSaveLayout,
+  isSavingLayout = false,
+  hasUnsavedLayout = false,
 }: MejaTabSwitcherProps) {
   const darkBtnStyle = {
     background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
@@ -92,11 +96,18 @@ export function MejaTabSwitcher({
             <button
               type="button"
               onClick={onSaveLayout}
-              className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-2 rounded-[10px] px-4 text-[13px] font-semibold text-white shadow-[0_2px_4px_rgba(0,0,0,0.25)] transition-all hover:brightness-110 active:scale-95"
+              disabled={isSavingLayout}
+              className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-2 rounded-[10px] px-4 text-[13px] font-semibold text-white shadow-[0_2px_4px_rgba(0,0,0,0.25)] transition-all hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
               style={darkBtnStyle}
             >
               <Check className="h-4 w-4 text-white" />
-              <span>Simpan Tata Letak</span>
+              <span>
+                {isSavingLayout
+                  ? "Menyimpan..."
+                  : hasUnsavedLayout
+                    ? "Simpan Tata Letak *"
+                    : "Simpan Tata Letak"}
+              </span>
             </button>
           </>
         )}

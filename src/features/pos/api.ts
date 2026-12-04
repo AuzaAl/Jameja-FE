@@ -229,9 +229,8 @@ export function mapDiningTableToFloorTable(
     capacity: Number(dto.capacity ?? 4),
     status,
     statusTag,
-    // shortcut: BE DiningTableResource does not store floor canvas x/y pixel coordinates.
-    x: 48 + col * 176,
-    y: 96 + row * 160,
+    x: typeof dto.pos_x === "number" ? dto.pos_x : 48 + col * 176,
+    y: typeof dto.pos_y === "number" ? dto.pos_y : 96 + row * 160,
     shape: dto.capacity >= 6 ? "rectangle" : "square",
     orderCode: order?.code,
     guestName: order?.notes ?? undefined,

@@ -243,3 +243,9 @@ textarea.border-specular-neutral {
 .dark .canvas-flat-grid {
   --grid-line: rgb(63 63 70 / 0.45);
 }
+
+/* Hide Edge/Chromium native password reveal icon so custom Lucide toggles do not duplicate */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}

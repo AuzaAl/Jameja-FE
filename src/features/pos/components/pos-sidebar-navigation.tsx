@@ -97,7 +97,7 @@ export function PosSidebarNavigation({
   const isWaiterSession = profile.role === "waiter";
   const displayInitials = profile.role ? profile.initials : "AR";
   const displayName = profile.role ? profile.name : "Ana R.";
-  const displayRoleLabel = profile.role ? profile.roleLabel : "Shift · Counter";
+  const displayRoleLabel = profile.role ? profile.shortRoleLabel : "Kasir";
 
   // Resolve active item from explicit prop or current pathname
   const resolvedActive: "pos" | "tables" | "orders" | "kitchen" | "shift" = (() => {
@@ -276,15 +276,18 @@ export function PosSidebarNavigation({
         {/* Bottom User Profile Section (240x62) */}
         <div className="w-[240px] px-[10px] pt-[10px] pb-[12px]">
           <div className="flex h-[40px] items-center justify-between rounded-[10px] px-[4px] transition-colors hover:bg-black/[0.04] dark:hover:bg-zinc-800">
-            <div className="flex items-center gap-[9px]">
+            <div
+              title={`${displayName} · ${profile.roleLabel}`}
+              className="flex min-w-0 items-center gap-[9px]"
+            >
               <div className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-[#18181B] text-[11px] font-semibold text-white">
                 {displayInitials}
               </div>
-              <div className="flex flex-col leading-none">
-                <span className="text-xs font-semibold text-[#09090B] dark:text-zinc-100">
+              <div className="flex min-w-0 flex-col leading-none">
+                <span className="truncate text-xs font-semibold text-[#09090B] dark:text-zinc-100">
                   {displayName}
                 </span>
-                <span className="mt-[2px] text-[11px] font-normal text-[#71717A]">
+                <span className="mt-[2px] truncate text-[11px] font-normal text-[#71717A]">
                   {displayRoleLabel}
                 </span>
               </div>
