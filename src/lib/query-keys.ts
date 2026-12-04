@@ -88,6 +88,7 @@ export const queryKeys = {
     list: (params?: Record<string, unknown>) =>
       [...queryKeys.users.all, "list", params ?? {}] as const,
     roles: () => [...queryKeys.users.all, "roles"] as const,
+    roleMatrix: () => [...queryKeys.users.all, "role-matrix"] as const,
     detail: (userId: string | number) => [...queryKeys.users.all, "detail", userId] as const,
   },
 

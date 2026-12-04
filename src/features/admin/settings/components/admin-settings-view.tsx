@@ -2,18 +2,16 @@
 
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
-import type { Route } from "next";
-import { Check, ShieldAlert } from "lucide-react";
+import { Check } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AdminTopbar } from "@/features/admin/components/admin-topbar";
 import { useSession } from "@/features/auth/hooks";
 import { toApiError } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { testPrintAgent } from "@/lib/thermal-print";
 import { toastAction } from "@/lib/toast-action";
 import { fetchOperationalSettings, updateOperationalSettings, updateOutlet } from "../api";
+import { SettingsPageShell } from "./settings-page-shell";
 import { ProfilStrukSection } from "./profil-struk-section";
 import { PrinterRoutingSection } from "./printer-routing-section";
 import { AturanSystemSection } from "./aturan-system-section";
@@ -29,14 +27,6 @@ const ResetConfirmationModal = dynamic(
   () => import("./reset-confirmation-modal").then((m) => m.ResetConfirmationModal),
   { ssr: false },
 );
-
-const SETTINGS_TABS: Array<{ label: string; href: Route; active?: boolean }> = [
-  { label: "Sistem & Hardware", href: "/admin/settings" as Route, active: true },
-  { label: "Outlet", href: "/admin/settings/outlet" as Route },
-  { label: "Shift & Kasir", href: "/admin/settings/shift-kasir" as Route },
-  { label: "Notifikasi", href: "/admin/settings/notifikasi" as Route },
-  { label: "Hak Akses", href: "/admin/settings/roles" as Route },
-];
 
 export function AdminSettingsView() {
   const queryClient = useQueryClient();
@@ -213,115 +203,60 @@ export function AdminSettingsView() {
   };
 
   return (
-    <div className="flex h-full min-w-0 flex-1 overflow-hidden bg-[#EEF0F4] font-sans antialiased select-none">
-      <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[#EEF0F4]">
-        <AdminTopbar greeting="Pengaturan Sistem, Outlet & Hardware" />
-
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3.5 pb-3.5">
-          <main className="border-specular-neutral relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-[16px] bg-[#F5F6F8] p-4 lg:p-5">
-            {/* Sub-navigation across Settings sections */}
-            <nav
-              aria-label="Navigasi Pengaturan"
-              className="flex flex-wrap items-center gap-1.5 border-b border-[#E4E4E7] pb-3"
+    <>
+      <SettingsPageShell
+        activeKey="system"
+        greeting="Pengaturan Sistem, Outlet & Hardware"
+        contextNote={`Outlet aktif: ${currentOutlet?.name ?? "Jameja Outlet"} · Routing Kitchen & Bar aktif.`}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => setIsResetModalOpen(true)}
+              disabled={saveMutation.isPending}
+              className="border-specular-neutral flex h-[36px] cursor-pointer items-center rounded-[8px] bg-white px-4 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none active:scale-98 disabled:opacity-50"
             >
-              {SETTINGS_TABS.map((tab) => (
-                <Link
-                  key={tab.href}
-                  href={tab.href}
-                  className={
-                    tab.active
-                      ? "border-specular-status rounded-[8px] bg-[#EFF6FF] px-3 py-1.5 text-[12.5px] font-semibold text-[#2563EB] [--specular-color:#2563EB]"
-                      : "rounded-[8px] px-3 py-1.5 text-[12.5px] font-medium text-[#52525B] transition-colors hover:bg-white hover:text-[#09090B]"
-                  }
-                >
-                  {tab.label}
-                </Link>
-              ))}
-            </nav>
+              Reset Default
+            </button>
 
-            {user && !canManageOutlets ? (
-              <div className="border-specular-neutral flex flex-1 flex-col items-center justify-center rounded-[16px] bg-white p-8 text-center">
-                <div className="mb-3 flex size-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                  <ShieldAlert className="size-6" />
-                </div>
-                <h2 className="text-[15px] font-semibold text-[#09090B]">
-                  Akses Terbatas untuk Peran Supervisor
-                </h2>
-                <p className="mt-1 max-w-md text-[13px] text-[#71717A]">
-                  Pengaturan sistem, tarif pajak, dan hardware outlet hanya dapat dikelola oleh
-                  Admin Outlet.
-                </p>
-                <Link
-                  href="/admin"
-                  className="border-specular-primary mt-4 inline-flex h-9 items-center rounded-[8px] bg-[#09090B] px-4 text-[12.5px] font-semibold text-white"
-                >
-                  Kembali ke Dashboard
-                </Link>
-              </div>
-            ) : (
-              <>
-                <div className="flex min-h-[38px] shrink-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                  <p className="text-[13px] font-normal text-[#52525B]">
-                    Outlet aktif: {currentOutlet?.name ?? "Jameja Outlet"} · Routing Kitchen &amp;
-                    Bar aktif.
-                  </p>
+            <button
+              type="button"
+              onClick={() => saveMutation.mutate(settings)}
+              disabled={saveMutation.isPending}
+              className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-2 rounded-[8px] px-4 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none active:scale-98 disabled:opacity-60"
+              style={{
+                background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
+              }}
+            >
+              <Check className="h-4 w-4 text-white" />
+              <span>{saveMutation.isPending ? "Menyimpan..." : "Simpan Perubahan"}</span>
+            </button>
+          </>
+        }
+      >
+        {operationalQuery.isError && (
+          <div className="rounded-[12px] border border-rose-200 bg-rose-50 px-4 py-3 text-[12.5px] text-rose-700">
+            Gagal memuat pengaturan operasional: {toApiError(operationalQuery.error).message}
+          </div>
+        )}
 
-                  <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
-                    <button
-                      type="button"
-                      onClick={() => setIsResetModalOpen(true)}
-                      disabled={saveMutation.isPending}
-                      className="border-specular-neutral flex h-[38px] cursor-pointer items-center rounded-[8px] bg-white px-4 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98 disabled:opacity-50"
-                    >
-                      Reset Default
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => saveMutation.mutate(settings)}
-                      disabled={saveMutation.isPending}
-                      className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-2 rounded-[8px] px-4 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 active:scale-98 disabled:opacity-60"
-                      style={{
-                        background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
-                      }}
-                    >
-                      <Check className="h-4 w-4 text-white" />
-                      <span>{saveMutation.isPending ? "Menyimpan..." : "Simpan Perubahan"}</span>
-                    </button>
-                  </div>
-                </div>
-
-                {operationalQuery.isError && (
-                  <div className="rounded-[12px] border border-rose-200 bg-rose-50 px-4 py-3 text-[12.5px] text-rose-700">
-                    Gagal memuat pengaturan operasional:{" "}
-                    {toApiError(operationalQuery.error).message}
-                  </div>
-                )}
-
-                <div id="profil">
-                  <ProfilStrukSection
-                    data={settings.outletProfile}
-                    onChange={handleProfileChange}
-                  />
-                </div>
-
-                <div id="printer">
-                  <PrinterRoutingSection
-                    printers={settings.printers}
-                    onTestAll={handleTestAllPrinters}
-                    onTestPrinter={handleTestSinglePrinter}
-                    onToggleStatus={handleTogglePrinterStatus}
-                  />
-                </div>
-
-                <div id="aturan">
-                  <AturanSystemSection rules={settings.rules} onChangeRule={handleRuleChange} />
-                </div>
-              </>
-            )}
-          </main>
+        <div id="profil">
+          <ProfilStrukSection data={settings.outletProfile} onChange={handleProfileChange} />
         </div>
-      </div>
+
+        <div id="printer">
+          <PrinterRoutingSection
+            printers={settings.printers}
+            onTestAll={handleTestAllPrinters}
+            onTestPrinter={handleTestSinglePrinter}
+            onToggleStatus={handleTogglePrinterStatus}
+          />
+        </div>
+
+        <div id="aturan">
+          <AturanSystemSection rules={settings.rules} onChangeRule={handleRuleChange} />
+        </div>
+      </SettingsPageShell>
 
       {isResetModalOpen && (
         <ResetConfirmationModal
@@ -330,6 +265,6 @@ export function AdminSettingsView() {
           onConfirm={handleResetToDefault}
         />
       )}
-    </div>
+    </>
   );
 }

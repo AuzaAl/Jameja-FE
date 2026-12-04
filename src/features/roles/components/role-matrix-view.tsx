@@ -1,186 +1,215 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import type { Route } from "next";
+import { ArrowRight, Check, RotateCcw } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Save, ShieldAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { RoleMatrixHeader } from "@/features/roles/components/role-matrix-header";
-import { RoleSummaryCards } from "@/features/roles/components/role-summary-cards";
+import { SettingsPageShell } from "@/features/admin/settings/components/settings-page-shell";
+import { useSession } from "@/features/auth/hooks";
 import { RoleMatrixTable } from "@/features/roles/components/role-matrix-table";
-import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS } from "@/features/roles/data";
-import type { PermissionCategoryId, RolePermissionsMatrix } from "@/features/roles/types";
-import type { Role } from "@/lib/constants";
+import {
+  fetchRoleMatrix,
+  matrixDtoToGrantMap,
+  resetRoleMatrix,
+  updateRoleMatrix,
+  type EditableRoleKey,
+  type RoleGrantMap,
+} from "@/features/roles/api";
+import type { BackendRoleKey, PermissionCategoryId } from "@/features/roles/types";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
+import { toastAction } from "@/lib/toast-action";
 
-const STORAGE_KEY = "jameja_roles_matrix_v1";
+const EDITABLE_ROLES: EditableRoleKey[] = ["supervisor", "kasir", "waiter", "kitchen", "bar"];
 
 export function RoleMatrixView() {
-  const [matrix, setMatrix] = useState<RolePermissionsMatrix>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (stored) {
-          const parsed = JSON.parse(stored) as RolePermissionsMatrix;
-          parsed.owner = DEFAULT_ROLE_PERMISSIONS.owner;
-          return parsed;
-        }
-      } catch {
-        // Fallback to default
+  const queryClient = useQueryClient();
+  const { user } = useSession();
+  const canEdit = user?.role === "admin";
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<PermissionCategoryId | "all">("all");
+  const [draftGrants, setDraftGrants] = useState<RoleGrantMap | null>(null);
+
+  const matrixQuery = useQuery({
+    queryKey: queryKeys.users.roleMatrix(),
+    queryFn: fetchRoleMatrix,
+    enabled: Boolean(user),
+  });
+
+  const serverGrants = useMemo(
+    () => (matrixQuery.data ? matrixDtoToGrantMap(matrixQuery.data) : undefined),
+    [matrixQuery.data],
+  );
+
+  const resolvedGrants = draftGrants ?? serverGrants;
+
+  const isDirty = useMemo(() => {
+    if (!draftGrants || !serverGrants) return false;
+    return EDITABLE_ROLES.some((role) => {
+      const a = [...(draftGrants[role] ?? [])].sort().join(",");
+      const b = [...(serverGrants[role] ?? [])].sort().join(",");
+      return a !== b;
+    });
+  }, [draftGrants, serverGrants]);
+
+  const invalidateAfterMutation = useCallback(async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.users.roleMatrix() }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.auth.me() }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.users.all }),
+    ]);
+  }, [queryClient]);
+
+  const saveMutation = useMutation({
+    mutationFn: async (grants: RoleGrantMap) =>
+      updateRoleMatrix({
+        supervisor: grants.supervisor,
+        kasir: grants.kasir,
+        waiter: grants.waiter,
+        kitchen: grants.kitchen,
+        bar: grants.bar,
+      }),
+    onSuccess: async () => {
+      setDraftGrants(null);
+      await invalidateAfterMutation();
+      toastAction("save", "Matriks hak akses berhasil disimpan dan langsung aktif");
+    },
+    onError: (err) => {
+      toast.error(toApiError(err).message);
+    },
+  });
+
+  const resetMutation = useMutation({
+    mutationFn: resetRoleMatrix,
+    onSuccess: async () => {
+      setDraftGrants(null);
+      await invalidateAfterMutation();
+      toastAction("restore", "Matriks hak akses dikembalikan ke standar awal");
+    },
+    onError: (err) => {
+      toast.error(toApiError(err).message);
+    },
+  });
+
+  const handleTogglePermission = useCallback(
+    (role: BackendRoleKey, permissionKey: string, nextValue: boolean) => {
+      if (!canEdit || role === "admin") return;
+      const base = draftGrants ?? serverGrants;
+      if (!base) return;
+
+      const currentSet = new Set(base[role] ?? []);
+      if (nextValue) {
+        currentSet.add(permissionKey);
+      } else {
+        currentSet.delete(permissionKey);
+      }
+
+      setDraftGrants({
+        ...base,
+        [role]: Array.from(currentSet).sort(),
+      });
+    },
+    [canEdit, draftGrants, serverGrants],
+  );
+
+  useEffect(() => {
+    if (!canEdit || !isDirty || !resolvedGrants || saveMutation.isPending) return;
+    const grantsToSave = resolvedGrants;
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveMutation.mutate(grantsToSave);
       }
     }
-    return DEFAULT_ROLE_PERMISSIONS;
-  });
-  const [savedMatrix, setSavedMatrix] = useState<RolePermissionsMatrix>(() => matrix);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [canEdit, isDirty, resolvedGrants, saveMutation]);
 
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const [selectedCategory, setSelectedCategory] = useState<PermissionCategoryId | "all">("all");
-  const [isSaving, setIsSaving] = useState<boolean>(false);
-
-  // Compute whether there are unsaved changes
-  const hasUnsavedChanges = useMemo(() => {
-    return JSON.stringify(matrix) !== JSON.stringify(savedMatrix);
-  }, [matrix, savedMatrix]);
-
-  // Handler: Toggle single permission for a role
-  function handleTogglePermission(role: Role, permissionId: string, nextValue: boolean) {
-    if (role === "owner") return; // Owner is immutable
-    setMatrix((prev) => ({
-      ...prev,
-      [role]: {
-        ...prev[role],
-        [permissionId]: nextValue,
-      },
-    }));
-  }
-
-  // Handler: Bulk toggle all permissions in a category for a role
-  function handleToggleCategoryForRole(
-    role: Role,
-    categoryId: PermissionCategoryId,
-    nextValue: boolean,
-  ) {
-    if (role === "owner") return;
-    const categoryPermissions = PERMISSIONS.filter((p) => p.category === categoryId);
-
-    setMatrix((prev) => {
-      const updatedRolePermissions = { ...prev[role] };
-      categoryPermissions.forEach((p) => {
-        updatedRolePermissions[p.id] = nextValue;
-      });
-      return {
-        ...prev,
-        [role]: updatedRolePermissions,
-      };
-    });
-  }
-
-  // Handler: Reset to standard default matrix
-  function handleResetDefault() {
-    setMatrix(DEFAULT_ROLE_PERMISSIONS);
-    toast.info("Matriks hak akses dikembalikan ke preset standar F&B.");
-  }
-
-  // Handler: Apply Strict Security Preset
-  function handleApplyStrictPreset() {
-    // In strict mode, Kasir & Waiter cannot give manual discount or void item
-    setMatrix(() => {
-      const updated = JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMISSIONS)) as RolePermissionsMatrix;
-      // Kasir & Waiter: Disable any high-risk permissions
-      PERMISSIONS.filter((p) => p.isHighRisk).forEach((p) => {
-        if (updated.kasir) updated.kasir[p.id] = false;
-        if (updated.waiter) updated.waiter[p.id] = false;
-        if (updated.kitchen) updated.kitchen[p.id] = false;
-        if (updated.bar) updated.bar[p.id] = false;
-      });
-      return updated;
-    });
-    toast.success(
-      "Preset Keamanan Ketat diterapkan (Otorisasi void & diskon dibatasi hanya ke Supervisor & Admin).",
-    );
-  }
-
-  // Handler: Save changes
-  function handleSave() {
-    setIsSaving(true);
-    setTimeout(() => {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(matrix));
-        setSavedMatrix(matrix);
-        setIsSaving(false);
-        toast.success("Matriks hak akses berhasil disimpan dan langsung aktif di sistem.");
-      } catch {
-        setIsSaving(false);
-        toast.error("Gagal menyimpan matriks ke penyimpanan lokal.");
-      }
-    }, 400);
-  }
+  const isBusy = saveMutation.isPending || resetMutation.isPending;
 
   return (
-    <div className="min-h-screen bg-muted/20 pb-20">
-      <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
-        {/* Header & Controls */}
-        <RoleMatrixHeader
+    <SettingsPageShell
+      activeKey="roles"
+      greeting="Hak Akses & Peran Staff"
+      allowSupervisor={true}
+      contextNote={
+        canEdit
+          ? "Atur hak akses langsung untuk tiap peran staff. Perubahan langsung berlaku pada server setelah disimpan."
+          : "Mode lihat saja · Hanya Admin Outlet yang dapat mengubah matriks izin peran staff."
+      }
+      statusBadge={
+        isDirty ? (
+          <span
+            role="status"
+            aria-live="polite"
+            className="border-specular-status inline-flex items-center rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-semibold text-[#92400E] [--specular-color:#F59E0B]"
+          >
+            Perubahan belum disimpan
+          </span>
+        ) : undefined
+      }
+      actions={
+        <>
+          <Link
+            href={"/admin/user" as Route}
+            className="border-specular-neutral flex h-[36px] items-center gap-1.5 rounded-[8px] bg-white px-3.5 text-[12.5px] font-medium text-[#18181B] transition-colors hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none"
+          >
+            <span>Kelola Staff</span>
+            <ArrowRight className="size-3.5 text-[#52525B]" />
+          </Link>
+
+          {canEdit && (
+            <>
+              <button
+                type="button"
+                onClick={() => resetMutation.mutate()}
+                disabled={isBusy}
+                className="border-specular-neutral flex h-[36px] cursor-pointer items-center gap-1.5 rounded-[8px] bg-white px-3.5 text-[12.5px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none active:scale-98 disabled:opacity-50"
+              >
+                <RotateCcw className="size-3.5 text-[#52525B]" />
+                <span>{resetMutation.isPending ? "Mereset..." : "Reset Default"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => resolvedGrants && saveMutation.mutate(resolvedGrants)}
+                disabled={!isDirty || isBusy}
+                className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-2 rounded-[8px] px-4 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none active:scale-98 disabled:cursor-not-allowed disabled:opacity-50"
+                style={{
+                  background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
+                }}
+              >
+                <Check className="size-4 text-white" />
+                <span>{saveMutation.isPending ? "Menyimpan..." : "Simpan Perubahan"}</span>
+              </button>
+            </>
+          )}
+        </>
+      }
+    >
+      {matrixQuery.isError && (
+        <div className="rounded-[12px] border border-rose-200 bg-rose-50 px-4 py-3 text-[12.5px] text-rose-700">
+          Gagal memuat matriks hak akses: {toApiError(matrixQuery.error).message}
+        </div>
+      )}
+
+      {matrixQuery.isLoading ? (
+        <div className="border-specular-neutral h-[460px] animate-pulse rounded-[16px] bg-white p-6" />
+      ) : (
+        <RoleMatrixTable
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           selectedCategory={selectedCategory}
           onSelectCategory={setSelectedCategory}
-          hasUnsavedChanges={hasUnsavedChanges}
-          onResetDefault={handleResetDefault}
-          onSave={handleSave}
-          isSaving={isSaving}
-          onApplyStrictPreset={handleApplyStrictPreset}
-        />
-
-        {/* Metric Summary Cards */}
-        <RoleSummaryCards hasUnsavedChanges={hasUnsavedChanges} />
-
-        {/* Matrix Table */}
-        <RoleMatrixTable
-          matrix={matrix}
+          grantMap={resolvedGrants}
+          canEdit={canEdit}
+          isDisabled={isBusy}
           onTogglePermission={handleTogglePermission}
-          onToggleCategoryForRole={handleToggleCategoryForRole}
-          searchQuery={searchQuery}
-          selectedCategory={selectedCategory}
         />
-      </div>
-
-      {/* Floating Sticky Save Bar when unsaved changes exist */}
-      {hasUnsavedChanges && (
-        <div className="fixed inset-x-0 bottom-4 z-40 mx-auto max-w-2xl animate-in px-4 duration-200 fade-in slide-in-from-bottom-3">
-          <div className="border-specular-status flex items-center justify-between rounded-xl bg-amber-50/95 p-3.5 shadow-lg backdrop-blur-md [--specular-color:#F59E0B] dark:bg-amber-950/95">
-            <div className="flex items-center gap-2.5 text-xs text-amber-900 dark:text-amber-200">
-              <ShieldAlert className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-              <div>
-                <span className="font-bold">Ada perubahan hak akses belum disimpan.</span>
-                <p className="text-[11px] text-amber-800/80 dark:text-amber-300/80">
-                  Simpan agar staf mendapatkan perizinan sesuai aturan terbaru.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setMatrix(savedMatrix)}
-                className="h-8 text-xs text-amber-900 hover:bg-amber-200/60 dark:text-amber-200 dark:hover:bg-amber-900/60"
-              >
-                Batal
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={handleSave}
-                disabled={isSaving}
-                className="h-8 gap-1.5 bg-[#09090B] text-xs font-semibold text-white hover:bg-[#09090B]/90"
-              >
-                <Save className="size-3.5" />
-                <span>{isSaving ? "Menyimpan..." : "Simpan Sekarang"}</span>
-              </Button>
-            </div>
-          </div>
-        </div>
       )}
-    </div>
+    </SettingsPageShell>
   );
 }

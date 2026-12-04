@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { ChevronDown, Check } from "lucide-react";
+import Link from "next/link";
+import type { Route } from "next";
+import { ArrowRight, ChevronDown, Check } from "lucide-react";
 import type { SystemRulesSettings, OpenTableMode } from "../types";
 
 interface AturanSystemSectionProps {
@@ -51,13 +53,24 @@ export function AturanSystemSection({ rules, onChangeRule }: AturanSystemSection
   return (
     <div className="border-specular-neutral flex w-full shrink-0 flex-col overflow-visible rounded-[16px] bg-white shadow-2xs">
       {/* Section Header */}
-      <div className="flex min-h-[71px] flex-col justify-center px-5 py-4">
-        <h2 className="text-[16px] font-semibold tracking-tight text-[#09090B]">
-          Aturan Table Session, Shift & Kas
-        </h2>
-        <p className="mt-0.5 text-[12.5px] font-normal text-[#71717A]">
-          Kebijakan Open Table, Table Session QR, dan rekonsiliasi uang kas kasir.
-        </p>
+      <div className="flex min-h-[71px] flex-col justify-between gap-2 px-5 py-4 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="text-[16px] font-semibold tracking-tight text-[#09090B]">
+            Aturan Order, QR &amp; Pajak
+          </h2>
+          <p className="mt-0.5 text-[12px] font-normal text-[#52525B] select-text">
+            Kebijakan pembukaan Table Session, pembayaran di kasir, tarif pajak, dan pembulatan
+            nominal struk.
+          </p>
+        </div>
+
+        <Link
+          href={"/admin/settings/shift-kasir" as Route}
+          className="inline-flex shrink-0 items-center gap-1 self-start text-[12px] font-medium text-[#2563EB] hover:underline focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none sm:self-auto"
+        >
+          <span>Kebijakan Kas &amp; Shift</span>
+          <ArrowRight className="size-3.5" />
+        </Link>
       </div>
 
       <div className="h-[1px] w-full bg-[#E4E4E7]" />
@@ -142,86 +155,28 @@ export function AturanSystemSection({ rules, onChangeRule }: AturanSystemSection
 
         <div className="h-[1px] w-full bg-[#F4F4F5]" />
 
-        {/* Row 2: Wajib Input Modal Awal Kasir */}
-        <div className="flex min-h-[68px] items-center justify-between px-5 py-3.5">
+        {/* Row 2: Pay at End */}
+        <div className="flex min-h-[68px] items-center justify-between gap-4 px-5 py-3.5">
           <div className="flex max-w-[85%] flex-col">
-            <span className="text-[13.5px] font-medium text-[#09090B]">
-              Wajib Input Modal Awal Kasir
-            </span>
-            <span className="text-[12px] font-normal text-[#71717A]">
-              Kasir harus mencatat saldo kas fisik awal sebelum dapat menerima order
-            </span>
-          </div>
-
-          {/* Toggle Switch */}
-          <button
-            type="button"
-            role="switch"
-            aria-checked={rules.wajibInputModalAwal}
-            onClick={() => onChangeRule("wajibInputModalAwal", !rules.wajibInputModalAwal)}
-            className={`relative flex h-[24px] w-[40px] cursor-pointer items-center rounded-full transition-colors ${
-              rules.wajibInputModalAwal ? "bg-[#2563EB]" : "bg-[#E4E4E7]"
-            }`}
-          >
-            <span
-              className={`inline-block h-[20px] w-[20px] rounded-full bg-white shadow-sm transition-transform ${
-                rules.wajibInputModalAwal ? "translate-x-[18px]" : "translate-x-[2px]"
-              }`}
-            />
-          </button>
-        </div>
-
-        <div className="h-[1px] w-full bg-[#F4F4F5]" />
-
-        {/* Row 3: Blind Cash Count saat Tutup Register */}
-        <div className="flex min-h-[68px] items-center justify-between px-5 py-3.5">
-          <div className="flex max-w-[85%] flex-col">
-            <span className="text-[13.5px] font-medium text-[#09090B]">
-              Blind Cash Count saat Tutup Register
-            </span>
-            <span className="text-[12px] font-normal text-[#71717A]">
-              Sembunyikan nominal sistem agar kasir menghitung uang fisik secara objektif
-            </span>
-          </div>
-
-          {/* Toggle Switch */}
-          <button
-            type="button"
-            role="switch"
-            aria-checked={rules.blindCashCount}
-            onClick={() => onChangeRule("blindCashCount", !rules.blindCashCount)}
-            className={`relative flex h-[24px] w-[40px] cursor-pointer items-center rounded-full transition-colors ${
-              rules.blindCashCount ? "bg-[#2563EB]" : "bg-[#E4E4E7]"
-            }`}
-          >
-            <span
-              className={`inline-block h-[20px] w-[20px] rounded-full bg-white shadow-sm transition-transform ${
-                rules.blindCashCount ? "translate-x-[18px]" : "translate-x-[2px]"
-              }`}
-            />
-          </button>
-        </div>
-
-        <div className="h-[1px] w-full bg-[#F4F4F5]" />
-
-        {/* Row 4: Pay at End */}
-        <div className="flex min-h-[68px] items-center justify-between px-5 py-3.5">
-          <div className="flex max-w-[85%] flex-col">
-            <span className="text-[13.5px] font-medium text-[#09090B]">
+            <label
+              htmlFor="aturan-pay-at-end"
+              className="cursor-pointer text-[13.5px] font-medium text-[#09090B]"
+            >
               Bayar di Akhir (Pay at End)
-            </span>
-            <span className="text-[12px] font-normal text-[#71717A]">
+            </label>
+            <span className="text-[12px] font-normal text-[#52525B] select-text">
               Pelanggan QR dapat memesan terlebih dahulu dan menyelesaikan tagihan di kasir
             </span>
           </div>
 
           <button
+            id="aturan-pay-at-end"
             type="button"
             role="switch"
             aria-checked={Boolean(rules.payAtEnd)}
             onClick={() => onChangeRule("payAtEnd", !rules.payAtEnd)}
-            className={`relative flex h-[24px] w-[40px] cursor-pointer items-center rounded-full transition-colors ${
-              rules.payAtEnd ? "bg-[#2563EB]" : "bg-[#E4E4E7]"
+            className={`relative flex h-[24px] w-[40px] shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none ${
+              rules.payAtEnd ? "bg-[#2563EB]" : "bg-[#D4D4D8]"
             }`}
           >
             <span
@@ -234,47 +189,58 @@ export function AturanSystemSection({ rules, onChangeRule }: AturanSystemSection
 
         <div className="h-[1px] w-full bg-[#F4F4F5]" />
 
-        {/* Row 5: Pajak, Service Charge & Pembulatan */}
+        {/* Row 3: Pajak, Service Charge & Pembulatan */}
         <div className="grid grid-cols-1 gap-4 px-5 py-4 sm:grid-cols-3">
           <div className="flex flex-col gap-1.5">
-            <label className="text-[12.5px] font-medium text-[#09090B]">Pajak Restoran (%)</label>
+            <label
+              htmlFor="aturan-tax-percent"
+              className="text-[12.5px] font-medium text-[#09090B]"
+            >
+              Pajak Restoran (%)
+            </label>
             <input
+              id="aturan-tax-percent"
               type="number"
               min={0}
               max={100}
               step={0.5}
               value={rules.taxPercent ?? 10}
               onChange={(e) => onChangeRule("taxPercent", Number(e.target.value) || 0)}
-              className="h-[36px] rounded-[8px] border border-[#D4D4D8] bg-[#F8F8FA] px-3 text-[13px] font-medium text-[#09090B] tabular-nums outline-none focus:border-[#71717A] focus:bg-white focus:ring-2 focus:ring-[#09090B]/10"
+              className="h-[36px] rounded-[8px] border border-[#D4D4D8] bg-[#F8F8FA] px-3 text-[13px] font-medium text-[#09090B] tabular-nums outline-none focus:border-[#2563EB] focus:bg-white focus:ring-2 focus:ring-[#2563EB]/20"
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-[12.5px] font-medium text-[#09090B]">Service Charge (%)</label>
+            <label
+              htmlFor="aturan-service-percent"
+              className="text-[12.5px] font-medium text-[#09090B]"
+            >
+              Service Charge (%)
+            </label>
             <input
+              id="aturan-service-percent"
               type="number"
               min={0}
               max={100}
               step={0.5}
               value={rules.serviceChargePercent ?? 5}
               onChange={(e) => onChangeRule("serviceChargePercent", Number(e.target.value) || 0)}
-              className="h-[36px] rounded-[8px] border border-[#D4D4D8] bg-[#F8F8FA] px-3 text-[13px] font-medium text-[#09090B] tabular-nums outline-none focus:border-[#71717A] focus:bg-white focus:ring-2 focus:ring-[#09090B]/10"
+              className="h-[36px] rounded-[8px] border border-[#D4D4D8] bg-[#F8F8FA] px-3 text-[13px] font-medium text-[#09090B] tabular-nums outline-none focus:border-[#2563EB] focus:bg-white focus:ring-2 focus:ring-[#2563EB]/20"
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-[12.5px] font-medium text-[#09090B]">
-              Pembulatan Total (Rp)
-            </label>
-            <div className="grid grid-cols-4 gap-1.5">
+            <span className="text-[12.5px] font-medium text-[#09090B]">Pembulatan Total (Rp)</span>
+            <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Pembulatan Total">
               {[0, 100, 500, 1000].map((inc) => {
                 const active = (rules.roundingIncrement ?? 0) === inc;
                 return (
                   <button
                     key={inc}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => onChangeRule("roundingIncrement", inc)}
-                    className={`h-[36px] cursor-pointer rounded-[8px] text-[12px] font-medium tabular-nums transition-colors ${
+                    className={`h-[36px] cursor-pointer rounded-[8px] text-[12px] font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none ${
                       active
                         ? "border-specular-status bg-[#EFF6FF] font-semibold text-[#2563EB] [--specular-color:#2563EB]"
                         : "bg-[#F4F4F5] text-[#52525B] hover:bg-zinc-200"

@@ -1,15 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
-import type { Route } from "next";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { AlertTriangle, Bell, Check, Minus, Plus, RotateCcw, Volume2 } from "lucide-react";
 import { toast } from "sonner";
-import { AdminTopbar } from "@/features/admin/components/admin-topbar";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { useSession } from "@/features/auth/hooks";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
+import { SettingsPageShell } from "./settings-page-shell";
 
 const STORAGE_KEY = "jameja-admin-notification-prefs";
 
@@ -34,14 +33,6 @@ const DEFAULT_OUTLET_PREFS: OutletNotificationPrefs = {
   dailyDigest: false,
   digestChannel: "in-app",
 };
-
-const SETTINGS_NAV_LINKS: Array<{ label: string; href: Route; active?: boolean }> = [
-  { label: "Sistem & Hardware", href: "/admin/settings" as Route },
-  { label: "Outlet", href: "/admin/settings/outlet" as Route },
-  { label: "Shift & Kasir", href: "/admin/settings/shift-kasir" as Route },
-  { label: "Notifikasi", href: "/admin/settings/notifikasi" as Route, active: true },
-  { label: "Hak Akses", href: "/admin/settings/roles" as Route },
-];
 
 const DEFAULT_OUTLET_PREFS_JSON = JSON.stringify(DEFAULT_OUTLET_PREFS);
 const PREFS_CHANGE_EVENT = "jameja-admin-notification-prefs-change";
@@ -122,6 +113,7 @@ function playKdsTestChime(): boolean {
 }
 
 export function NotifikasiSettingsView() {
+  const { currentOutlet } = useSession();
   const kitchenSoundEnabled = useUiStore((s) => s.kitchenSoundEnabled);
   const setKitchenSoundEnabled = useUiStore((s) => s.setKitchenSoundEnabled);
 
@@ -146,12 +138,7 @@ export function NotifikasiSettingsView() {
 
   const [pendingDraft, setPendingDraft] = useState<NotificationFormState | null>(null);
   const [lastSavedLabel, setLastSavedLabel] = useState<string | null>(null);
-  const activeNavRef = useRef<HTMLAnchorElement>(null);
   const draft = pendingDraft ?? savedState;
-
-  useEffect(() => {
-    activeNavRef.current?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, []);
 
   const setDraft = useCallback(
     (updater: (prev: NotificationFormState) => NotificationFormState) => {
@@ -235,360 +222,317 @@ export function NotifikasiSettingsView() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isDirty, draft, commitPreferences]);
 
+  const outletName = currentOutlet?.name ?? "Jameja Outlet";
+
   return (
-    <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
-      <AdminTopbar greeting="Preferensi Notifikasi" />
+    <SettingsPageShell
+      activeKey="notifications"
+      greeting="Preferensi Notifikasi"
+      allowSupervisor={true}
+      contextNote={
+        <span>
+          Outlet aktif: <strong className="font-semibold text-[#09090B]">{outletName}</strong> ·
+          Audio KDS berlaku di terminal ini, aturan operasional berlaku lintas kasir.
+        </span>
+      }
+      statusBadge={
+        <div role="status" aria-live="polite">
+          {isDirty ? (
+            <span className="border-specular-status inline-flex items-center rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-semibold text-[#92400E] [--specular-color:#F59E0B]">
+              Perubahan belum disimpan
+            </span>
+          ) : lastSavedLabel ? (
+            <span className="border-specular-status inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#065F46] [--specular-color:#10B981]">
+              <Check className="size-3" />
+              Tersimpan · <span className="tabular-nums">{lastSavedLabel}</span>
+            </span>
+          ) : null}
+        </div>
+      }
+      actions={
+        <>
+          <button
+            type="button"
+            onClick={handleReset}
+            className="border-specular-neutral flex h-[36px] cursor-pointer items-center gap-1.5 rounded-[8px] bg-white px-3.5 text-[12.5px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none active:scale-98"
+          >
+            <RotateCcw className="size-3.5 text-[#52525B]" />
+            <span>Reset Default</span>
+          </button>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 pb-3 sm:px-3.5 sm:pb-3.5">
-        <main className="border-specular-neutral relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-[16px] bg-[#F8F8FA] p-4 lg:p-5">
-          {/* Settings Sub-Navigation + Action Strip */}
-          <div className="flex shrink-0 flex-col gap-3">
-            <nav
-              aria-label="Sub-halaman Pengaturan Sistem"
-              className="flex max-w-full [scrollbar-width:none] items-center gap-1 self-start overflow-x-auto rounded-[10px] bg-[#F4F4F5] p-[3px] select-none [&::-webkit-scrollbar]:hidden"
-            >
-              {SETTINGS_NAV_LINKS.map((item) => (
-                <Link
-                  key={item.href}
-                  ref={item.active ? activeNavRef : undefined}
-                  href={item.href}
-                  aria-current={item.active ? "page" : undefined}
-                  className={cn(
-                    "inline-flex h-[30px] shrink-0 items-center rounded-[8px] px-3 text-[12px] whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none",
-                    item.active
-                      ? "border-specular-neutral bg-white font-semibold text-[#09090B] shadow-2xs"
-                      : "font-medium text-[#64748B] hover:text-[#09090B]",
-                  )}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-
-            <div className="flex min-h-[44px] flex-col justify-between gap-3 sm:flex-row sm:items-center">
-              <div role="status" aria-live="polite" className="flex flex-wrap items-center gap-2">
-                {isDirty ? (
-                  <span className="border-specular-status inline-flex items-center rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-semibold text-[#92400E] [--specular-color:#F59E0B]">
-                    Perubahan belum disimpan
-                  </span>
-                ) : lastSavedLabel ? (
-                  <span className="border-specular-status inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#065F46] [--specular-color:#10B981]">
-                    <Check className="size-3" />
-                    Tersimpan · <span className="tabular-nums">{lastSavedLabel}</span>
-                  </span>
-                ) : null}
-                <p className="text-[12px] text-[#71717A]">
-                  Outlet aktif: Senopati #01 · Audio KDS berlaku di terminal ini, aturan outlet
-                  berlaku lintas kasir.
-                </p>
-              </div>
-
-              <div className="flex w-full shrink-0 flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center">
-                <Button
-                  type="button"
-                  variant="secondary-action"
-                  size="action"
-                  onClick={handleReset}
-                  className="h-[44px] w-full px-3.5 text-[12px] sm:h-[38px] sm:w-auto"
-                >
-                  <RotateCcw className="size-3.5 text-[#4D4D57]" />
-                  <span>Reset Default</span>
-                </Button>
-
-                <Button
-                  type="button"
-                  variant="obsidian"
-                  onClick={handleSave}
-                  className="h-[44px] w-full rounded-[10px] px-4 text-[14px] font-semibold select-none sm:w-auto"
-                >
-                  <Check className="size-4 text-white" />
-                  <span>Simpan Preferensi</span>
-                </Button>
-              </div>
+          <button
+            type="button"
+            onClick={handleSave}
+            className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-2 rounded-[8px] px-4 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none active:scale-98"
+            style={{
+              background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
+            }}
+          >
+            <Check className="size-4 text-white" />
+            <span>Simpan Preferensi</span>
+          </button>
+        </>
+      }
+    >
+      {/* Section 1: Peringatan Terminal & Layar KDS (Per-Device) */}
+      <section className="border-specular-neutral flex w-full shrink-0 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs">
+        <div className="flex min-h-[71px] flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F4F4F5] text-[#09090B]">
+              <Volume2 className="size-4" />
+            </div>
+            <div>
+              <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[#09090B]">
+                Peringatan Terminal &amp; Layar KDS
+              </h2>
+              <p className="mt-0.5 text-[12px] text-[#52525B] select-text">
+                Pengaturan audio real-time yang tersimpan langsung untuk perangkat dapur dan bar
+                ini.
+              </p>
             </div>
           </div>
 
-          {/* Section 1: Peringatan Terminal & Layar KDS (Per-Device) */}
-          <section className="border-specular-neutral flex w-full shrink-0 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs">
-            <div className="flex min-h-[71px] flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
-              <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F4F4F5] text-[#09090B]">
-                  <Volume2 className="size-4" />
-                </div>
-                <div>
-                  <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[#09090B]">
-                    Peringatan Terminal &amp; Layar KDS
-                  </h2>
-                  <p className="mt-0.5 text-[12px] text-[#71717A]">
-                    Pengaturan audio real-time yang tersimpan langsung untuk perangkat ini.
-                  </p>
-                </div>
-              </div>
+          <Button
+            type="button"
+            variant="secondary-action"
+            size="action"
+            onClick={handleTestSound}
+            className="h-[36px] shrink-0 self-start px-3.5 text-[12px] sm:self-auto"
+          >
+            <Volume2 className="size-3.5 text-[#18181B]" />
+            <span>Tes Suara KDS</span>
+          </Button>
+        </div>
 
-              <Button
-                type="button"
-                variant="secondary-action"
-                size="action"
-                onClick={handleTestSound}
-                className="h-[44px] shrink-0 self-start px-3.5 text-[12px] sm:h-[36px] sm:self-auto"
-              >
-                <Volume2 className="size-3.5 text-[#18181B]" />
-                <span>Tes Suara KDS</span>
-              </Button>
-            </div>
+        <div className="h-[1px] w-full bg-[#E4E4E7]" />
 
-            <div className="h-[1px] w-full bg-[#E4E4E7]" />
+        <div className="flex min-h-[72px] items-center justify-between gap-4 px-5 py-4">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <label
+              htmlFor="pref-kds-sound"
+              className="cursor-pointer text-[13.5px] font-semibold text-[#09090B]"
+            >
+              Suara Pesanan Baru di KDS &amp; BDS
+            </label>
+            <p
+              id="pref-kds-sound-desc"
+              className="text-[12px] leading-relaxed text-[#52525B] select-text"
+            >
+              Putar nada peringatan di terminal dapur dan bar setiap kali pesanan baru masuk.
+            </p>
+          </div>
 
-            <div className="flex min-h-[72px] items-center justify-between gap-4 px-5 py-4">
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <label
-                    htmlFor="pref-kds-sound"
-                    className="cursor-pointer text-[14px] font-semibold text-[#09090B]"
-                  >
-                    Suara Pesanan Baru di KDS &amp; BDS
-                  </label>
-                  <span className="rounded-full bg-[#F4F4F6] px-2 py-0.5 text-[11px] font-semibold text-[#4D4D57]">
-                    Terminal Ini · Dapur/Bar
-                  </span>
-                </div>
-                <p id="pref-kds-sound-desc" className="text-[12px] leading-relaxed text-[#71717A]">
-                  Putar nada peringatan setiap kali pesanan baru masuk ke layar dapur atau bar.
+          <Switch
+            id="pref-kds-sound"
+            checked={draft.kdsSound}
+            onCheckedChange={(checked) => setDraft((prev) => ({ ...prev, kdsSound: checked }))}
+            aria-describedby="pref-kds-sound-desc"
+          />
+        </div>
+      </section>
+
+      {/* Section 2: Aturan Notifikasi Operasional Outlet */}
+      <section className="border-specular-neutral flex w-full shrink-0 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs">
+        <div className="flex min-h-[71px] items-center gap-3 px-5 py-4">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F4F4F5] text-[#09090B]">
+            <Bell className="size-4" />
+          </div>
+          <div>
+            <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[#09090B]">
+              Aturan Peringatan Operasional Outlet
+            </h2>
+            <p className="mt-0.5 text-[12px] text-[#52525B] select-text">
+              Kebijakan notifikasi real-time untuk stok menipis, otorisasi transaksi, dan rekap
+              tutup shift.
+            </p>
+          </div>
+        </div>
+
+        <div className="h-[1px] w-full bg-[#E4E4E7]" />
+
+        <div className="flex flex-col">
+          {/* Row 1: Low Stock Alert */}
+          <div className="flex flex-col gap-3 px-5 py-4">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <label
+                  htmlFor="pref-low-stock"
+                  className="cursor-pointer text-[13.5px] font-semibold text-[#09090B]"
+                >
+                  Alert Menu Hampir Habis
+                </label>
+                <p
+                  id="pref-low-stock-desc"
+                  className="text-[12px] leading-relaxed text-[#52525B] select-text"
+                >
+                  Tampilkan notifikasi ke admin dan kasir saat stok menu tersisa ≤{" "}
+                  <span className="font-semibold text-[#09090B] tabular-nums">
+                    {draft.lowStockThreshold}
+                  </span>{" "}
+                  porsi.
                 </p>
               </div>
 
               <Switch
-                id="pref-kds-sound"
-                checked={draft.kdsSound}
-                onCheckedChange={(checked) => setDraft((prev) => ({ ...prev, kdsSound: checked }))}
-                aria-describedby="pref-kds-sound-desc"
+                id="pref-low-stock"
+                checked={draft.lowStock}
+                onCheckedChange={(checked) => setDraft((prev) => ({ ...prev, lowStock: checked }))}
+                aria-describedby="pref-low-stock-desc"
               />
             </div>
-          </section>
 
-          {/* Section 2: Aturan Notifikasi Operasional Outlet */}
-          <section className="border-specular-neutral flex w-full shrink-0 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs">
-            <div className="flex min-h-[71px] items-center gap-3 px-5 py-4">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F4F4F5] text-[#09090B]">
-                <Bell className="size-4" />
+            {draft.lowStock && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] bg-[#F8F8FA] px-3.5 py-2.5">
+                <span className="text-[12px] font-medium text-[#52525B]">
+                  Ambang batas peringatan stok menipis
+                </span>
+                <div className="border-specular-neutral inline-flex h-[30px] items-center gap-1 rounded-full bg-[#F4F4F6] p-0.5 select-none">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        lowStockThreshold: Math.max(1, prev.lowStockThreshold - 1),
+                      }))
+                    }
+                    aria-label="Kurangi batas stok"
+                    className="flex size-6 cursor-pointer items-center justify-center rounded-full text-[#52525B] transition-colors hover:bg-white hover:text-[#09090B] focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none"
+                  >
+                    <Minus className="size-3" />
+                  </button>
+                  <span className="min-w-[64px] text-center text-[12px] font-semibold text-[#09090B] tabular-nums">
+                    {draft.lowStockThreshold} porsi
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        lowStockThreshold: Math.min(50, prev.lowStockThreshold + 1),
+                      }))
+                    }
+                    aria-label="Tambah batas stok"
+                    className="flex size-6 cursor-pointer items-center justify-center rounded-full text-[#52525B] transition-colors hover:bg-white hover:text-[#09090B] focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none"
+                  >
+                    <Plus className="size-3" />
+                  </button>
+                </div>
               </div>
-              <div>
-                <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[#09090B]">
-                  Aturan Peringatan Operasional Outlet
-                </h2>
-                <p className="mt-0.5 text-[12px] text-[#71717A]">
-                  Kebijakan notifikasi real-time untuk stok menu, otorisasi transaksi, dan rekap
-                  tutup shift.
+            )}
+          </div>
+
+          <div className="h-[1px] w-full bg-[#F4F4F5]" />
+
+          {/* Row 2: Void & Discount Alert */}
+          <div className="flex flex-col gap-3 px-5 py-4">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <label
+                  htmlFor="pref-void-alert"
+                  className="cursor-pointer text-[13.5px] font-semibold text-[#09090B]"
+                >
+                  Notifikasi Void &amp; Diskon Khusus
+                </label>
+                <p
+                  id="pref-void-alert-desc"
+                  className="text-[12px] leading-relaxed text-[#52525B] select-text"
+                >
+                  Kirim peringatan instan ke Supervisor dan Admin saat ada pembatalan item, void
+                  nota, atau diskon di atas batas kasir.
                 </p>
               </div>
+
+              <Switch
+                id="pref-void-alert"
+                checked={draft.voidAlert}
+                onCheckedChange={(checked) => setDraft((prev) => ({ ...prev, voidAlert: checked }))}
+                aria-describedby="pref-void-alert-desc"
+              />
             </div>
 
-            <div className="h-[1px] w-full bg-[#E4E4E7]" />
+            {!draft.voidAlert && (
+              <div className="border-specular-status flex items-start gap-2 rounded-[10px] bg-[#FEF3C7] px-3.5 py-2.5 text-[12px] text-[#92400E] select-text [--specular-color:#F59E0B]">
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                <span>
+                  Peringatan instan nonaktif — pembatalan item dan diskon khusus tidak akan memicu
+                  alert real-time (riwayat tetap dicatat di log audit).
+                </span>
+              </div>
+            )}
+          </div>
 
-            <div className="flex flex-col">
-              {/* Row 1: Low Stock Alert */}
-              <div className="flex flex-col gap-3 px-5 py-4">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <label
-                        htmlFor="pref-low-stock"
-                        className="cursor-pointer text-[14px] font-semibold text-[#09090B]"
-                      >
-                        Alert Menu Hampir Habis
-                      </label>
-                      <span className="rounded-full bg-[#F4F4F6] px-2 py-0.5 text-[11px] font-semibold text-[#4D4D57]">
-                        Admin · Kasir
-                      </span>
-                    </div>
-                    <p
-                      id="pref-low-stock-desc"
-                      className="text-[12px] leading-relaxed text-[#71717A]"
-                    >
-                      Tampilkan notifikasi ke admin dan kasir saat stok menu tersisa ≤{" "}
-                      <span className="font-semibold text-[#09090B] tabular-nums">
-                        {draft.lowStockThreshold}
-                      </span>{" "}
-                      porsi.
-                    </p>
-                  </div>
+          <div className="h-[1px] w-full bg-[#F4F4F5]" />
 
-                  <Switch
-                    id="pref-low-stock"
-                    checked={draft.lowStock}
-                    onCheckedChange={(checked) =>
-                      setDraft((prev) => ({ ...prev, lowStock: checked }))
-                    }
-                    aria-describedby="pref-low-stock-desc"
-                  />
-                </div>
-
-                {draft.lowStock && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] bg-[#F8F8FA] px-3.5 py-2.5">
-                    <span className="text-[12px] font-medium text-[#4D4D57]">
-                      Ambang batas peringatan stok menipis
-                    </span>
-                    <div className="border-specular-neutral inline-flex h-[30px] items-center gap-1 rounded-full bg-[#F4F4F6] p-0.5 select-none">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDraft((prev) => ({
-                            ...prev,
-                            lowStockThreshold: Math.max(1, prev.lowStockThreshold - 1),
-                          }))
-                        }
-                        aria-label="Kurangi batas stok"
-                        className="flex size-6 cursor-pointer items-center justify-center rounded-full text-[#4D4D57] transition-colors hover:bg-white hover:text-[#09090B] focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none"
-                      >
-                        <Minus className="size-3" />
-                      </button>
-                      <span className="min-w-[64px] text-center text-[12px] font-semibold text-[#09090B] tabular-nums">
-                        {draft.lowStockThreshold} porsi
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDraft((prev) => ({
-                            ...prev,
-                            lowStockThreshold: Math.min(50, prev.lowStockThreshold + 1),
-                          }))
-                        }
-                        aria-label="Tambah batas stok"
-                        className="flex size-6 cursor-pointer items-center justify-center rounded-full text-[#4D4D57] transition-colors hover:bg-white hover:text-[#09090B] focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none"
-                      >
-                        <Plus className="size-3" />
-                      </button>
-                    </div>
-                  </div>
-                )}
+          {/* Row 3: Daily Shift Digest */}
+          <div className="flex flex-col gap-3 px-5 py-4">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <label
+                  htmlFor="pref-daily-digest"
+                  className="cursor-pointer text-[13.5px] font-semibold text-[#09090B]"
+                >
+                  Ringkasan Tutup Shift Harian
+                </label>
+                <p
+                  id="pref-daily-digest-desc"
+                  className="text-[12px] leading-relaxed text-[#52525B] select-text"
+                >
+                  Kirim rekap otomatis omset harian dan rekonsiliasi selisih kas ke Admin setelah
+                  seluruh kasir menutup shift.
+                </p>
               </div>
 
-              <div className="h-[1px] w-full bg-[#F4F4F5]" />
-
-              {/* Row 2: Void & Discount Alert */}
-              <div className="flex flex-col gap-3 px-5 py-4">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <label
-                        htmlFor="pref-void-alert"
-                        className="cursor-pointer text-[14px] font-semibold text-[#09090B]"
-                      >
-                        Notifikasi Void &amp; Diskon Khusus
-                      </label>
-                      <span className="rounded-full bg-[#F4F4F6] px-2 py-0.5 text-[11px] font-semibold text-[#4D4D57]">
-                        Admin · Audit Sensitif
-                      </span>
-                    </div>
-                    <p
-                      id="pref-void-alert-desc"
-                      className="text-[12px] leading-relaxed text-[#71717A]"
-                    >
-                      Kirim peringatan instan ke penanggung jawab outlet saat ada pembatalan item,
-                      void nota, atau diskon di atas batas kasir.
-                    </p>
-                  </div>
-
-                  <Switch
-                    id="pref-void-alert"
-                    checked={draft.voidAlert}
-                    onCheckedChange={(checked) =>
-                      setDraft((prev) => ({ ...prev, voidAlert: checked }))
-                    }
-                    aria-describedby="pref-void-alert-desc"
-                  />
-                </div>
-
-                {!draft.voidAlert && (
-                  <div className="border-specular-status flex items-start gap-2 rounded-[10px] bg-[#FEF3C7] px-3.5 py-2.5 text-[12px] text-[#92400E] [--specular-color:#F59E0B]">
-                    <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                    <span>
-                      Peringatan instan nonaktif — pembatalan item dan diskon khusus tidak akan
-                      memicu alert real-time (riwayat tetap dicatat di log audit).
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              <div className="h-[1px] w-full bg-[#F4F4F5]" />
-
-              {/* Row 3: Daily Shift Digest */}
-              <div className="flex flex-col gap-3 px-5 py-4">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <label
-                        htmlFor="pref-daily-digest"
-                        className="cursor-pointer text-[14px] font-semibold text-[#09090B]"
-                      >
-                        Ringkasan Tutup Shift Harian
-                      </label>
-                      <span className="rounded-full bg-[#F4F4F6] px-2 py-0.5 text-[11px] font-semibold text-[#4D4D57]">
-                        Admin · Rekonsiliasi Kas
-                      </span>
-                    </div>
-                    <p
-                      id="pref-daily-digest-desc"
-                      className="text-[12px] leading-relaxed text-[#71717A]"
-                    >
-                      Rekap otomatis omset harian dan selisih kas setelah seluruh kasir menutup
-                      shift.
-                    </p>
-                  </div>
-
-                  <Switch
-                    id="pref-daily-digest"
-                    checked={draft.dailyDigest}
-                    onCheckedChange={(checked) =>
-                      setDraft((prev) => ({ ...prev, dailyDigest: checked }))
-                    }
-                    aria-describedby="pref-daily-digest-desc"
-                  />
-                </div>
-
-                {draft.dailyDigest && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] bg-[#F8F8FA] px-3.5 py-2.5">
-                    <span className="text-[12px] font-medium text-[#4D4D57]">
-                      Saluran pengiriman ringkasan
-                    </span>
-                    <div
-                      role="radiogroup"
-                      aria-label="Saluran pengiriman ringkasan tutup shift"
-                      className="inline-flex items-center gap-1 rounded-[8px] bg-[#F4F4F5] p-[3px] select-none"
-                    >
-                      {(
-                        [
-                          { id: "in-app", label: "Dashboard Admin" },
-                          { id: "in-app-email", label: "Dashboard + Email Outlet" },
-                        ] as const
-                      ).map((opt) => {
-                        const active = draft.digestChannel === opt.id;
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            role="radio"
-                            aria-checked={active}
-                            onClick={() => setDraft((prev) => ({ ...prev, digestChannel: opt.id }))}
-                            className={cn(
-                              "h-[28px] cursor-pointer rounded-[6px] px-2.5 text-[12px] transition-colors focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none",
-                              active
-                                ? "border-specular-neutral bg-white font-semibold text-[#09090B] shadow-2xs"
-                                : "font-medium text-[#64748B] hover:text-[#09090B]",
-                            )}
-                          >
-                            {opt.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
+              <Switch
+                id="pref-daily-digest"
+                checked={draft.dailyDigest}
+                onCheckedChange={(checked) =>
+                  setDraft((prev) => ({ ...prev, dailyDigest: checked }))
+                }
+                aria-describedby="pref-daily-digest-desc"
+              />
             </div>
-          </section>
-        </main>
-      </div>
-    </div>
+
+            {draft.dailyDigest && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] bg-[#F8F8FA] px-3.5 py-2.5">
+                <span className="text-[12px] font-medium text-[#52525B]">
+                  Saluran pengiriman ringkasan
+                </span>
+                <div
+                  role="radiogroup"
+                  aria-label="Saluran pengiriman ringkasan tutup shift"
+                  className="inline-flex items-center gap-1 rounded-[8px] bg-[#F4F4F5] p-[3px] select-none"
+                >
+                  {(
+                    [
+                      { id: "in-app", label: "Dashboard Admin" },
+                      { id: "in-app-email", label: "Dashboard + Email Outlet" },
+                    ] as const
+                  ).map((opt) => {
+                    const active = draft.digestChannel === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setDraft((prev) => ({ ...prev, digestChannel: opt.id }))}
+                        className={cn(
+                          "h-[28px] cursor-pointer rounded-[6px] px-2.5 text-[12px] transition-colors focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none",
+                          active
+                            ? "border-specular-neutral bg-white font-semibold text-[#09090B] shadow-2xs"
+                            : "font-medium text-[#52525B] hover:text-[#09090B]",
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+    </SettingsPageShell>
   );
 }

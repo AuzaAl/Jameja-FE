@@ -21,12 +21,12 @@ export function PrinterRoutingSection({
       {/* Section Header */}
       <div className="flex min-h-[71px] flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
         <div className="flex flex-col">
-          <p className="text-[12px] font-normal text-[#71717A]">
+          <h2 className="text-[16px] font-semibold tracking-tight text-[#09090B]">
+            Printer &amp; Routing Station (Kitchen / Bar)
+          </h2>
+          <p className="mt-0.5 text-[12px] font-normal text-[#52525B] select-text">
             Routing otomatis tiket pesanan makanan ke Kitchen dan minuman ke Bar Station.
           </p>
-          <h2 className="mt-0.5 text-[16px] font-semibold tracking-tight text-[#09090B]">
-            Printer & Routing Station (Kitchen / Bar)
-          </h2>
         </div>
 
         {/* Action: Uji Cetak Semua */}

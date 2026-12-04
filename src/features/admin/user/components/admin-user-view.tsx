@@ -22,8 +22,7 @@ import {
 import { UserTabSwitcher } from "./user-tab-switcher";
 import { StaffFilterToolbar } from "./staff-filter-toolbar";
 import { StaffDirectoryTable } from "./staff-directory-table";
-import { INITIAL_PERMISSIONS_DATA } from "../data";
-import type { PermissionRow, RoleType, StaffFilterTab, StaffItem } from "../types";
+import type { StaffFilterTab, StaffItem } from "../types";
 import type { TambahStaffSubmitMeta } from "./tambah-staff-modal";
 
 const PermissionMatrixCard = dynamic(
@@ -41,20 +40,6 @@ const TambahStaffModal = dynamic(
   { ssr: false },
 );
 
-const USER_PERMISSIONS_STORAGE_KEY = "jameja_admin_user_permissions_v1";
-
-function loadPersistedPermissions(): PermissionRow[] {
-  if (typeof window === "undefined") return INITIAL_PERMISSIONS_DATA;
-  try {
-    const raw = window.localStorage.getItem(USER_PERMISSIONS_STORAGE_KEY);
-    if (!raw) return INITIAL_PERMISSIONS_DATA;
-    const parsed = JSON.parse(raw) as PermissionRow[];
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_PERMISSIONS_DATA;
-  } catch {
-    return INITIAL_PERMISSIONS_DATA;
-  }
-}
-
 export function AdminUserView() {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -62,7 +47,6 @@ export function AdminUserView() {
   const [activeTab, setActiveTab] = useState<"daftar" | "peran">(() =>
     searchParams.get("tab") === "peran" ? "peran" : "daftar",
   );
-  const [permissions, setPermissions] = useState<PermissionRow[]>(loadPersistedPermissions);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<StaffFilterTab>("Semua");
   const [currentPage, setCurrentPage] = useState(1);
@@ -199,15 +183,6 @@ export function AdminUserView() {
     },
   });
 
-  const handleTogglePermission = (permissionId: string, role: RoleType) => {
-    const roleKey = role.toLowerCase() as "manager" | "kasir" | "waiter" | "kitchen" | "bar";
-    setPermissions((prev) =>
-      prev.map((perm) =>
-        perm.id === permissionId ? { ...perm, [roleKey]: !perm[roleKey] } : perm,
-      ),
-    );
-  };
-
   return (
     <div className="flex h-full min-w-0 flex-1 overflow-hidden bg-[#EEF0F4] font-sans antialiased select-none">
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden pr-3.5 pb-3.5">
@@ -222,26 +197,6 @@ export function AdminUserView() {
             }}
             staffCount={staffList.length}
             onAddStaff={() => setIsAddModalOpen(true)}
-            onResetDefault={() => {
-              setPermissions(INITIAL_PERMISSIONS_DATA);
-              try {
-                window.localStorage.removeItem(USER_PERMISSIONS_STORAGE_KEY);
-              } catch {
-                // Ignore storage restrictions.
-              }
-              toastAction("restore", "Matriks hak akses dikembalikan ke default");
-            }}
-            onSaveChanges={() => {
-              try {
-                window.localStorage.setItem(
-                  USER_PERMISSIONS_STORAGE_KEY,
-                  JSON.stringify(permissions),
-                );
-                toastAction("save", "Matriks hak akses tersimpan di kebijakan outlet");
-              } catch {
-                toast.error("Gagal menyimpan matriks hak akses");
-              }
-            }}
           />
 
           {activeTab === "daftar" ? (
@@ -281,10 +236,7 @@ export function AdminUserView() {
               )}
             </div>
           ) : (
-            <PermissionMatrixCard
-              permissions={permissions}
-              onTogglePermission={handleTogglePermission}
-            />
+            <PermissionMatrixCard />
           )}
         </main>
       </div>

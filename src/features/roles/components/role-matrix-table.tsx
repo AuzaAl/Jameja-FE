@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { Check, Info, Lock, Minus } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -10,234 +11,298 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Lock, AlertTriangle, Check, Info } from "lucide-react";
-import { ROLE_INFOS, PERMISSIONS, PERMISSION_CATEGORIES } from "../data";
-import type { PermissionCategoryId, PermissionItem, RolePermissionsMatrix } from "../types";
-import type { Role } from "@/lib/constants";
+import { SearchInput } from "@/components/shared/search-input";
+import { cn } from "@/lib/utils";
+import type { RoleGrantMap } from "../api";
+import {
+  PERMISSION_CATEGORIES,
+  ROLE_PERMISSION_GRANTS,
+  SYSTEM_PERMISSIONS,
+  SYSTEM_ROLES,
+} from "../data";
+import type { BackendRoleKey, PermissionCategoryId, PermissionDefinition } from "../types";
 
 interface RoleMatrixTableProps {
-  matrix: RolePermissionsMatrix;
-  onTogglePermission: (role: Role, permissionId: string, nextValue: boolean) => void;
-  onToggleCategoryForRole?: (
-    role: Role,
-    categoryId: PermissionCategoryId,
-    nextValue: boolean,
-  ) => void;
   searchQuery: string;
+  onSearchChange: (value: string) => void;
   selectedCategory: PermissionCategoryId | "all";
+  onSelectCategory: (category: PermissionCategoryId | "all") => void;
+  grantMap?: RoleGrantMap;
+  canEdit?: boolean;
+  isDisabled?: boolean;
+  onTogglePermission?: (role: BackendRoleKey, permissionKey: string, nextValue: boolean) => void;
 }
 
 export function RoleMatrixTable({
-  matrix,
-  onTogglePermission,
   searchQuery,
+  onSearchChange,
   selectedCategory,
+  onSelectCategory,
+  grantMap,
+  canEdit = false,
+  isDisabled = false,
+  onTogglePermission,
 }: RoleMatrixTableProps) {
-  // Filter permissions by category and search
   const filteredPermissions = useMemo(() => {
-    return PERMISSIONS.filter((p) => {
-      if (selectedCategory !== "all" && p.category !== selectedCategory) {
+    const q = searchQuery.trim().toLowerCase();
+    return SYSTEM_PERMISSIONS.filter((perm) => {
+      if (selectedCategory !== "all" && perm.category !== selectedCategory) {
         return false;
       }
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        return (
-          p.label.toLowerCase().includes(q) ||
-          p.code.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q)
-        );
+      if (q) {
+        return perm.label.toLowerCase().includes(q) || perm.description.toLowerCase().includes(q);
       }
       return true;
     });
   }, [selectedCategory, searchQuery]);
 
-  // Group filtered permissions by category
   const groupedCategories = useMemo(() => {
-    return PERMISSION_CATEGORIES.map((cat) => ({
-      category: cat,
-      items: filteredPermissions.filter((p) => p.category === cat.id),
+    return PERMISSION_CATEGORIES.map((category) => ({
+      category,
+      items: filteredPermissions.filter((perm) => perm.category === category.id),
     })).filter((group) => group.items.length > 0);
   }, [filteredPermissions]);
 
-  if (groupedCategories.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border py-12 text-center">
-        <Info className="size-8 text-muted-foreground" />
-        <h3 className="mt-3 text-sm font-semibold text-foreground">Tidak Ada Izin Ditemukan</h3>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Tidak ada hak akses yang cocok dengan pencarian &quot;{searchQuery}&quot;.
-        </p>
-      </div>
-    );
-  }
+  const isRoleGranted = (role: BackendRoleKey, permKey: string): boolean => {
+    if (grantMap) {
+      return grantMap[role]?.includes(permKey) ?? false;
+    }
+    return ROLE_PERMISSION_GRANTS[role].has(permKey);
+  };
 
   return (
     <TooltipProvider>
-      <div className="border-specular-neutral overflow-hidden rounded-xl bg-card shadow-xs">
-        <div className="overflow-x-auto">
-          <Table className="w-full min-w-[960px]">
-            <TableHeader className="bg-muted/40">
-              <TableRow className="hover:bg-transparent">
-                {/* Column 1: Permission Name */}
-                <TableHead className="w-[340px] px-4 py-3 text-xs font-semibold text-foreground">
-                  Modul &amp; Hak Akses
-                </TableHead>
+      <section className="border-specular-neutral flex w-full flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs">
+        {/* Filter & Search Toolbar */}
+        <div className="flex flex-col justify-between gap-3 border-b border-[#E4E4E7] px-5 py-4 lg:flex-row lg:items-center">
+          <div
+            role="tablist"
+            aria-label="Filter modul hak akses"
+            className="flex max-w-full [scrollbar-width:none] items-center gap-1 overflow-x-auto rounded-[10px] bg-[#F4F4F5] p-[3px] select-none [&::-webkit-scrollbar]:hidden"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={selectedCategory === "all"}
+              onClick={() => onSelectCategory("all")}
+              className={cn(
+                "inline-flex h-[30px] shrink-0 cursor-pointer items-center rounded-[8px] px-3 text-[12px] whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none",
+                selectedCategory === "all"
+                  ? "border-specular-neutral bg-white font-semibold text-[#09090B] shadow-2xs"
+                  : "font-medium text-[#52525B] hover:text-[#09090B]",
+              )}
+            >
+              Semua Modul
+            </button>
 
-                {/* Role Columns */}
-                {ROLE_INFOS.map((info) => (
-                  <TableHead
-                    key={info.role}
-                    className="w-[120px] px-3 py-3 text-center align-middle"
-                  >
-                    <div className="flex flex-col items-center justify-center gap-1">
+            {PERMISSION_CATEGORIES.map((cat) => {
+              const active = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => onSelectCategory(cat.id)}
+                  className={cn(
+                    "inline-flex h-[30px] shrink-0 cursor-pointer items-center rounded-[8px] px-3 text-[12px] whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none",
+                    active
+                      ? "border-specular-neutral bg-white font-semibold text-[#09090B] shadow-2xs"
+                      : "font-medium text-[#52525B] hover:text-[#09090B]",
+                  )}
+                >
+                  {cat.name}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="w-full shrink-0 lg:w-[220px]">
+            <SearchInput
+              value={searchQuery}
+              onValueChange={onSearchChange}
+              placeholder="Cari hak akses..."
+              className="h-[36px] text-[12.5px]"
+            />
+          </div>
+        </div>
+
+        {groupedCategories.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+            <Info className="size-7 text-[#71717A]" />
+            <h3 className="mt-3 text-[14px] font-semibold text-[#09090B]">
+              Tidak Ada Hak Akses Ditemukan
+            </h3>
+            <p className="mt-1 text-[12px] text-[#52525B] select-text">
+              Tidak ada kemampuan yang cocok dengan kata kunci &quot;{searchQuery}&quot;.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <Table className="w-full min-w-[820px]">
+              <TableHeader className="bg-[#FAFAFB]">
+                <TableRow className="border-b border-[#E4E4E7] hover:bg-transparent">
+                  <TableHead className="w-[340px] px-5 py-3 text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
+                    Modul &amp; Kemampuan
+                  </TableHead>
+
+                  {SYSTEM_ROLES.map((roleInfo) => (
+                    <TableHead
+                      key={roleInfo.role}
+                      className="w-[96px] px-2 py-3 text-center align-middle"
+                    >
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <span
-                            className={`inline-flex cursor-help items-center gap-1 rounded-md px-2 py-0.5 text-xs font-bold ${info.badgeTone}`}
-                          >
-                            {info.name}
-                            {info.isImmutable && <Lock className="ml-0.5 size-2.5" />}
-                          </span>
+                          <div className="inline-flex cursor-help flex-col items-center gap-0.5">
+                            <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#09090B]">
+                              <span>{roleInfo.name}</span>
+                              {roleInfo.isFullAccess && (
+                                <Lock className="size-3 text-[#52525B]" aria-hidden="true" />
+                              )}
+                            </span>
+                            <span className="text-[10.5px] font-medium text-[#52525B]">
+                              {roleInfo.scopeLabel}
+                            </span>
+                          </div>
                         </TooltipTrigger>
-                        <TooltipContent side="top" className="text-xs">
-                          {info.description}
+                        <TooltipContent side="top" className="max-w-xs text-[12px]">
+                          {roleInfo.description}
                         </TooltipContent>
                       </Tooltip>
-                      <span className="text-[10px] text-muted-foreground">
-                        {info.isImmutable ? "Superadmin" : "Staff"}
-                      </span>
-                    </div>
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
 
-            <TableBody>
-              {groupedCategories.map(({ category, items }) => (
-                <CategorySection
-                  key={category.id}
-                  categoryName={category.name}
-                  categoryDesc={category.description}
-                  items={items}
-                  matrix={matrix}
-                  onTogglePermission={onTogglePermission}
-                />
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      </div>
+              <TableBody>
+                {groupedCategories.map(({ category, items }) => (
+                  <CategoryRows
+                    key={category.id}
+                    name={category.name}
+                    description={category.description}
+                    items={items}
+                    isRoleGranted={isRoleGranted}
+                    canEdit={canEdit}
+                    isDisabled={isDisabled}
+                    onTogglePermission={onTogglePermission}
+                  />
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </section>
     </TooltipProvider>
   );
 }
 
-interface CategorySectionProps {
-  categoryName: string;
-  categoryDesc: string;
-  items: PermissionItem[];
-  matrix: RolePermissionsMatrix;
-  onTogglePermission: (role: Role, permissionId: string, nextValue: boolean) => void;
+interface CategoryRowsProps {
+  name: string;
+  description: string;
+  items: PermissionDefinition[];
+  isRoleGranted: (role: BackendRoleKey, permKey: string) => boolean;
+  canEdit: boolean;
+  isDisabled: boolean;
+  onTogglePermission?: (role: BackendRoleKey, permissionKey: string, nextValue: boolean) => void;
 }
 
-function CategorySection({
-  categoryName,
-  categoryDesc,
+function CategoryRows({
+  name,
+  description,
   items,
-  matrix,
+  isRoleGranted,
+  canEdit,
+  isDisabled,
   onTogglePermission,
-}: CategorySectionProps) {
+}: CategoryRowsProps) {
   return (
     <>
-      {/* Category Divider Header Row */}
-      <TableRow className="border-y border-border/80 bg-muted/60 hover:bg-muted/70">
-        <TableCell colSpan={1 + ROLE_INFOS.length} className="px-4 py-2.5">
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-xs font-bold tracking-wider text-foreground uppercase">
-                {categoryName}
-              </span>
-              <span className="ml-2 text-[11px] text-muted-foreground">
-                · {categoryDesc} ({items.length} izin)
-              </span>
-            </div>
+      <TableRow className="border-y border-[#E4E4E7] bg-[#F8F8FA] hover:bg-[#F8F8FA]">
+        <TableCell colSpan={1 + SYSTEM_ROLES.length} className="px-5 py-2.5">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="text-[11px] font-semibold tracking-wider text-[#09090B] uppercase">
+              {name}
+            </span>
+            <span className="text-[11.5px] text-[#52525B] select-text">
+              · {description} ({items.length})
+            </span>
           </div>
         </TableCell>
       </TableRow>
 
-      {/* Permission Rows */}
-      {items.map((item, idx) => (
-        <TableRow
-          key={item.id}
-          className={`transition-colors hover:bg-muted/30 ${
-            idx % 2 === 1 ? "bg-muted/10" : "bg-card"
-          }`}
-        >
-          {/* Permission Details */}
-          <TableCell className="px-4 py-3 align-top">
+      {items.map((perm) => (
+        <TableRow key={perm.key} className="border-b border-[#F4F4F5] hover:bg-[#FAFAFB]">
+          <TableCell className="px-5 py-3.5 align-middle whitespace-normal">
             <div className="space-y-0.5">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-semibold text-foreground">{item.label}</span>
-                {item.isHighRisk && (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Badge
-                        variant="destructive"
-                        className="h-4 cursor-help gap-0.5 px-1 text-[9px] font-bold uppercase"
-                      >
-                        <AlertTriangle className="size-2.5" /> Berisiko
-                      </Badge>
-                    </TooltipTrigger>
-                    <TooltipContent side="right" className="max-w-xs text-xs">
-                      Hak akses ini berisiko tinggi terhadap finansial atau integritas sistem
-                      (misal: Void, Refund, Ubah Harga, atau Reset PIN).
-                    </TooltipContent>
-                  </Tooltip>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[13.5px] font-medium text-[#09090B]">{perm.label}</span>
+                {perm.isSensitive && (
+                  <span className="inline-flex items-center rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-semibold text-[#92400E]">
+                    Sensitif
+                  </span>
                 )}
               </div>
-              <p className="text-[11px] leading-relaxed text-muted-foreground">
-                {item.description}
+              <p className="text-[12px] leading-relaxed text-[#52525B] select-text">
+                {perm.description}
               </p>
-              <code className="inline-block font-mono text-[10px] text-muted-foreground/80">
-                {item.code}
-              </code>
             </div>
           </TableCell>
 
-          {/* Role Checkboxes / Switches */}
-          {ROLE_INFOS.map((info) => {
-            const role = info.role;
-            const isGranted = matrix[role]?.[item.id] ?? false;
+          {SYSTEM_ROLES.map((roleInfo) => {
+            const isGranted = isRoleGranted(roleInfo.role, perm.key);
 
-            if (info.isImmutable) {
+            if (canEdit && !roleInfo.isFullAccess && onTogglePermission) {
               return (
-                <TableCell key={role} className="text-center align-middle">
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <div className="inline-flex items-center justify-center">
-                        <span className="inline-flex cursor-help items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-semibold text-purple-900 dark:bg-purple-950 dark:text-purple-200">
-                          <Check className="size-3 text-purple-700 dark:text-purple-300" />
-                          Penuh
-                        </span>
-                      </div>
-                    </TooltipTrigger>
-                    <TooltipContent side="top" className="text-xs">
-                      Owner memiliki izin permanen ke semua fitur demi keamanan sistem.
-                    </TooltipContent>
-                  </Tooltip>
+                <TableCell key={roleInfo.role} className="px-2 py-3 text-center align-middle">
+                  <div className="flex items-center justify-center">
+                    <Switch
+                      checked={isGranted}
+                      disabled={isDisabled}
+                      onCheckedChange={(checked) =>
+                        onTogglePermission(roleInfo.role, perm.key, checked)
+                      }
+                      aria-label={`Izin ${perm.label} untuk role ${roleInfo.name}`}
+                    />
+                  </div>
                 </TableCell>
               );
             }
 
             return (
-              <TableCell key={role} className="text-center align-middle">
+              <TableCell key={roleInfo.role} className="px-2 py-3 text-center align-middle">
                 <div className="flex items-center justify-center">
-                  <Switch
-                    checked={isGranted}
-                    onCheckedChange={(checked) => onTogglePermission(role, item.id, checked)}
-                    aria-label={`Izin ${item.label} untuk role ${info.name}`}
-                  />
+                  {isGranted ? (
+                    roleInfo.isFullAccess ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span
+                            className="inline-flex size-6 cursor-help items-center justify-center rounded-full bg-[#F4F4F5] text-[#09090B]"
+                            aria-label={`${perm.label}: akses permanen untuk ${roleInfo.name}`}
+                          >
+                            <Check className="size-3.5 stroke-[2.25]" aria-hidden="true" />
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="text-[11.5px]">
+                          Role Admin memiliki otoritas penuh permanen.
+                        </TooltipContent>
+                      </Tooltip>
+                    ) : (
+                      <span
+                        className="inline-flex size-6 items-center justify-center rounded-full bg-[#EFF6FF] text-[#2563EB]"
+                        aria-label={`${perm.label}: diizinkan untuk ${roleInfo.name}`}
+                      >
+                        <Check className="size-3.5 stroke-[2.25]" aria-hidden="true" />
+                      </span>
+                    )
+                  ) : (
+                    <span
+                      className="inline-flex size-6 items-center justify-center text-[#D4D4D8]"
+                      aria-label={`${perm.label}: tidak diizinkan untuk ${roleInfo.name}`}
+                    >
+                      <Minus className="size-3.5" aria-hidden="true" />
+                    </span>
+                  )}
                 </div>
               </TableCell>
             );
