@@ -239,7 +239,7 @@ export const ROLE_HOME: Record<Role, string> = {
   admin: "/admin",
   supervisor: "/supervisor",
   kasir: "/pos",
-  waiter: "/pos",
+  waiter: "/waiter",
   kitchen: "/kitchen",
   bar: "/bar",
 };

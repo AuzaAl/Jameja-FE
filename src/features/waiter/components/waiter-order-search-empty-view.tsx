@@ -22,8 +22,8 @@ export function WaiterOrderSearchEmptyView() {
     <WaiterMobileShell
       hideBottomNav
       customHeader={
-        <header className="shrink-0 border-b border-[#E4E4E7] bg-white p-4">
-          <div className="flex items-center gap-2.5">
+        <header className="shrink-0 border-b border-[#E4E4E7] bg-white p-4 md:px-6">
+          <div className="mx-auto flex w-full max-w-4xl items-center gap-2.5">
             <Link
               href={"/waiter/order" as Route}
               style={{
@@ -63,7 +63,7 @@ export function WaiterOrderSearchEmptyView() {
         </header>
       }
     >
-      <div className="flex flex-col gap-3.5 p-4">
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-3.5 p-4 md:p-6">
         <span className="text-[14px] font-semibold text-[#09090B]">Pencarian Terakhir</span>
 
         <div className="flex flex-wrap gap-2">

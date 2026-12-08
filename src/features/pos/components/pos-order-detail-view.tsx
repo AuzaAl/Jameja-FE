@@ -26,7 +26,7 @@ import { toast } from "sonner";
 import { BillSummaryBreakdown } from "@/components/shared/bill-summary-breakdown";
 import { OrderItemRow } from "@/components/shared/order-item-row";
 import { Separator } from "@/components/ui/separator";
-import { fetchMenus, type MenuDto } from "@/features/admin/menu/api";
+import { fetchMenus, resolveMenuImageUrl, type MenuDto } from "@/features/admin/menu/api";
 import { authService } from "@/features/auth/api";
 import { useSession } from "@/features/auth/hooks";
 import { toApiError } from "@/lib/api-client";
@@ -46,32 +46,6 @@ const VOID_REASONS = [
   "Salah input nomor meja / double order",
   "Bahan makanan habis di dapur",
 ];
-
-const LOCAL_KITCHEN_FALLBACKS = [
-  "/images/dishes/butter-chicken.png",
-  "/images/dishes/chicken-tikka.png",
-  "/images/dishes/tandoori-chicken.png",
-  "/images/dishes/garlic-naan.png",
-] as const;
-
-const LOCAL_BAR_FALLBACKS = [
-  "/images/dishes/mango-lassi.png",
-  "/images/dishes/masala-chai.png",
-] as const;
-
-function resolveMenuImage(
-  menu: Pick<MenuDto, "id" | "station" | "photo_url"> | undefined,
-  station?: string,
-  fallbackId = 0,
-): string {
-  if (menu?.photo_url) return menu.photo_url;
-  const resolvedStation = menu?.station ?? station ?? "kitchen";
-  const keyId = menu?.id ?? fallbackId;
-  if (resolvedStation === "bar") {
-    return LOCAL_BAR_FALLBACKS[keyId % LOCAL_BAR_FALLBACKS.length];
-  }
-  return LOCAL_KITCHEN_FALLBACKS[keyId % LOCAL_KITCHEN_FALLBACKS.length];
-}
 
 interface PosOrderDetailViewProps {
   rawOrderId?: string;
@@ -428,7 +402,7 @@ export function PosOrderDetailView({ rawOrderId = "" }: PosOrderDetailViewProps)
                     {visibleItems.map((item) => {
                       const st = item.status.toLowerCase();
                       const linkedMenu = item.menu_id ? menusById.get(item.menu_id) : undefined;
-                      const itemImageUrl = resolveMenuImage(linkedMenu, item.station, item.id);
+                      const itemImageUrl = resolveMenuImageUrl(linkedMenu, item.station, item.id);
                       const stationLabel =
                         item.station_label ?? (item.station === "bar" ? "Bar" : "Dapur");
 

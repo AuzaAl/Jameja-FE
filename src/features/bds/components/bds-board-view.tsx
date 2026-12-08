@@ -3,9 +3,9 @@
 import { useState, useMemo } from "react";
 import { useUiStore } from "@/stores/ui-store";
 import { PosSidebarNavigation } from "@/features/pos/components/pos-sidebar-navigation";
+import { DisplayEmptyState } from "@/features/display/components/display-empty-state";
 import { BdsHeader } from "./bds-header";
 import { BdsTicketCard } from "./bds-ticket-card";
-import { BdsEmptyState } from "./bds-empty-state";
 import { useBds } from "../bds-context";
 import type { BdsFulfillmentType, BdsStation } from "../types";
 
@@ -32,7 +32,7 @@ export interface BdsBoardViewProps {
  * Full-page client board view for BDS Order Baru, Preparing, and Minuman Siap screens.
  */
 export function BdsBoardView({ mode }: BdsBoardViewProps) {
-  const { orders } = useBds();
+  const { orders, addNewOrder } = useBds();
   const sidebarOpen = useUiStore((s) => s.sidebarOpen);
   const setSidebarOpen = useUiStore((s) => s.setSidebarOpen);
   const [selectedFulfillment, setSelectedFulfillment] = useState<"Semua" | BdsFulfillmentType>(
@@ -79,7 +79,7 @@ export function BdsBoardView({ mode }: BdsBoardViewProps) {
       <PosSidebarNavigation
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
-        activeItem="kitchen"
+        activeItem="bar"
       />
 
       {/* 2. Full Page BDS Container */}
@@ -105,7 +105,7 @@ export function BdsBoardView({ mode }: BdsBoardViewProps) {
 
         {/* 3. Main Full-Width Tickets Grid */}
         {filteredOrders.length === 0 ? (
-          <BdsEmptyState tab={mode} />
+          <DisplayEmptyState station="bar" mode={mode} onRefresh={addNewOrder} />
         ) : (
           <main className="flex flex-1 scrollbar-thin items-start gap-4 overflow-x-auto bg-gradient-to-b from-background to-muted/50 p-6">
             {filteredOrders.map((order) => (

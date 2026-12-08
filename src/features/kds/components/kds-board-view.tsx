@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { ArrowUpDown, ChevronDown } from "lucide-react";
 import { useUiStore } from "@/stores/ui-store";
 import { PosSidebarNavigation } from "@/features/pos/components/pos-sidebar-navigation";
+import { DisplayBoardSubheader } from "@/features/display/components/display-board-subheader";
+import { DisplayEmptyState } from "@/features/display/components/display-empty-state";
 import { KdsHeader } from "./kds-header";
 import { KdsTicketCard } from "./kds-ticket-card";
-import { KdsEmptyState } from "./kds-empty-state";
 import { useKds } from "../kds-context";
 import type { KdsFulfillmentType, KdsStation } from "../types";
 
@@ -33,7 +33,7 @@ export interface KdsBoardViewProps {
  * Shared client board view for KDS Order Baru, Preparing, and Siap Diantar screens.
  */
 export function KdsBoardView({ mode }: KdsBoardViewProps) {
-  const { orders, startPreparing, markReady, markServed } = useKds();
+  const { orders, addNewOrder, startPreparing, markReady, markServed } = useKds();
   const sidebarOpen = useUiStore((s) => s.sidebarOpen);
   const setSidebarOpen = useUiStore((s) => s.setSidebarOpen);
   const [selectedFulfillment, setSelectedFulfillment] = useState<"Semua" | KdsFulfillmentType>(
@@ -93,70 +93,27 @@ export function KdsBoardView({ mode }: KdsBoardViewProps) {
       <div className="flex flex-1 flex-col overflow-hidden">
         <KdsHeader currentTab={mode} />
 
-        {/* Status Header */}
-        <div className="flex min-h-[76px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-6 py-3 select-none">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-[length:var(--fs-kds-title)] font-bold tracking-[-0.02em] text-foreground">
-              {title}
-            </h1>
-            <div className="flex h-6 items-center rounded-full bg-muted px-2.5 text-xs font-medium text-muted-foreground tabular-nums">
-              {filteredOrders.length} {countSuffix}
-            </div>
-            {overdueCount > 0 && (
-              <div className="flex h-6 items-center rounded-full bg-red-100 px-2.5 text-xs font-semibold text-red-700 tabular-nums dark:bg-red-950/50 dark:text-red-400">
-                {overdueCount} overdue
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              aria-pressed={isFifoOldestFirst}
-              onClick={() => setIsFifoOldestFirst((prev) => !prev)}
-              className="border-specular-neutral flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-card px-3 text-xs font-semibold text-foreground shadow-2xs transition hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-95"
-            >
-              <ArrowUpDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
-              <span>{isFifoOldestFirst ? "Terlama dulu" : "Terbaru dulu"}</span>
-              <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
-            </button>
-
-            <div
-              role="tablist"
-              aria-label={mode === "preparing" ? "Filter stasiun dapur" : "Filter tipe order"}
-              className="flex min-h-[44px] items-center gap-1 rounded-[10px] bg-muted p-1"
-            >
-              {tabs.map((tab) => {
-                const isActive = activeTab === tab;
-                return (
-                  <button
-                    key={tab}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => {
-                      if (mode === "preparing") {
-                        setSelectedStation(tab as "Semua" | KdsStation);
-                      } else {
-                        setSelectedFulfillment(tab as "Semua" | KdsFulfillmentType);
-                      }
-                    }}
-                    className={`h-9 cursor-pointer rounded-lg px-3.5 text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
-                      isActive
-                        ? "bg-primary text-primary-foreground shadow-2xs"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {tab}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+        <DisplayBoardSubheader
+          title={title}
+          countText={`${filteredOrders.length} ${countSuffix}`}
+          overdueCount={overdueCount}
+          filterTabs={tabs}
+          filterAriaLabel={mode === "preparing" ? "Filter stasiun dapur" : "Filter tipe order"}
+          selectedFilter={activeTab}
+          onSelectFilter={(tab) => {
+            if (mode === "preparing") {
+              setSelectedStation(tab as "Semua" | KdsStation);
+            } else {
+              setSelectedFulfillment(tab as "Semua" | KdsFulfillmentType);
+            }
+          }}
+          sortLabel={isFifoOldestFirst ? "Terlama dulu" : "Terbaru dulu"}
+          sortPressed={isFifoOldestFirst}
+          onToggleSort={() => setIsFifoOldestFirst((prev) => !prev)}
+        />
 
         {filteredOrders.length === 0 ? (
-          <KdsEmptyState />
+          <DisplayEmptyState station="kitchen" mode={mode} onRefresh={addNewOrder} />
         ) : (
           <main className="flex flex-1 scrollbar-thin items-start gap-4 overflow-x-auto bg-gradient-to-b from-background to-muted/50 p-6">
             {filteredOrders.map((order) => (

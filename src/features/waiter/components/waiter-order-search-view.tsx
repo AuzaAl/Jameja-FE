@@ -50,8 +50,8 @@ export function WaiterOrderSearchView() {
     <WaiterMobileShell
       hideBottomNav
       customHeader={
-        <header className="shrink-0 border-b border-[#E4E4E7] bg-white px-4 pt-4 pb-3.5">
-          <div className="flex items-center gap-2.5">
+        <header className="shrink-0 border-b border-[#E4E4E7] bg-white px-4 pt-4 pb-3.5 md:px-6">
+          <div className="mx-auto flex w-full max-w-4xl items-center gap-2.5">
             <Link
               href={"/waiter/order" as Route}
               style={{
@@ -97,7 +97,7 @@ export function WaiterOrderSearchView() {
           </div>
 
           {trimmed && (
-            <div className="mt-3 flex items-center justify-between text-[12px]">
+            <div className="mx-auto mt-3 flex w-full max-w-4xl items-center justify-between text-[12px]">
               <span className="font-medium text-[#64748B]">
                 Hasil untuk &quot;{trimmed}&quot; ({results.length} menu)
               </span>
@@ -107,7 +107,7 @@ export function WaiterOrderSearchView() {
         </header>
       }
     >
-      <div className="flex flex-col gap-3 p-4">
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-3 p-4 md:p-6">
         {!trimmed ? (
           <div className="flex flex-col gap-3.5">
             <span className="text-[14px] font-semibold text-[#09090B]">Pencarian Terakhir</span>
@@ -154,6 +154,7 @@ export function WaiterOrderSearchView() {
                       src={item.imageUrl}
                       alt={item.name}
                       fill
+                      unoptimized
                       className="object-cover"
                       sizes="60px"
                     />

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { inferAreaGroup, type DiningTableDto } from "@/features/admin/meja/api";
-import { FALLBACK_MENU_IMAGE, type MenuDto } from "@/features/admin/menu/api";
+import { resolveMenuImageUrl, type MenuDto } from "@/features/admin/menu/api";
 import {
   fetchOrders,
   fetchPosTables,
@@ -111,7 +111,7 @@ export function mapMenuDtoToWaiterItem(dto: MenuDto): WaiterMenuItem {
     prepTime: isBar ? "5 mnt" : "15 mnt",
     priceRp: Number(dto.price ?? 0),
     priceShort: formatShortPriceIdr(Number(dto.price ?? 0)),
-    imageUrl: dto.photo_url || FALLBACK_MENU_IMAGE,
+    imageUrl: resolveMenuImageUrl(dto, dto.station, dto.id),
     station: dto.station_label || (isBar ? "Bar" : "Dapur"),
     allergenNote: dto.description?.trim() || "Tidak ada catatan alergen khusus.",
   };

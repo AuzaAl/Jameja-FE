@@ -159,32 +159,34 @@ export function WaiterOrderView() {
       readyCount={readyCount}
       callCount={callCount}
     >
-      <div className="flex flex-1 flex-col justify-between gap-3 p-4">
-        <div className="flex flex-col gap-2.5">
-          <div
-            style={WAITER_BLUE_BORDER}
-            className="flex h-[44px] items-center justify-between rounded-[12px] px-3.5"
-          >
-            <span className="text-[14px] font-semibold text-[#2563EB]">
-              Meja {activeTable.code} · {activeTable.guests} Kursi
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsSwitchTableOpen(true)}
-              className="cursor-pointer text-[12px] font-semibold text-[#2563EB] hover:underline"
+      <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-between gap-4 p-4 md:p-6">
+        <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+            <div
+              style={WAITER_BLUE_BORDER}
+              className="flex h-[44px] items-center justify-between rounded-[12px] px-3.5"
             >
-              Ganti Meja
-            </button>
-          </div>
+              <span className="text-[14px] font-semibold text-[#2563EB]">
+                Meja {activeTable.code} · {activeTable.guests} Kursi
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsSwitchTableOpen(true)}
+                className="cursor-pointer text-[12px] font-semibold text-[#2563EB] hover:underline"
+              >
+                Ganti Meja
+              </button>
+            </div>
 
-          <Link
-            href={"/waiter/order/search" as Route}
-            style={WAITER_CARD_BORDER}
-            className="flex h-[40px] items-center gap-2 rounded-[10px] px-3 text-[12px] text-[#71717A] transition hover:bg-[#FAFAFA]"
-          >
-            <Search className="size-4 text-[#71717A]" />
-            <span>Cari menu cepat...</span>
-          </Link>
+            <Link
+              href={"/waiter/order/search" as Route}
+              style={WAITER_CARD_BORDER}
+              className="flex h-[44px] items-center gap-2 rounded-[12px] px-3.5 text-[12.5px] text-[#71717A] transition hover:bg-[#FAFAFA]"
+            >
+              <Search className="size-4 text-[#71717A]" />
+              <span>Cari menu cepat...</span>
+            </Link>
+          </div>
 
           <div className="flex items-center gap-2 overflow-x-auto">
             {CATEGORIES.map((cat) => {
@@ -196,7 +198,7 @@ export function WaiterOrderView() {
                   onClick={() => setActiveCategory(cat)}
                   style={isActive ? undefined : WAITER_CARD_BORDER}
                   className={cn(
-                    "flex h-[32px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] px-3 text-[12px] transition",
+                    "flex h-[34px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] px-3.5 text-[12px] transition",
                     isActive
                       ? "bg-[#09090B] font-semibold text-white"
                       : "font-medium text-[#64748B]",
@@ -208,7 +210,7 @@ export function WaiterOrderView() {
             })}
           </div>
 
-          <div className="flex flex-col gap-2.5">
+          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
             {visibleMenu.map((item) => {
               const qty = quantities[item.id] || 0;
               return (
@@ -227,6 +229,7 @@ export function WaiterOrderView() {
                         src={item.imageUrl}
                         alt={item.name}
                         fill
+                        unoptimized
                         className="object-cover"
                         sizes="60px"
                       />
@@ -288,17 +291,19 @@ export function WaiterOrderView() {
           </div>
         </div>
 
-        <button
-          type="button"
-          disabled={totalItems === 0 || submitOrderMutation.isPending}
-          onClick={() => submitOrderMutation.mutate()}
-          style={WAITER_PRIMARY_BTN_STYLE}
-          className="mt-2 flex h-[48px] w-full shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-[13px] font-semibold text-white tabular-nums shadow-xs transition hover:opacity-95 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {submitOrderMutation.isPending
-            ? "Mengirim ke Dapur & Bar..."
-            : `Kirim ke Dapur & Bar · Rp ${subtotalRp.toLocaleString("id-ID")}`}
-        </button>
+        <div className="flex justify-end pt-2">
+          <button
+            type="button"
+            disabled={totalItems === 0 || submitOrderMutation.isPending}
+            onClick={() => submitOrderMutation.mutate()}
+            style={WAITER_PRIMARY_BTN_STYLE}
+            className="flex h-[48px] w-full shrink-0 cursor-pointer items-center justify-center rounded-[10px] px-6 text-[13.5px] font-semibold text-white tabular-nums shadow-xs transition hover:opacity-95 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:min-w-[320px]"
+          >
+            {submitOrderMutation.isPending
+              ? "Mengirim ke Dapur & Bar..."
+              : `Kirim ke Dapur & Bar · Rp ${subtotalRp.toLocaleString("id-ID")}`}
+          </button>
+        </div>
       </div>
 
       <WaiterMenuDetailDrawer

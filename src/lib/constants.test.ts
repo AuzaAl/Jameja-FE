@@ -38,7 +38,7 @@ describe("domain constants", () => {
 
   it("routes every role to a home page", () => {
     expect(ROLE_HOME.kasir).toBe("/pos");
-    expect(ROLE_HOME.waiter).toBe("/pos");
+    expect(ROLE_HOME.waiter).toBe("/waiter");
     expect(ROLE_HOME.kitchen).toBe("/kitchen");
     expect(ROLE_HOME.admin).toBe("/admin");
     expect(ROLE_HOME.supervisor).toBe("/supervisor");

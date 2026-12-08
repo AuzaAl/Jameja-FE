@@ -63,7 +63,7 @@ export function WaiterSiapAntarView({ empty = false }: WaiterSiapAntarViewProps)
           description="Antrean Kitchen & Bar saat ini kosong. Kerja bagus!"
         />
       ) : (
-        <div className="flex flex-col gap-3 p-4">
+        <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-3.5 p-4 md:grid-cols-2 md:p-6 xl:grid-cols-3">
           {tickets.map((ticket) => (
             <article
               key={ticket.id}

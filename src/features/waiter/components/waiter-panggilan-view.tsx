@@ -79,7 +79,7 @@ export function WaiterPanggilanView({ empty = false }: WaiterPanggilanViewProps)
           description="Semua permintaan meja sudah ditangani."
         />
       ) : (
-        <div className="flex flex-col gap-3 p-4">
+        <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-3.5 p-4 md:grid-cols-2 md:p-6 xl:grid-cols-3">
           {calls.map((call) => {
             const isWaiting = call.status === "waiting";
             return (

@@ -37,7 +37,7 @@ export function WaiterEmptyState({
       <Link
         href={ctaHref}
         style={WAITER_CARD_BORDER}
-        className="mt-1 flex h-[44px] w-full items-center justify-center rounded-[12px] px-5 text-[14px] font-semibold text-[#18181B] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:bg-[#FAFAFA] active:scale-[0.99]"
+        className="mt-1 flex h-[44px] w-full max-w-xs items-center justify-center rounded-[12px] px-5 text-[14px] font-semibold text-[#18181B] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:bg-[#FAFAFA] active:scale-[0.99]"
       >
         {ctaLabel}
       </Link>

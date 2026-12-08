@@ -14,6 +14,9 @@ import {
   LogOut,
   Search,
   PanelLeft,
+  Bell,
+  CheckCircle2,
+  Wine,
 } from "lucide-react";
 import type { Route } from "next";
 import { useSessionProfile } from "@/features/admin/components/use-session-profile";
@@ -26,6 +29,10 @@ export type PosSidebarActiveItem =
   | "kitchen"
   | "bar"
   | "shift"
+  | "waiter-meja"
+  | "waiter-order"
+  | "waiter-siap"
+  | "waiter-panggil"
   | "dashboard"
   | "inventory"
   | "reports"
@@ -39,7 +46,7 @@ interface PosSidebarNavigationProps {
 }
 
 const NAV_ITEMS: Array<{
-  id: "pos" | "tables" | "orders" | "kitchen" | "shift";
+  id: string;
   label: string;
   subtitle: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -82,6 +89,64 @@ const NAV_ITEMS: Array<{
   },
 ];
 
+const WAITER_NAV_ITEMS: Array<{
+  id: string;
+  label: string;
+  subtitle: string;
+  icon: React.ComponentType<{ className?: string }>;
+  href: Route;
+}> = [
+  {
+    id: "waiter-meja",
+    label: "Operasional Meja",
+    subtitle: "Operasional Waiter",
+    icon: Armchair,
+    href: "/waiter/meja" as Route,
+  },
+  {
+    id: "waiter-order",
+    label: "Bantu Order",
+    subtitle: "Input Order",
+    icon: Store,
+    href: "/waiter/order" as Route,
+  },
+  {
+    id: "waiter-siap",
+    label: "Siap Antar",
+    subtitle: "Siap Antar",
+    icon: CheckCircle2,
+    href: "/waiter/siap-antar" as Route,
+  },
+  {
+    id: "waiter-panggil",
+    label: "Panggilan Tamu",
+    subtitle: "Panggilan Tamu",
+    icon: Bell,
+    href: "/waiter/panggilan" as Route,
+  },
+  {
+    id: "kitchen",
+    label: "Kitchen Display",
+    subtitle: "Kitchen Display",
+    icon: ChefHat,
+    href: "/kitchen" as Route,
+  },
+  {
+    id: "bar",
+    label: "Bar Display",
+    subtitle: "Bar Display",
+    icon: Wine,
+    href: "/bar" as Route,
+  },
+  {
+    id: "tables",
+    label: "Denah Floor POS",
+    subtitle: "Denah Meja",
+    icon: ReceiptText,
+    href: "/pos" as Route,
+  },
+];
+
 export function PosSidebarNavigation({
   isOpen,
   onClose,
@@ -100,32 +165,30 @@ export function PosSidebarNavigation({
   const displayRoleLabel = profile.role ? profile.shortRoleLabel : "Kasir";
 
   // Resolve active item from explicit prop or current pathname
-  const resolvedActive: "pos" | "tables" | "orders" | "kitchen" | "shift" = (() => {
-    if (
-      activeItem === "pos" ||
-      activeItem === "tables" ||
-      activeItem === "orders" ||
-      activeItem === "kitchen" ||
-      activeItem === "shift"
-    ) {
+  const resolvedActive: string = (() => {
+    if (activeItem) {
       return activeItem;
     }
+    if (pathname?.startsWith("/waiter/order")) return "waiter-order";
+    if (pathname?.startsWith("/waiter/siap-antar")) return "waiter-siap";
+    if (pathname?.startsWith("/waiter/panggilan")) return "waiter-panggil";
+    if (pathname?.startsWith("/waiter")) return "waiter-meja";
     if (pathname?.startsWith("/pos/order")) return "pos";
     if (pathname?.startsWith("/pos/transaksi")) return "orders";
     if (pathname?.startsWith("/pos/shift")) return "shift";
-    if (pathname?.startsWith("/kitchen") || pathname?.startsWith("/bar")) return "kitchen";
+    if (pathname?.startsWith("/bar")) return isWaiterSession ? "bar" : "kitchen";
+    if (pathname?.startsWith("/kitchen")) return "kitchen";
     return "tables";
   })();
+
+  const roleAwareItems = isWaiterSession ? WAITER_NAV_ITEMS : NAV_ITEMS;
 
   const brandSubtitle =
     subtitle ??
     (pathname?.startsWith("/bar")
       ? "Bar Station"
-      : (NAV_ITEMS.find((item) => item.id === resolvedActive)?.subtitle ?? "Denah Meja"));
-
-  const roleAwareItems = isWaiterSession
-    ? NAV_ITEMS.filter((item) => item.id !== "shift")
-    : NAV_ITEMS;
+      : (roleAwareItems.find((item) => item.id === resolvedActive)?.subtitle ??
+        (isWaiterSession ? "Operasional Waiter" : "Denah Meja")));
 
   const filteredItems = navSearch.trim()
     ? roleAwareItems.filter((item) =>
@@ -165,7 +228,10 @@ export function PosSidebarNavigation({
         <div className="flex w-[240px] flex-col gap-4 pt-[19px] pb-8">
           {/* Header Row (240x31, px-14px) */}
           <div className="flex h-[31px] items-center justify-between px-[14px]">
-            <Link href={"/pos" as Route} className="flex items-center gap-[10px]">
+            <Link
+              href={(isWaiterSession ? "/waiter" : "/pos") as Route}
+              className="flex items-center gap-[10px]"
+            >
               <div className="relative flex size-[30px] shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-[#131415] shadow-2xs">
                 <Image
                   src="/images/auth/JamejaLogo.png"

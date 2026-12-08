@@ -141,7 +141,10 @@ export function DisplayTicketCard({
       <button
         type="button"
         onClick={onAction}
-        className="border-specular-primary flex h-[60px] w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-primary text-[length:var(--fs-kds-cta)] font-semibold text-primary-foreground shadow-sm transition select-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-[0.99]"
+        style={{
+          background: "linear-gradient(135deg, #525252 1%, #0A0A0A 58%)",
+        }}
+        className="border-specular-primary flex h-[60px] w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-[length:var(--fs-kds-cta)] font-semibold text-white shadow-[0_2px_6px_rgba(10,10,10,0.18)] transition select-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-[0.99]"
       >
         <span>{actionLabel}</span>
         <ChevronRight className="size-5" aria-hidden="true" />

@@ -34,6 +34,7 @@ export interface DisplayTicketOrder<TStation extends string = string> {
   elapsedSeconds: number;
   isLate?: boolean;
   createdAt: number;
+  completedAt?: number;
 }
 
 function playTicketChime() {
@@ -94,6 +95,7 @@ export function mapOrderDtoToDisplayTicket<TStation extends string>(
   const status = resolveStationTicketStatus(dto.status, stationItems);
 
   const createdMs = new Date(dto.created_at).getTime() || nowMs;
+  const updatedMs = new Date(dto.updated_at).getTime() || createdMs;
   const elapsedSeconds =
     status === "served" ? 0 : Math.max(0, Math.floor((nowMs - createdMs) / 1000));
   const tableCode = dto.dining_table?.code ?? "-";
@@ -113,6 +115,7 @@ export function mapOrderDtoToDisplayTicket<TStation extends string>(
     elapsedSeconds,
     isLate: status === "preparing" && elapsedSeconds >= lateThresholdSeconds,
     createdAt: createdMs,
+    completedAt: status === "served" ? updatedMs : undefined,
   };
 }
 

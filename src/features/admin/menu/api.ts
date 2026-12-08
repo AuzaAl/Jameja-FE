@@ -53,6 +53,32 @@ export interface StationSummaryDto {
 export const FALLBACK_MENU_IMAGE =
   "https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?w=600&auto=format&fit=crop&q=80";
 
+const LOCAL_KITCHEN_FALLBACKS = [
+  "/images/dishes/butter-chicken.png",
+  "/images/dishes/chicken-tikka.png",
+  "/images/dishes/tandoori-chicken.png",
+  "/images/dishes/garlic-naan.png",
+] as const;
+
+const LOCAL_BAR_FALLBACKS = [
+  "/images/dishes/mango-lassi.png",
+  "/images/dishes/masala-chai.png",
+] as const;
+
+export function resolveMenuImageUrl(
+  menu: Pick<MenuDto, "id" | "station" | "photo_url"> | null | undefined,
+  station?: string,
+  fallbackId = 0,
+): string {
+  if (menu?.photo_url) return menu.photo_url;
+  const resolvedStation = menu?.station ?? station ?? "kitchen";
+  const keyId = Math.abs(menu?.id ?? fallbackId);
+  if (resolvedStation === "bar") {
+    return LOCAL_BAR_FALLBACKS[keyId % LOCAL_BAR_FALLBACKS.length];
+  }
+  return LOCAL_KITCHEN_FALLBACKS[keyId % LOCAL_KITCHEN_FALLBACKS.length];
+}
+
 export function formatStationLabel(station: BeStationCode, stationLabel?: string | null): string {
   if (stationLabel) return stationLabel;
   return station === "bar" ? "Bar" : "Dapur";

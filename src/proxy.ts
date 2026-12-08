@@ -28,8 +28,9 @@ export function getRoleHome(role?: string): string {
     case "owner":
       return "/admin";
     case "waiter":
+      return "/waiter";
     case "kasir":
-      return "/pos"; // Kasir & Waiter berbagi rute operasional bersama
+      return "/pos";
     case "kitchen":
       return "/kitchen";
     case "bar":

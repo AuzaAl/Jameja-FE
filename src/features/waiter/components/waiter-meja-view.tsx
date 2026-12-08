@@ -88,9 +88,9 @@ export function WaiterMejaView() {
 
   const floorFilters: Array<{ id: WaiterFloorFilter; label: string }> = [
     { id: "Semua", label: `Semua (${tables.length})` },
-    { id: "Lantai 1", label: "Lantai 1" },
-    { id: "Lantai 2", label: "Lantai 2" },
-    { id: "Terrace", label: "Terrace" },
+    { id: "Lantai 1", label: "Indoor / Lt. 1" },
+    { id: "Lantai 2", label: "VIP / Lt. 2" },
+    { id: "Terrace", label: "Outdoor / Terrace" },
   ];
 
   const invalidateAll = async () => {
@@ -163,7 +163,7 @@ export function WaiterMejaView() {
       readyCount={readyCount}
       callCount={callCount}
     >
-      <div className="flex flex-col gap-3 p-4">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 p-4 md:p-6">
         <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
           {floorFilters.map((f) => {
             const isActive = activeFilter === f.id;
@@ -174,7 +174,7 @@ export function WaiterMejaView() {
                 onClick={() => setActiveFilter(f.id)}
                 style={isActive ? WAITER_BLUE_BORDER : WAITER_CARD_BORDER}
                 className={cn(
-                  "flex h-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full px-3 text-[12px] transition",
+                  "flex h-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full px-3.5 text-[12px] transition",
                   isActive ? "font-semibold text-[#2563EB]" : "font-medium text-[#64748B]",
                 )}
               >
@@ -184,7 +184,7 @@ export function WaiterMejaView() {
           })}
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5">
           {visibleTables.map((tbl) => {
             const vis = getStatusVisuals(tbl.status);
             return (
