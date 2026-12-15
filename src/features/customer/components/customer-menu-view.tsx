@@ -15,9 +15,9 @@ import { FloatingCartDock } from "@/features/customer/components/floating-cart-d
 import {
   clearStoredQrSessionToken,
   fetchQrMenu,
-  fetchQrSession,
   mapQrCategoriesToCustomerMenu,
 } from "@/features/customer/api";
+import { useQrSessionGuard } from "@/features/customer/use-qr-session-guard";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 import type { CustomerMenuItem } from "@/features/customer/types";
 import { toApiError } from "@/lib/api-client";
@@ -39,8 +39,7 @@ const PROMO_BANNERS = [
     subtitle: "Diskon 25% Butter Chicken & Naan hangat",
     cta: "Pesan Sekarang",
     slug: "butter-chicken",
-    image:
-      "https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?w=400&auto=format&fit=crop&q=80",
+    image: "/images/dishes/butter-chicken.png",
   },
   {
     id: "segar-siang",
@@ -49,8 +48,7 @@ const PROMO_BANNERS = [
     subtitle: "Hemat Rp 15.000 dengan kode JAMEJA15",
     cta: "Lihat Menu",
     slug: "mango-lassi",
-    image:
-      "https://images.unsplash.com/photo-1546173159-315724a31696?w=400&auto=format&fit=crop&q=80",
+    image: "/images/dishes/mango-lassi.png",
   },
   {
     id: "naan-hangat",
@@ -59,8 +57,7 @@ const PROMO_BANNERS = [
     subtitle: "Dipanggang fresh dari tandoor dapur kami",
     cta: "Pesan Sekarang",
     slug: "garlic-butter-naan",
-    image:
-      "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=400&auto=format&fit=crop&q=80",
+    image: "/images/dishes/garlic-naan.png",
   },
 ] as const;
 
@@ -79,11 +76,7 @@ export function CustomerMenuView({ tableId }: CustomerMenuViewProps) {
     retry: false,
   });
 
-  const sessionQuery = useQuery({
-    queryKey: queryKeys.tableSession.byQrToken(tableId),
-    queryFn: () => fetchQrSession(tableId),
-    retry: false,
-  });
+  const { sessionQuery, isExpiredOrInvalid } = useQrSessionGuard(tableId);
 
   useEffect(() => {
     const err = menuQuery.isError ? toApiError(menuQuery.error) : null;
@@ -194,6 +187,14 @@ export function CustomerMenuView({ tableId }: CustomerMenuViewProps) {
   const activeCategory =
     selectedCategory === "Semua" || !selectedCategory ? "Minuman" : selectedCategory;
   const isShowingAll = selectedCategory === "Semua Menu";
+
+  if (isExpiredOrInvalid) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#FAFAFA] px-6 text-center text-sm text-[#71717A]">
+        Sesi meja berakhir. Mengalihkan...
+      </div>
+    );
+  }
 
   const handleCategoryClick = (catId: string) => {
     if (activeCategory === catId) {

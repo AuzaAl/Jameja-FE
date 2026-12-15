@@ -9,6 +9,7 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { callQrWaiter } from "@/features/customer/api";
+import { useQrSessionGuard } from "@/features/customer/use-qr-session-guard";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 import { toApiError } from "@/lib/api-client";
 
@@ -73,6 +74,7 @@ export interface CallWaiterViewProps {
 
 export function CallWaiterView({ tableId }: CallWaiterViewProps) {
   const router = useRouter();
+  const { isExpiredOrInvalid } = useQrSessionGuard(tableId);
   const formattedTable =
     tableId.startsWith("T-") && tableId.length === 3 ? `T-0${tableId.slice(2)}` : tableId;
 
@@ -96,6 +98,14 @@ export function CallWaiterView({ tableId }: CallWaiterViewProps) {
     },
     onError: (err) => toast.error(toApiError(err).message),
   });
+
+  if (isExpiredOrInvalid) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#FAFAFA] px-6 text-center text-sm text-[#71717A]">
+        Sesi meja berakhir. Mengalihkan...
+      </div>
+    );
+  }
 
   const handleCall = () => {
     if (callMutation.isPending) return;

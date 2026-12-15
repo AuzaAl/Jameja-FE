@@ -142,11 +142,11 @@ export function TransaksiDetailModal({
               <span className="tabular-nums">{formatRupiah(transaction.subtotalRp)}</span>
             </div>
             <div className="flex justify-between text-[#52525B]">
-              <span>Service Charge (3%)</span>
+              <span>Service Charge</span>
               <span className="tabular-nums">{formatRupiah(transaction.serviceChargeRp)}</span>
             </div>
             <div className="flex justify-between text-[#52525B]">
-              <span>Pajak Restoran PB1 (10%)</span>
+              <span>Pajak Restoran (PB1)</span>
               <span className="tabular-nums">{formatRupiah(transaction.taxRp)}</span>
             </div>
             {transaction.discountRp > 0 && (

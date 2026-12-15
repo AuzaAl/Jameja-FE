@@ -188,8 +188,8 @@ export function OrderBuilderView({
         items: orderItems,
         discountPercent,
         fulfilment,
-        serviceChargePercent: operationalQuery.data?.service_charge_percent ?? 5,
-        taxPercent: operationalQuery.data?.tax_percent ?? 10,
+        serviceChargePercent: operationalQuery.data?.service_charge_percent ?? 0,
+        taxPercent: operationalQuery.data?.tax_percent ?? 0,
       }),
     [orderItems, discountPercent, fulfilment, operationalQuery.data],
   );
@@ -343,6 +343,8 @@ export function OrderBuilderView({
                 toast.success("Catatan dapur disimpan.");
               }}
               discountPercent={discountPercent}
+              serviceChargePercent={operationalQuery.data?.service_charge_percent ?? 0}
+              taxPercent={operationalQuery.data?.tax_percent ?? 0}
               totals={totals}
               activeModal={activeModal}
               onOpenModal={setActiveModal}

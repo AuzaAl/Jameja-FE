@@ -81,8 +81,7 @@ const DEFAULT_INITIAL_CART: CustomerCartItem[] = [
       price: 48000,
       description:
         "Ayam tandoori panggang dalam kuah kari mentega gurih manis legit berempah khas JaMeja.",
-      image:
-        "https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?w=600&auto=format&fit=crop&q=80",
+      image: "/images/dishes/butter-chicken.png",
       ratingText: "★ 4.8 · Rekomendasi",
     },
     quantity: 2,
@@ -100,8 +99,7 @@ const DEFAULT_INITIAL_CART: CustomerCartItem[] = [
       category: "Roti",
       price: 18000,
       description: "Roti pipih berongga renyah oles mentega bawang putih bakar tandoor hangat.",
-      image:
-        "https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=600&auto=format&fit=crop&q=80",
+      image: "/images/dishes/garlic-naan.png",
       ratingText: "★ 4.8 · Rekomendasi",
     },
     quantity: 1,
@@ -119,8 +117,7 @@ const DEFAULT_INITIAL_CART: CustomerCartItem[] = [
       category: "Minuman",
       price: 22000,
       description: "Minuman yoghurt mangga kental manis segar dengan taburan kapulaga halus.",
-      image:
-        "https://images.unsplash.com/photo-1546173159-315724a31696?w=600&auto=format&fit=crop&q=80",
+      image: "/images/dishes/mango-lassi.png",
       ratingText: "★ 4.9 · Populer",
     },
     quantity: 1,

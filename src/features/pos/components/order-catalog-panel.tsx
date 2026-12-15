@@ -191,7 +191,7 @@ export function OrderCatalogPanel({
 
                 <div className="flex shrink-0 items-center gap-2.5">
                   <span className="text-sm font-semibold text-[#09090B] tabular-nums dark:text-zinc-100">
-                    ${dish.price.toFixed(2)}
+                    Rp {Math.round(dish.price).toLocaleString("id-ID")}
                   </span>
                   <button
                     type="button"

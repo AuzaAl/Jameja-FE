@@ -50,8 +50,7 @@ export interface StationSummaryDto {
   }>;
 }
 
-export const FALLBACK_MENU_IMAGE =
-  "https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?w=600&auto=format&fit=crop&q=80";
+export const FALLBACK_MENU_IMAGE = "/images/dishes/butter-chicken.png";
 
 const LOCAL_KITCHEN_FALLBACKS = [
   "/images/dishes/butter-chicken.png",

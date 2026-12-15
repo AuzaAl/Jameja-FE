@@ -6,6 +6,7 @@ export interface ModalFloorTable {
   code: string;
   seats: number;
   kind: "available" | "occupied" | "reserved";
+  hasGroup?: boolean;
   guestLabel?: string;
   guestCount?: number;
   itemCount?: number;

@@ -185,13 +185,14 @@ export function printHtmlDocument(html: string): boolean {
 export async function printOrderReceipt(
   orderId: number | string,
   paymentId?: number,
+  options?: { previewOnly?: boolean },
 ): Promise<PrintReceiptResponse> {
   const result = await apiPost<PrintReceiptResponse, { payment_id?: number }>(
     `/orders/${orderId}/print-receipt`,
     paymentId ? { payment_id: paymentId } : {},
   );
 
-  if (!result.dispatched) {
+  if (!result.dispatched && !options?.previewOnly) {
     printHtmlDocument(buildThermalReceiptHtml(result.payload));
   }
 

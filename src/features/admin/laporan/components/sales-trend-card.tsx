@@ -21,6 +21,7 @@ interface SalesTrendCardProps {
   revenuePoints: DailyRevenuePoint[];
   volumeBars: DailyVolumeBar[];
   categoryDistribution: CategoryDistributionItem[];
+  dateRangeLabel?: string;
   totalRevenueText?: string;
   revenueChangeText?: string;
 }
@@ -41,7 +42,7 @@ function RevenueTooltip({
 
   return (
     <div className="border-specular-neutral flex flex-col gap-0.5 rounded-[10px] bg-white px-3 py-1.5 shadow-[0_8px_20px_rgba(15,23,42,0.08)]">
-      <span className="text-[11px] font-medium text-[#6B7280]">{item.label} Nov 2026</span>
+      <span className="text-[11px] font-medium text-[#6B7280]">{item.date || item.label}</span>
       <span className="text-[13px] font-semibold text-[#09090B]">{formatRupiah(item.amount)}</span>
     </div>
   );
@@ -69,11 +70,20 @@ export function SalesTrendCard({
   revenuePoints,
   volumeBars,
   categoryDistribution,
-  totalRevenueText = "Rp 84.520.000",
-  revenueChangeText = "+12.4%",
+  dateRangeLabel = "Periode aktif",
+  totalRevenueText = "Rp 0",
+  revenueChangeText = "0 Order",
 }: SalesTrendCardProps) {
   const [hoveredBarIdx, setHoveredBarIdx] = useState<number | null>(null);
   const [hoveredCat, setHoveredCat] = useState<string | null>(null);
+
+  const totalVolumeOrders = volumeBars.reduce((sum, b) => sum + b.orderCount, 0);
+  const avgVolumeOrders =
+    volumeBars.length > 0 ? Math.round(totalVolumeOrders / volumeBars.length) : 0;
+  const peakVolumeBar = volumeBars.reduce<DailyVolumeBar | null>(
+    (peak, bar) => (!peak || bar.orderCount > peak.orderCount ? bar : peak),
+    null,
+  );
 
   return (
     <div className="border-specular-neutral flex flex-col gap-4 rounded-[16px] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] select-none lg:p-5">
@@ -83,7 +93,7 @@ export function SalesTrendCard({
           Tren Penjualan &amp; Margin HPP
         </h2>
         <p className="text-[12px] font-normal text-[#6B7280]">
-          Perbandingan omset &amp; margin 1-11 Nov 2026
+          Perbandingan omset &amp; volume transaksi · {dateRangeLabel}
         </p>
       </div>
 
@@ -174,12 +184,15 @@ export function SalesTrendCard({
             <span className="text-[14px] font-semibold text-[#09090B]">
               Volume Transaksi Harian
             </span>
-            <span className="text-[12px] font-normal text-[#475569]">
-              1.482 Order &middot; Rata-rata 135/hari
+            <span className="text-[12px] font-normal text-[#475569] tabular-nums">
+              {totalVolumeOrders.toLocaleString("id-ID")} Order &middot; Rata-rata{" "}
+              {avgVolumeOrders.toLocaleString("id-ID")}/hari
             </span>
           </div>
-          <div className="flex h-[23px] items-center rounded-[6px] bg-gradient-to-r from-[#1D4ED8] to-[#2563EB] px-3 text-[12px] font-medium text-white shadow-2xs">
-            Puncak: 240 Order (08 Nov)
+          <div className="flex h-[23px] items-center rounded-[6px] bg-gradient-to-r from-[#1D4ED8] to-[#2563EB] px-3 text-[12px] font-medium text-white tabular-nums shadow-2xs">
+            {peakVolumeBar
+              ? `Puncak: ${peakVolumeBar.orderCount.toLocaleString("id-ID")} Order (${peakVolumeBar.dayName})`
+              : "Belum ada transaksi"}
           </div>
         </div>
 

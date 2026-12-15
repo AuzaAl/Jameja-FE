@@ -5,14 +5,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
-import { Users, CheckCircle2, QrCode, RotateCcw } from "lucide-react";
+import { Users, CheckCircle2, QrCode, RotateCcw, Printer, X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PaymentMethodSelector } from "@/components/shared/payment-method-selector";
 import { useSession } from "@/features/auth/hooks";
 import { toApiError } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
-import { printOrderReceipt } from "@/lib/thermal-print";
+import {
+  buildThermalReceiptHtml,
+  printHtmlDocument,
+  printOrderReceipt,
+  type ThermalReceiptPayload,
+} from "@/lib/thermal-print";
 import { toastAction } from "@/lib/toast-action";
 import {
   closeTableSession,
@@ -54,6 +59,7 @@ export function PosBayarView({ tableParam, orderIdParam, billSplitIdParam }: Pos
     const match = orderIdParam.match(/\d+/);
     return match ? Number(match[0]) : null;
   }, [orderIdParam]);
+  const [receiptPreview, setReceiptPreview] = useState<ThermalReceiptPayload | null>(null);
 
   const activeSplitId = useMemo(() => {
     if (!billSplitIdParam) return null;
@@ -631,7 +637,12 @@ export function PosBayarView({ tableParam, orderIdParam, billSplitIdParam }: Pos
                   type="button"
                   onClick={async () => {
                     try {
-                      const res = await printOrderReceipt(order.id);
+                      const res = await printOrderReceipt(order.id, undefined, {
+                        previewOnly: true,
+                      });
+                      if (!res.dispatched) {
+                        setReceiptPreview(res.payload);
+                      }
                       toastAction(
                         "print",
                         res.dispatched
@@ -655,6 +666,69 @@ export function PosBayarView({ tableParam, orderIdParam, billSplitIdParam }: Pos
               </div>
             </div>
           </aside>
+        </div>
+      )}
+
+      {receiptPreview && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Preview Struk Pembayaran"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[4px]"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setReceiptPreview(null);
+          }}
+        >
+          <div className="border-specular-neutral flex w-full max-w-[420px] flex-col overflow-hidden rounded-[16px] bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5">
+              <div>
+                <h2 className="text-[15px] font-semibold text-[#09090B]">
+                  {receiptPreview.type === "guest_check"
+                    ? "Preview Bill Sementara"
+                    : "Preview Struk Pembayaran"}
+                </h2>
+                <p className="text-xs text-[#71717A] tabular-nums">
+                  {receiptPreview.order.code} · {receiptPreview.printer.width}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReceiptPreview(null)}
+                aria-label="Tutup preview struk"
+                className="flex size-8 cursor-pointer items-center justify-center rounded-[8px] border border-zinc-200 text-zinc-600 transition hover:bg-zinc-50"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="flex max-h-[65dvh] justify-center overflow-auto bg-[#F8F8FA] p-4">
+              <iframe
+                title="Preview Struk Thermal"
+                srcDoc={buildThermalReceiptHtml(receiptPreview)}
+                className="h-[420px] w-[320px] rounded-[8px] border border-zinc-200 bg-white shadow-xs"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 border-t border-zinc-200 px-5 py-3.5">
+              <button
+                type="button"
+                onClick={() => setReceiptPreview(null)}
+                className="h-10 cursor-pointer rounded-[10px] border border-zinc-200 px-4 text-[13px] font-semibold text-[#09090B] transition hover:bg-zinc-50"
+              >
+                Tutup
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  printHtmlDocument(buildThermalReceiptHtml(receiptPreview));
+                }}
+                className="border-specular-primary flex h-10 cursor-pointer items-center gap-1.5 rounded-[10px] bg-[#09090B] px-4 text-[13px] font-semibold text-white transition hover:bg-zinc-800"
+              >
+                <Printer className="size-4" />
+                <span>Cetak via Browser</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

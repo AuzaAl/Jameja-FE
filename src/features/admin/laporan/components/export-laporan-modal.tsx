@@ -19,6 +19,7 @@ interface ExportLaporanModalProps {
   outlet: string;
   reportData: Omit<ReportExportPayload, "period" | "dateRange" | "outlet" | "sections">;
   onBackendExport?: (format: "csv" | "xlsx") => Promise<string>;
+  onOpenPdfPreview?: (payload: ReportExportPayload) => void;
 }
 
 type ExportFormat = "pdf" | "csv" | "xlsx";
@@ -43,6 +44,7 @@ export function ExportLaporanModal({
   outlet,
   reportData,
   onBackendExport,
+  onOpenPdfPreview,
 }: ExportLaporanModalProps) {
   const [format, setFormat] = useState<ExportFormat>("pdf");
   const [isExporting, setIsExporting] = useState(false);
@@ -95,8 +97,12 @@ export function ExportLaporanModal({
     try {
       setIsExporting(true);
       if (format === "pdf") {
-        exportReportToPdf(payload);
-        toast.success(`Menyiapkan dokumen PDF untuk ${period} (${outlet}).`);
+        if (onOpenPdfPreview) {
+          onOpenPdfPreview(payload);
+        } else {
+          exportReportToPdf(payload);
+        }
+        toast.success(`Preview dokumen PDF untuk ${period} (${outlet}) dibuka.`);
       } else if (onBackendExport) {
         const fileName = await onBackendExport(format);
         toast.success(`Laporan ${format.toUpperCase()} (${fileName}) berhasil diunduh.`);

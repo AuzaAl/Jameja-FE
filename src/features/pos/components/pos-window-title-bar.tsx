@@ -16,7 +16,7 @@ export function PosWindowTitleBar({
   title,
   isSidebarOpen,
   onOpenSidebar,
-  avatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80",
+  avatarUrl = "/images/server-avatar.png",
   avatarAlt = "Staff Avatar",
   className,
 }: PosWindowTitleBarProps) {

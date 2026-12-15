@@ -35,7 +35,7 @@ export function DishCard({
   onClick,
   className,
 }: DishCardProps) {
-  const formattedPrice = priceText ?? `$${price.toFixed(2)}`;
+  const formattedPrice = priceText ?? `Rp ${Math.round(price).toLocaleString("id-ID")}`;
 
   if (variant === "customer") {
     return (

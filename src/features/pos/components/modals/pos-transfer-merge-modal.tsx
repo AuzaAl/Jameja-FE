@@ -58,6 +58,7 @@ export function PosTransferMergeModal({
           : tbl.status === "RESERVED"
             ? "reserved"
             : "occupied",
+      hasGroup: Boolean(tbl.tableGroupId),
       guestLabel: tbl.guestName,
       guestCount: tbl.guestCount,
       itemCount: tbl.orders.reduce((s, item) => s + item.qty, 0),
@@ -69,10 +70,10 @@ export function PosTransferMergeModal({
 
   const [mode, setMode] = useState<TransferMergeMode>(initialMode);
   const [transferTarget, setTransferTarget] = useState<string>(
-    () => tableNodes.find((t) => t.kind === "available")?.code ?? "T-10",
+    () => tableNodes.find((t) => t.kind === "available")?.code ?? "",
   );
   const [mergePartner, setMergePartner] = useState<string>(
-    () => tableNodes.find((t) => t.kind === "occupied")?.code ?? "T-02",
+    () => tableNodes.find((t) => t.kind === "available" && !t.hasGroup)?.code ?? "",
   );
   const [reason, setReason] = useState<string>(TRANSFER_REASONS[0]);
   const [moveBillAndKot, setMoveBillAndKot] = useState<boolean>(true);
@@ -85,16 +86,15 @@ export function PosTransferMergeModal({
     tableNodes.find((t) => t.kind === "occupied") ||
     tableNodes[0];
 
-  const availableTables = tableNodes.filter((t) => t.kind === "available");
-  const otherOccupiedTables = tableNodes.filter(
-    (t) => t.kind === "occupied" && t.code !== masterTable.code,
+  const availableTables = tableNodes.filter(
+    (t) => t.kind === "available" && t.code !== masterTable?.code,
   );
+  const mergeCandidateTables = availableTables.filter((t) => !t.hasGroup);
+  const occupiedTablesCount = tableNodes.filter((t) => t.kind === "occupied").length;
   const selectedTransferTable =
-    availableTables.find((t) => t.code === transferTarget) || availableTables[0] || tableNodes[0];
+    availableTables.find((t) => t.code === transferTarget) || availableTables[0] || null;
   const selectedMergeTable =
-    otherOccupiedTables.find((t) => t.code === mergePartner) ||
-    otherOccupiedTables[0] ||
-    tableNodes[0];
+    mergeCandidateTables.find((t) => t.code === mergePartner) || mergeCandidateTables[0] || null;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -105,13 +105,13 @@ export function PosTransferMergeModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen || !masterTable || !selectedTransferTable || !selectedMergeTable) return null;
+  if (!isOpen || !masterTable) return null;
 
   const masterBill = masterTable.billRp ?? 0;
-  const partnerBill = selectedMergeTable.billRp ?? 0;
-  const combinedTotal = masterBill + partnerBill;
-  const combinedGuests = (masterTable.guestCount ?? 4) + (selectedMergeTable.guestCount ?? 3);
-  const combinedItems = (masterTable.itemCount ?? 5) + (selectedMergeTable.itemCount ?? 4);
+  const masterGuestCount = masterTable.guestCount ?? 0;
+  const masterItemCount = masterTable.itemCount ?? 0;
+  const combinedTotal = masterBill;
+  const combinedSeats = masterTable.seats + (selectedMergeTable?.seats ?? 0);
 
   // Compute grid geometry for dynamic SVG connectors (6 cols x 3 rows inside 748px container)
   const COL_STEP = 122; // 98px node + 24px gap
@@ -133,14 +133,16 @@ export function PosTransferMergeModal({
     };
   }
 
+  const targetTable = mode === "pindah" ? selectedTransferTable : selectedMergeTable;
   const srcPos = getNodeCenter(masterTable);
-  const dstPos = getNodeCenter(mode === "pindah" ? selectedTransferTable : selectedMergeTable);
-  const isSameRow = srcPos.row === dstPos.row;
-  const isTargetBelow = dstPos.row > srcPos.row;
-  const isSameCol = srcPos.col === dstPos.col;
+  const dstPos = targetTable ? getNodeCenter(targetTable) : null;
+  const isSameRow = dstPos ? srcPos.row === dstPos.row : false;
+  const isTargetBelow = dstPos ? dstPos.row > srcPos.row : false;
+  const isSameCol = dstPos ? srcPos.col === dstPos.col : false;
 
   // Compute collision-free orthogonal connector path in open gutters / overhead lane
   const connectorGeometry = (() => {
+    if (!dstPos) return null;
     const r = 10;
     if (mode === "pindah") {
       if (isSameCol && dstPos.row !== srcPos.row) {
@@ -267,7 +269,7 @@ export function PosTransferMergeModal({
             <p className="text-[12px] font-normal text-[#475569]">
               {mode === "pindah"
                 ? "Lantai 1 · Area Utama (Pilih meja kosong di denah untuk memindahkan sesi)"
-                : "Lantai 1 · Area Utama (Satukan dua meja terisi ke dalam satu Master Bill)"}
+                : "Lantai 1 · Area Utama (Pilih meja tersedia untuk digabungkan ke sesi Master)"}
             </p>
           </div>
 
@@ -347,8 +349,8 @@ export function PosTransferMergeModal({
                 <span className="size-[8px] rounded-full bg-[#2563EB]" />
                 <span>
                   {mode === "pindah"
-                    ? `Lantai 1 · Area Utama (${availableTables.length - 1} Tersedia · 1 Tujuan)`
-                    : `Lantai 1 · Area Utama (${otherOccupiedTables.length} Meja Siap Digabung)`}
+                    ? `Area Aktif (${availableTables.length} Tersedia)`
+                    : `Area Aktif (${mergeCandidateTables.length} Meja Siap Digabung)`}
                 </span>
               </div>
 
@@ -358,7 +360,7 @@ export function PosTransferMergeModal({
               >
                 {mode === "pindah"
                   ? "Meja terisi lain diredupkan otomatis"
-                  : "Meja kosong/reserved diredupkan"}
+                  : "Hanya meja tersedia (kosong) yang dapat digabung"}
               </div>
             </div>
 
@@ -374,57 +376,64 @@ export function PosTransferMergeModal({
                 className="relative shrink-0 transition-transform duration-150"
               >
                 {/* SVG Connector Layer */}
-                <svg
-                  className="pointer-events-none absolute inset-0 z-10 size-full overflow-visible"
-                  fill="none"
-                >
-                  <path
-                    d={connectorGeometry.path}
-                    stroke="#2563EB"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  {connectorGeometry.arrowTip?.dir === "down" && (
-                    <polyline
-                      points={`${connectorGeometry.arrowTip.x - 5},${connectorGeometry.arrowTip.y - 6} ${connectorGeometry.arrowTip.x},${connectorGeometry.arrowTip.y} ${connectorGeometry.arrowTip.x + 5},${connectorGeometry.arrowTip.y - 6}`}
+                {connectorGeometry && (
+                  <svg
+                    className="pointer-events-none absolute inset-0 z-10 size-full overflow-visible"
+                    fill="none"
+                  >
+                    <path
+                      d={connectorGeometry.path}
                       stroke="#2563EB"
                       strokeWidth="2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
-                  )}
-                  {connectorGeometry.arrowTip?.dir === "up" && (
-                    <polyline
-                      points={`${connectorGeometry.arrowTip.x - 5},${connectorGeometry.arrowTip.y + 6} ${connectorGeometry.arrowTip.x},${connectorGeometry.arrowTip.y} ${connectorGeometry.arrowTip.x + 5},${connectorGeometry.arrowTip.y + 6}`}
-                      stroke="#2563EB"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  )}
-                </svg>
+                    {connectorGeometry.arrowTip?.dir === "down" && (
+                      <polyline
+                        points={`${connectorGeometry.arrowTip.x - 5},${connectorGeometry.arrowTip.y - 6} ${connectorGeometry.arrowTip.x},${connectorGeometry.arrowTip.y} ${connectorGeometry.arrowTip.x + 5},${connectorGeometry.arrowTip.y - 6}`}
+                        stroke="#2563EB"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    )}
+                    {connectorGeometry.arrowTip?.dir === "up" && (
+                      <polyline
+                        points={`${connectorGeometry.arrowTip.x - 5},${connectorGeometry.arrowTip.y + 6} ${connectorGeometry.arrowTip.x},${connectorGeometry.arrowTip.y} ${connectorGeometry.arrowTip.x + 5},${connectorGeometry.arrowTip.y + 6}`}
+                        stroke="#2563EB"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    )}
+                  </svg>
+                )}
 
                 {/* Connector Badge Pill */}
-                <div
-                  style={{
-                    left: connectorGeometry.pillLeft,
-                    top: connectorGeometry.pillTop,
-                    ...(connectorGeometry.pillCentered ? { transform: "translateX(-50%)" } : {}),
-                    ...BLUE_CARD_STYLE,
-                  }}
-                  className="pointer-events-none absolute z-30 inline-flex h-[24px] items-center rounded-full px-3 text-[11.5px] font-semibold whitespace-nowrap text-[#1D4ED8] shadow-2xs"
-                >
-                  {mode === "pindah"
-                    ? `${masterTable.code} → ${selectedTransferTable.code}`
-                    : `Gabung ${selectedMergeTable.code} + ${masterTable.code}`}
-                </div>
+                {connectorGeometry && targetTable && (
+                  <div
+                    style={{
+                      left: connectorGeometry.pillLeft,
+                      top: connectorGeometry.pillTop,
+                      ...(connectorGeometry.pillCentered ? { transform: "translateX(-50%)" } : {}),
+                      ...BLUE_CARD_STYLE,
+                    }}
+                    className="pointer-events-none absolute z-30 inline-flex h-[24px] items-center rounded-full px-3 text-[11.5px] font-semibold whitespace-nowrap text-[#1D4ED8] shadow-2xs"
+                  >
+                    {mode === "pindah"
+                      ? `${masterTable.code} → ${targetTable.code}`
+                      : `Gabung ${masterTable.code} + ${targetTable.code}`}
+                  </div>
+                )}
 
                 {/* Master / Source Black Pill */}
                 <div
                   style={{
                     left: srcPos.x,
-                    top: connectorGeometry.sourceBadgeBelow ? srcPos.bottom + 8 : srcPos.top - 32,
+                    top:
+                      (connectorGeometry?.sourceBadgeBelow ?? false)
+                        ? srcPos.bottom + 8
+                        : srcPos.top - 32,
                     transform: "translateX(-50%)",
                   }}
                   className="pointer-events-none absolute z-30 inline-flex h-[24px] items-center rounded-full bg-[#09090B] px-3 text-[11.5px] font-semibold whitespace-nowrap text-white shadow-xs"
@@ -433,26 +442,27 @@ export function PosTransferMergeModal({
                 </div>
 
                 {/* Dashed Target Enclosure */}
-                <div
-                  style={{
-                    left: dstPos.left - 8,
-                    top: dstPos.top - 8,
-                    width: NODE_W + 16,
-                    height: NODE_H + 16,
-                  }}
-                  className="pointer-events-none absolute z-10 rounded-[16px] border-[1.5px] border-dashed border-[#2563EB] bg-[#2563EB]/[0.04]"
-                />
+                {dstPos && (
+                  <div
+                    style={{
+                      left: dstPos.left - 8,
+                      top: dstPos.top - 8,
+                      width: NODE_W + 16,
+                      height: NODE_H + 16,
+                    }}
+                    className="pointer-events-none absolute z-10 rounded-[16px] border-[1.5px] border-dashed border-[#2563EB] bg-[#2563EB]/[0.04]"
+                  />
+                )}
 
                 {/* Interactive Table Nodes */}
                 {tableNodes.map((tbl) => {
                   const pos = getNodeCenter(tbl);
                   const isMaster = tbl.code === masterTable.code;
-                  const isSelectedTarget =
-                    mode === "pindah" ? tbl.code === transferTarget : tbl.code === mergePartner;
+                  const isSelectedTarget = targetTable !== null && tbl.code === targetTable.code;
                   const isSelectable =
                     mode === "pindah"
-                      ? tbl.kind === "available"
-                      : tbl.kind === "occupied" && !isMaster;
+                      ? tbl.kind === "available" && !isMaster
+                      : tbl.kind === "available" && !tbl.hasGroup && !isMaster;
                   const isDimmed = !isMaster && !isSelectedTarget && !isSelectable;
 
                   // Determine theme colors matching Figcraft 25769815221..25769815338
@@ -654,15 +664,15 @@ export function PosTransferMergeModal({
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <span className="size-[8px] rounded-full bg-[#2563EB]" />
-                      Tujuan ({selectedTransferTable.code})
+                      Tujuan ({selectedTransferTable?.code ?? "-"})
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <span className="size-[8px] rounded-full bg-[#64748B]" />
-                      Tersedia ({availableTables.length - 1})
+                      Tersedia ({availableTables.length})
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <span className="size-[8px] rounded-full bg-[#A1A1AA]" />
-                      Sibuk (4)
+                      Terisi ({occupiedTablesCount})
                     </span>
                   </>
                 ) : (
@@ -673,15 +683,15 @@ export function PosTransferMergeModal({
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <span className="size-[8px] rounded-full bg-[#2563EB]" />
-                      Digabung ({selectedMergeTable.code})
+                      Digabung ({selectedMergeTable?.code ?? "-"})
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="size-[8px] rounded-full bg-[#F59E0B]" />
-                      Terisi Lain ({Math.max(0, otherOccupiedTables.length - 1)})
+                      <span className="size-[8px] rounded-full bg-[#64748B]" />
+                      Siap Digabung ({mergeCandidateTables.length})
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <span className="size-[8px] rounded-full bg-[#94A3B8]" />
-                      Non-Aktif (11)
+                      Terisi ({occupiedTablesCount})
                     </span>
                   </>
                 )}
@@ -748,9 +758,9 @@ export function PosTransferMergeModal({
                           Terisi
                         </span>
                       </div>
-                      <p className="mt-1.5 text-[11.5px] font-normal text-[#475569]">
-                        {masterTable.guestLabel ?? "Bpk. Hendra"} · {masterTable.guestCount ?? 4}{" "}
-                        Tamu · {masterTable.itemCount ?? 5} Item · {formatRp(masterBill)}
+                      <p className="mt-1.5 text-[11.5px] font-normal text-[#475569] tabular-nums">
+                        {masterTable.guestLabel ?? "Tamu aktif"} · {masterGuestCount} Tamu ·{" "}
+                        {masterItemCount} Item · {formatRp(masterBill)}
                       </p>
                     </div>
 
@@ -759,19 +769,28 @@ export function PosTransferMergeModal({
                       <span>Dipindahkan ke</span>
                     </div>
 
-                    <div style={BLUE_CARD_STYLE} className="rounded-[10px] p-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[13px] font-semibold text-[#1E3A8A]">
-                          Tujuan: Meja {selectedTransferTable.code}
-                        </span>
-                        <span className="inline-flex h-[20px] items-center rounded-full bg-[#DBEAFE] px-2 text-[11px] font-semibold text-[#1D4ED8]">
-                          {selectedTransferTable.seats} Kursi
-                        </span>
+                    {selectedTransferTable ? (
+                      <div style={BLUE_CARD_STYLE} className="rounded-[10px] p-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[13px] font-semibold text-[#1E3A8A]">
+                            Tujuan: Meja {selectedTransferTable.code}
+                          </span>
+                          <span className="inline-flex h-[20px] items-center rounded-full bg-[#DBEAFE] px-2 text-[11px] font-semibold text-[#1D4ED8] tabular-nums">
+                            {selectedTransferTable.seats} Kursi
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-[11.5px] font-normal text-[#1D4ED8]">
+                          Area Utama · Kosong &amp; pas untuk {selectedTransferTable.seats} tamu
+                        </p>
                       </div>
-                      <p className="mt-1.5 text-[11.5px] font-normal text-[#1D4ED8]">
-                        Area Utama · Kosong &amp; pas untuk {selectedTransferTable.seats} tamu
-                      </p>
-                    </div>
+                    ) : (
+                      <div
+                        style={CARD_BORDER_STYLE}
+                        className="rounded-[10px] p-3 text-[12px] text-[#475569]"
+                      >
+                        Belum ada meja kosong yang tersedia untuk pemindahan.
+                      </div>
+                    )}
                   </div>
 
                   {/* Alasan Perpindahan */}
@@ -815,7 +834,7 @@ export function PosTransferMergeModal({
                     </span>
                     <span className="text-[12px] leading-snug font-normal text-[#09090B]">
                       Pindahkan tagihan ({formatRp(masterBill)}) dan tiket KOT dapur otomatis ke{" "}
-                      {selectedTransferTable.code}
+                      {selectedTransferTable?.code ?? "-"}
                     </span>
                   </button>
                 </div>
@@ -836,22 +855,26 @@ export function PosTransferMergeModal({
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
+                      disabled={!selectedTransferTable}
+                      onClick={() => {
+                        if (!selectedTransferTable) return;
                         onConfirmTransfer?.({
                           fromCode: masterTable.code,
                           toCode: selectedTransferTable.code,
                           reason,
                           moveBillAndKot,
-                        })
-                      }
+                        });
+                      }}
                       style={{
                         background:
                           "linear-gradient(135deg, #525252 0%, #0A0A0A 100%) padding-box, linear-gradient(to bottom, rgba(255,255,255,0.50) 0%, rgba(255,255,255,0.05) 100%) border-box",
                         border: "1px solid transparent",
                       }}
-                      className="flex h-[44px] flex-1 cursor-pointer items-center justify-center rounded-[10px] text-[13px] font-semibold text-white shadow-xs transition hover:opacity-95 active:scale-[0.99]"
+                      className="flex h-[44px] flex-1 cursor-pointer items-center justify-center rounded-[10px] text-[13px] font-semibold text-white shadow-xs transition hover:opacity-95 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45"
                     >
-                      Konfirmasi Pindah ke {selectedTransferTable.code}
+                      {selectedTransferTable
+                        ? `Konfirmasi Pindah ke ${selectedTransferTable.code}`
+                        : "Tidak Ada Meja Tersedia"}
                     </button>
                   </div>
                 </div>
@@ -864,8 +887,9 @@ export function PosTransferMergeModal({
                       Ringkasan Penggabungan
                     </h3>
                     <p className="mt-0.5 text-[12px] font-normal text-[#475569]">
-                      Tagihan Meja {selectedMergeTable.code} akan disatukan ke Master{" "}
-                      {masterTable.code}
+                      {selectedMergeTable
+                        ? `Meja ${selectedMergeTable.code} akan digabungkan ke sesi Master ${masterTable.code}`
+                        : "Belum ada meja tersedia (kosong) yang siap digabungkan"}
                     </p>
                   </div>
 
@@ -879,14 +903,14 @@ export function PosTransferMergeModal({
                         <span className="text-[13px] font-semibold text-[#09090B]">
                           Meja {masterTable.code} (Utama)
                         </span>
-                        <span className="inline-flex h-[20px] items-center rounded-full bg-[#FEF3C7] px-2 text-[11px] font-semibold text-[#92400E]">
+                        <span className="inline-flex h-[20px] items-center rounded-full bg-[#FEF3C7] px-2 text-[11px] font-semibold text-[#92400E] tabular-nums">
                           {masterTable.seats} Kursi
                         </span>
                       </div>
                       <div className="mt-1.5 flex items-center justify-between text-[11.5px]">
-                        <span className="text-[#475569]">
-                          {masterTable.guestLabel ?? "Bpk. Hendra"} · {masterTable.guestCount ?? 4}{" "}
-                          Tamu · {masterTable.itemCount ?? 5} Item
+                        <span className="text-[#475569] tabular-nums">
+                          {masterTable.guestLabel ?? "Tamu aktif"} · {masterGuestCount} Tamu ·{" "}
+                          {masterItemCount} Item
                         </span>
                         <span className="font-semibold text-[#09090B] tabular-nums">
                           {formatRp(masterBill)}
@@ -899,26 +923,33 @@ export function PosTransferMergeModal({
                       <span>Digabungkan dengan</span>
                     </div>
 
-                    <div style={BLUE_CARD_STYLE} className="rounded-[10px] p-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[13px] font-semibold text-[#1E3A8A]">
-                          Meja {selectedMergeTable.code} (Digabung)
-                        </span>
-                        <span className="inline-flex h-[20px] items-center rounded-full bg-[#DBEAFE] px-2 text-[11px] font-semibold text-[#1D4ED8]">
-                          {selectedMergeTable.seats} Kursi
-                        </span>
+                    {selectedMergeTable ? (
+                      <div style={BLUE_CARD_STYLE} className="rounded-[10px] p-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[13px] font-semibold text-[#1E3A8A]">
+                            Meja {selectedMergeTable.code} (Digabung)
+                          </span>
+                          <span className="inline-flex h-[20px] items-center rounded-full bg-[#DBEAFE] px-2 text-[11px] font-semibold text-[#1D4ED8] tabular-nums">
+                            {selectedMergeTable.seats} Kursi
+                          </span>
+                        </div>
+                        <div className="mt-1.5 flex items-center justify-between text-[11.5px]">
+                          <span className="text-[#1D4ED8]">
+                            Tersedia (Kosong) · Menambah kapasitas
+                          </span>
+                          <span className="font-semibold text-[#1E3A8A] tabular-nums">
+                            {formatRp(0)}
+                          </span>
+                        </div>
                       </div>
-                      <div className="mt-1.5 flex items-center justify-between text-[11.5px]">
-                        <span className="text-[#1D4ED8]">
-                          {selectedMergeTable.guestLabel ?? "Tamu M-02"} ·{" "}
-                          {selectedMergeTable.guestCount ?? 3} Tamu ·{" "}
-                          {selectedMergeTable.itemCount ?? 4} Item
-                        </span>
-                        <span className="font-semibold text-[#1E3A8A] tabular-nums">
-                          {formatRp(partnerBill)}
-                        </span>
+                    ) : (
+                      <div
+                        style={CARD_BORDER_STYLE}
+                        className="rounded-[10px] p-3 text-[12px] text-[#475569]"
+                      >
+                        Semua meja lain sedang terisi atau sudah tergabung dalam grup.
                       </div>
-                    </div>
+                    )}
                   </div>
 
                   {/* Simulasi Master Bill Card */}
@@ -927,26 +958,25 @@ export function PosTransferMergeModal({
                     className="flex flex-col gap-2.5 rounded-[12px] p-3.5"
                   >
                     <span className="text-[14px] font-semibold text-[#09090B]">
-                      Simulasi Master Bill
+                      Simulasi Grup Meja
                     </span>
                     <div className="flex items-center justify-between text-[12px]">
-                      <span className="text-[#475569]">Total Tamu</span>
+                      <span className="text-[#475569]">Total Kapasitas</span>
                       <span className="font-semibold text-[#09090B] tabular-nums">
-                        {combinedGuests} Tamu ({masterTable.guestCount ?? 4} +{" "}
-                        {selectedMergeTable.guestCount ?? 3})
+                        {combinedSeats} Kursi ({masterTable.seats} +{" "}
+                        {selectedMergeTable?.seats ?? 0})
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-[12px]">
-                      <span className="text-[#475569]">Total Item</span>
+                      <span className="text-[#475569]">Total Item Aktif</span>
                       <span className="font-semibold text-[#09090B] tabular-nums">
-                        {combinedItems} Item ({masterTable.itemCount ?? 5} +{" "}
-                        {selectedMergeTable.itemCount ?? 4})
+                        {masterItemCount} Item
                       </span>
                     </div>
                     <div className="h-px w-full bg-[#E4E4E7]" />
                     <div className="flex items-center justify-between">
                       <span className="text-[13px] font-semibold text-[#09090B]">
-                        Total Gabungan
+                        Total Tagihan Master
                       </span>
                       <span className="text-[16px] font-semibold text-[#2563EB] tabular-nums">
                         {formatRp(combinedTotal)}
@@ -972,7 +1002,7 @@ export function PosTransferMergeModal({
                       {combineReceipt && <Check className="size-3 stroke-[2.6]" />}
                     </span>
                     <span className="text-[12px] leading-snug font-normal text-[#09090B]">
-                      Pindahkan tagihan {selectedMergeTable.code} &amp; satukan struk kasir di
+                      Satukan akses Meja {selectedMergeTable?.code ?? "-"} ke dalam sesi &amp; struk
                       Master {masterTable.code}
                     </span>
                   </button>
@@ -994,22 +1024,26 @@ export function PosTransferMergeModal({
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
+                      disabled={!selectedMergeTable}
+                      onClick={() => {
+                        if (!selectedMergeTable) return;
                         onConfirmMerge?.({
                           masterCode: masterTable.code,
                           partnerCode: selectedMergeTable.code,
                           combinedTotalRp: combinedTotal,
                           combineReceipt,
-                        })
-                      }
+                        });
+                      }}
                       style={{
                         background:
                           "linear-gradient(135deg, #525252 0%, #0A0A0A 100%) padding-box, linear-gradient(to bottom, rgba(255,255,255,0.50) 0%, rgba(255,255,255,0.05) 100%) border-box",
                         border: "1px solid transparent",
                       }}
-                      className="flex h-[44px] flex-1 cursor-pointer items-center justify-center rounded-[10px] text-[13px] font-semibold text-white tabular-nums shadow-xs transition hover:opacity-95 active:scale-[0.99]"
+                      className="flex h-[44px] flex-1 cursor-pointer items-center justify-center rounded-[10px] text-[13px] font-semibold text-white tabular-nums shadow-xs transition hover:opacity-95 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45"
                     >
-                      Gabung · {formatRp(combinedTotal)}
+                      {selectedMergeTable
+                        ? `Gabung ${masterTable.code} + ${selectedMergeTable.code}`
+                        : "Tidak Ada Meja Tersedia"}
                     </button>
                   </div>
                 </div>

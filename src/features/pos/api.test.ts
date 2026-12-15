@@ -29,6 +29,12 @@ describe("pos api mappers", () => {
       status: "BLOCKED",
       statusTag: "Blocked",
     });
+    expect(
+      mapBeTableStatusToFloorTableStatus("available", { activeOrderStatus: "served" }),
+    ).toEqual({
+      status: "OCCUPIED",
+      statusTag: "In use",
+    });
   });
 
   it("maps DiningTableDto + active OrderDto + pending service requests into FloorTable", () => {

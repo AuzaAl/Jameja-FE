@@ -5,14 +5,12 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, CreditCard, ChevronRight } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
 
 import { Separator } from "@/components/ui/separator";
-import { fetchQrSession } from "@/features/customer/api";
+import { useQrSessionGuard } from "@/features/customer/use-qr-session-guard";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 import { PaymentDrawer } from "@/features/customer/components/payment-drawer";
 import { calculateCustomerBillTotals } from "@/features/customer/utils/bill-calculation";
-import { queryKeys } from "@/lib/query-keys";
 
 export interface BillViewProps {
   tableId: string;
@@ -28,14 +26,18 @@ export function BillView({ tableId }: BillViewProps) {
 
   const { cart, batches, activeVoucher, getConsolidatedItems } = useCustomerStore();
 
-  const sessionQuery = useQuery({
-    queryKey: queryKeys.tableSession.byQrToken(tableId),
-    queryFn: () => fetchQrSession(tableId),
-    retry: false,
-  });
+  const { sessionQuery, isExpiredOrInvalid } = useQrSessionGuard(tableId);
 
   const serverSession = sessionQuery.data?.session ?? null;
   const tableCode = sessionQuery.data?.table.code ?? tableId;
+
+  if (isExpiredOrInvalid || (sessionQuery.isPending && !serverSession && !isDemo)) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#FAFAFA] px-6 text-center text-sm text-[#71717A]">
+        {isExpiredOrInvalid ? "Sesi meja berakhir. Mengalihkan..." : "Memuat tagihan meja..."}
+      </div>
+    );
+  }
 
   if (!serverSession && batches.length === 0 && cart.length === 0 && !isDemo) {
     return (
@@ -157,7 +159,18 @@ export function BillView({ tableId }: BillViewProps) {
             <h2 className="mt-1.5 text-[19px] font-semibold tracking-tight text-[#09090B]">
               Tagihan Meja {tableCode}
             </h2>
-            <span className="mt-0.5 block text-[12px] text-[#71717A]">28 Apr 2026 · 13:42 WIB</span>
+            <span className="mt-0.5 block text-[12px] text-[#71717A]">
+              {serverSession?.created_at
+                ? `${new Date(serverSession.created_at).toLocaleDateString("id-ID", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                  })} · ${new Date(serverSession.created_at).toLocaleTimeString("id-ID", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })} WIB`
+                : "Sesi aktif"}
+            </span>
           </div>
 
           <div className="relative flex h-4 w-full items-center">
@@ -185,18 +198,20 @@ export function BillView({ tableId }: BillViewProps) {
 
           <div className="space-y-2 p-4 pt-3 pb-4">
             <div className="flex items-center justify-between text-[13px]">
-              <span className="text-[#71717A]">Subtotal (4 Item)</span>
+              <span className="text-[#71717A]">Subtotal ({orderedItems.length} Item)</span>
               <span className="font-mono text-[13px] font-medium text-[#27272A] tabular-nums">
                 Rp {subtotal.toLocaleString("id-ID")}
               </span>
             </div>
 
-            <div className="flex items-center justify-between text-[13px]">
-              <span className="text-[#71717A]">Diskon Promo JaMeja</span>
-              <span className="font-mono text-[13px] font-semibold text-[#059669] tabular-nums">
-                -Rp {discountAmount.toLocaleString("id-ID")}
-              </span>
-            </div>
+            {discountAmount > 0 && (
+              <div className="flex items-center justify-between text-[13px]">
+                <span className="text-[#71717A]">Diskon Promo JaMeja</span>
+                <span className="font-mono text-[13px] font-semibold text-[#059669] tabular-nums">
+                  -Rp {discountAmount.toLocaleString("id-ID")}
+                </span>
+              </div>
+            )}
 
             <div className="flex items-center justify-between text-[13px]">
               <span className="text-[#71717A]">PB1 Pajak Resto (10%)</span>

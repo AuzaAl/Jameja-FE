@@ -103,10 +103,18 @@ export function TableDetailPanel({
   const subtotal = table.orders.reduce((sum, item) => sum + item.price * item.qty, 0);
   const effectiveDiscountPct =
     typeof table.discountPercent === "number" ? table.discountPercent : table.isMember ? 10 : 0;
-  const discountAmount = Math.round((subtotal * effectiveDiscountPct) / 100);
+  const discountAmount =
+    typeof table.discountAmount === "number"
+      ? table.discountAmount
+      : Math.round((subtotal * effectiveDiscountPct) / 100);
   const taxableBase = Math.max(0, subtotal - discountAmount);
-  const tax = Math.round(taxableBase * 0.11);
-  const totalDue = taxableBase + tax;
+  const serviceCharge =
+    typeof table.serviceChargeAmount === "number" ? table.serviceChargeAmount : 0;
+  const tax = typeof table.taxAmount === "number" ? table.taxAmount : 0;
+  const totalDue =
+    typeof table.totalAmount === "number" && table.totalAmount > 0
+      ? table.totalAmount
+      : taxableBase + serviceCharge + tax;
   const totalQty = table.orders.reduce((sum, item) => sum + item.qty, 0);
 
   const hasCooking = table.orders.some((o) => o.status === "COOKING" || o.status === "PREPARING");
@@ -751,8 +759,17 @@ export function TableDetailPanel({
               </div>
             )}
 
+            {serviceCharge > 0 && (
+              <div className="flex justify-between text-[#64748B]">
+                <span>Service Charge</span>
+                <span className="font-semibold text-[#0F172A] tabular-nums dark:text-zinc-100">
+                  {formatMoney(serviceCharge)}
+                </span>
+              </div>
+            )}
+
             <div className="flex justify-between text-[#64748B]">
-              <span>Tax (11%)</span>
+              <span>Pajak</span>
               <span className="font-semibold text-[#0F172A] tabular-nums dark:text-zinc-100">
                 {formatMoney(tax)}
               </span>
@@ -769,7 +786,9 @@ export function TableDetailPanel({
                 {formatMoney(totalDue)}
               </div>
             </div>
-            <span className="text-[11px] font-normal text-[#64748B]">incl. tax</span>
+            <span className="text-[11px] font-normal text-[#64748B]">
+              {tax > 0 ? "incl. tax" : "netto"}
+            </span>
           </div>
 
           {/* Secondary Actions (Waiter hanya boleh Hold; Split/Discount khusus kasir/admin) */}

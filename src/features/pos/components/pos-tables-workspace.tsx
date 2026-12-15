@@ -205,6 +205,13 @@ function PosTablesWorkspaceInner({
     return selectedTable.isMember ? 10 : 0;
   }, [selectedTable]);
 
+  const selectedTableTotalDueRp = useMemo(() => {
+    if (!selectedTable) return 0;
+    if (typeof selectedTable.totalAmount === "number") return selectedTable.totalAmount;
+    const discountAmount = Math.round((selectedTableSubtotalRp * selectedTableDiscountPct) / 100);
+    return Math.max(0, selectedTableSubtotalRp - discountAmount);
+  }, [selectedTable, selectedTableSubtotalRp, selectedTableDiscountPct]);
+
   const isRightPanelOpen = isInboxOpen || Boolean(selectedTable);
   const rightPanelContentKey = isInboxOpen
     ? "inbox"
@@ -649,13 +656,14 @@ function PosTablesWorkspaceInner({
         />
 
         <PosSplitBillModal
-          key={`split-${selectedTable?.id ?? "none"}-${selectedTableSubtotalRp}`}
+          key={`split-${selectedTable?.id ?? "none"}-${selectedTableTotalDueRp}`}
           isOpen={activeTableModal === "split"}
           onClose={() => setActiveTableModal(null)}
           orderCode={selectedTable?.orderCode ?? "#JM-ACTIVE"}
           tableName={selectedTable ? `Table ${selectedTable.number}` : "Table"}
           guestCount={Math.max(2, selectedTable?.guestCount ?? 2)}
-          totalBillRp={selectedTableSubtotalRp}
+          totalBillRp={selectedTableTotalDueRp}
+          items={selectedTable?.orders}
           onConfirmSplit={async ({ paySeatNumber }) => {
             setActiveTableModal(null);
             if (!selectedTable?.activeOrderId) return;

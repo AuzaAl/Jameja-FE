@@ -17,6 +17,7 @@ export interface PosSplitBillModalProps {
   tableName?: string;
   guestCount?: number;
   totalBillRp?: number;
+  items?: Array<{ id: string; name: string; price: number; qty: number }>;
   onConfirmSplit: (payload: {
     method: SplitMethodMode;
     paySeatNumber: 1 | 2;
@@ -49,16 +50,40 @@ export function PosSplitBillModal({
   tableName = "Table T-04",
   guestCount = 2,
   totalBillRp = 554400,
+  items,
   onConfirmSplit,
 }: PosSplitBillModalProps) {
-  const [splitMethod, setSplitMethod] = useState<SplitMethodMode>("by-item");
+  const [splitMethod, setSplitMethod] = useState<SplitMethodMode>("equally");
   const [selectedSeat, setSelectedSeat] = useState<1 | 2>(1);
 
   if (!isOpen) return null;
 
+  const hasLiveItems = Array.isArray(items) && items.length > 0;
+  const midpoint = hasLiveItems ? Math.ceil(items.length / 2) : 0;
+  const seat1Items: SplitSeatItem[] = hasLiveItems
+    ? items.slice(0, midpoint).map((it) => ({
+        label: `${it.qty}× ${it.name}`,
+        amount: it.price * it.qty,
+      }))
+    : DEFAULT_SEAT_1_ITEMS;
+  const seat2Items: SplitSeatItem[] = hasLiveItems
+    ? items.slice(midpoint).map((it) => ({
+        label: `${it.qty}× ${it.name}`,
+        amount: it.price * it.qty,
+      }))
+    : DEFAULT_SEAT_2_ITEMS;
+
+  const seat1ByItemTotal = hasLiveItems
+    ? seat1Items.reduce((sum, item) => sum + item.amount, 0)
+    : 282975;
+  const seat2ByItemTotal = hasLiveItems
+    ? seat2Items.reduce((sum, item) => sum + item.amount, 0)
+    : 271425;
+
   const equalShare = Math.round(totalBillRp / Math.max(2, guestCount));
-  const seat1Total = splitMethod === "by-item" ? 282975 : equalShare;
-  const seat2Total = splitMethod === "by-item" ? 271425 : totalBillRp - equalShare;
+  const seat1Total = splitMethod === "by-item" ? seat1ByItemTotal : equalShare;
+  const seat2Total =
+    splitMethod === "by-item" ? seat2ByItemTotal : Math.max(0, totalBillRp - equalShare);
 
   const seat1Code = `${orderCode}-1`;
   const seat2Code = `${orderCode}-2`;
@@ -193,7 +218,7 @@ export function PosSplitBillModal({
             </div>
 
             {splitMethod === "by-item" ? (
-              DEFAULT_SEAT_1_ITEMS.map((item) => (
+              seat1Items.map((item) => (
                 <div
                   key={item.label}
                   className="flex w-full items-center justify-between text-[12px]"
@@ -211,7 +236,7 @@ export function PosSplitBillModal({
                   <span className="font-semibold text-[#09090B] tabular-nums">50%</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#64748B]">Subtotal + Service 5% + PB1 10%</span>
+                  <span className="text-[#64748B]">Subtotal Tagihan Bersih</span>
                   <span className="font-semibold text-[#09090B] tabular-nums">
                     {formatRp(seat1Total)}
                   </span>
@@ -224,7 +249,7 @@ export function PosSplitBillModal({
             )}
 
             <div className="flex w-full items-center justify-between text-[12px]">
-              <span className="text-[#64748B]">Total + Service &amp; PB1</span>
+              <span className="text-[#64748B]">Total Porsi</span>
               <span className="font-semibold text-[#09090B] tabular-nums">
                 {formatRp(seat1Total)}
               </span>
@@ -266,7 +291,7 @@ export function PosSplitBillModal({
             </div>
 
             {splitMethod === "by-item" ? (
-              DEFAULT_SEAT_2_ITEMS.map((item) => (
+              seat2Items.map((item) => (
                 <div
                   key={item.label}
                   className="flex w-full items-center justify-between text-[12px]"
@@ -284,7 +309,7 @@ export function PosSplitBillModal({
                   <span className="font-semibold text-[#09090B] tabular-nums">50%</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#64748B]">Subtotal + Service 5% + PB1 10%</span>
+                  <span className="text-[#64748B]">Subtotal Tagihan Bersih</span>
                   <span className="font-semibold text-[#09090B] tabular-nums">
                     {formatRp(seat2Total)}
                   </span>
@@ -297,7 +322,7 @@ export function PosSplitBillModal({
             )}
 
             <div className="flex w-full items-center justify-between text-[12px]">
-              <span className="text-[#64748B]">Total + Service &amp; PB1</span>
+              <span className="text-[#64748B]">Total Porsi</span>
               <span className="font-semibold text-[#09090B] tabular-nums">
                 {formatRp(seat2Total)}
               </span>

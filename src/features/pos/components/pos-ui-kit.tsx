@@ -334,7 +334,7 @@ export function DishGridCard({
             {category} · {prepTime}
           </span>
           <span className="font-bold text-[#09090B] tabular-nums dark:text-zinc-100">
-            ${price.toFixed(2)}
+            Rp {Math.round(price).toLocaleString("id-ID")}
           </span>
         </div>
       </div>

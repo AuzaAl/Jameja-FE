@@ -12,11 +12,9 @@ import {
   Receipt,
   ChevronRight,
 } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
 
-import { fetchQrSession } from "@/features/customer/api";
+import { useQrSessionGuard } from "@/features/customer/use-qr-session-guard";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
-import { queryKeys } from "@/lib/query-keys";
 
 const DEFAULT_STATUS_ITEMS: Array<{
   id: string;
@@ -33,12 +31,17 @@ export interface OrderStatusViewProps {
 export function OrderStatusView({ tableId }: OrderStatusViewProps) {
   const { batches, cart } = useCustomerStore();
 
-  const sessionQuery = useQuery({
-    queryKey: queryKeys.tableSession.byQrToken(tableId),
-    queryFn: () => fetchQrSession(tableId),
+  const { sessionQuery, isExpiredOrInvalid } = useQrSessionGuard(tableId, {
     refetchInterval: 8000,
-    retry: false,
   });
+
+  if (isExpiredOrInvalid) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#FAFAFA] px-6 text-center text-sm text-[#71717A]">
+        Sesi meja berakhir. Mengalihkan...
+      </div>
+    );
+  }
 
   const serverSession = sessionQuery.data?.session ?? null;
 

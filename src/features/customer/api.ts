@@ -262,6 +262,26 @@ export async function submitQrOrder(
   notes?: string,
 ): Promise<QrOrderDto> {
   const items = buildQrOrderItemsPayload(cart);
+  const existingSessionToken = getStoredQrSessionToken(token);
+
+  if (existingSessionToken) {
+    try {
+      const res = await apiPost<{ order: QrOrderDto }>(
+        `/qr/${encodeURIComponent(token)}/orders/items`,
+        { items },
+        withQrSessionHeader(token, withIdempotency()),
+      );
+      setStoredQrSessionToken(token, res.order.session_token);
+      return res.order;
+    } catch (err) {
+      const apiErr = toApiError(err);
+      if (apiErr.status !== 404 && apiErr.status !== 409) {
+        throw err;
+      }
+      // Fall through to open a fresh QR order if the cached session token is stale.
+    }
+  }
+
   try {
     const res = await apiPost<{ order: QrOrderDto }>(
       `/qr/${encodeURIComponent(token)}/orders`,

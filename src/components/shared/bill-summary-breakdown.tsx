@@ -27,7 +27,7 @@ export interface BillSummaryBreakdownProps {
 }
 
 function defaultFormatMoney(amount: number): string {
-  return `$${amount.toFixed(2)}`;
+  return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
 }
 
 export function BillSummaryBreakdown({

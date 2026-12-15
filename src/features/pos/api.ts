@@ -164,7 +164,12 @@ export function mapBeOrderItemsToPos(items?: OrderItemDto[]): OrderItem[] {
 
 export function mapBeTableStatusToFloorTableStatus(
   beStatus: string,
-  options?: { isActive?: boolean; hasCall?: boolean; hasBillRequest?: boolean },
+  options?: {
+    isActive?: boolean;
+    hasCall?: boolean;
+    hasBillRequest?: boolean;
+    activeOrderStatus?: string | null;
+  },
 ): { status: TableStatus; statusTag?: string } {
   if (options?.isActive === false || beStatus.toLowerCase() === "inactive") {
     return { status: "BLOCKED", statusTag: "Blocked" };
@@ -172,7 +177,13 @@ export function mapBeTableStatusToFloorTableStatus(
   if (options?.hasCall) {
     return { status: "CALLING", statusTag: "Calling" };
   }
-  if (options?.hasBillRequest || beStatus.toLowerCase() === "payment") {
+  const activeOrder = options?.activeOrderStatus?.toLowerCase();
+  const hasLiveUnpaidOrder =
+    Boolean(activeOrder) && activeOrder !== "paid" && activeOrder !== "cancelled";
+  if (
+    (options?.hasBillRequest && (beStatus.toLowerCase() !== "available" || hasLiveUnpaidOrder)) ||
+    beStatus.toLowerCase() === "payment"
+  ) {
     return { status: "BILLED", statusTag: "Billed" };
   }
   switch (beStatus.toLowerCase()) {
@@ -181,7 +192,9 @@ export function mapBeTableStatusToFloorTableStatus(
     case "reserved":
       return { status: "RESERVED", statusTag: "Reserved" };
     case "available":
-      return { status: "AVAILABLE" };
+      return hasLiveUnpaidOrder
+        ? { status: "OCCUPIED", statusTag: "In use" }
+        : { status: "AVAILABLE" };
     case "occupied":
     case "ordering":
     case "processing":
@@ -205,17 +218,18 @@ export function mapDiningTableToFloorTable(
   );
   const hasCall = requests.some((req) => req.type === "call_waiter");
   const hasBillRequest = requests.some((req) => req.type === "request_bill");
+  const order = options.activeOrder ?? null;
 
   const { status, statusTag } = mapBeTableStatusToFloorTableStatus(dto.status, {
     isActive: dto.is_active,
     hasCall,
     hasBillRequest,
+    activeOrderStatus: order?.status,
   });
 
   const zone = mapBeFloorZone(dto.area?.name);
   const col = options.index % 6;
   const row = Math.floor(options.index / 6) % 3;
-  const order = options.activeOrder ?? null;
   const posItems = mapBeOrderItemsToPos(order?.items);
 
   return {
@@ -249,6 +263,10 @@ export function mapDiningTableToFloorTable(
       : undefined,
     serverName: order?.opened_by?.name,
     subtotal: Number(order?.subtotal ?? 0),
+    discountAmount: order ? Number(order.discount_amount ?? 0) : undefined,
+    taxAmount: order ? Number(order.tax_amount ?? 0) : undefined,
+    serviceChargeAmount: order ? Number(order.service_charge_amount ?? 0) : undefined,
+    totalAmount: order ? Number(order.total_amount ?? 0) : undefined,
     orders: posItems,
     hasCall,
     hasBillRequest,

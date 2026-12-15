@@ -2,10 +2,12 @@
 
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import { Printer, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminTopbar } from "@/features/admin/components/admin-topbar";
+import { buildReportPdfHtml, exportReportToPdf, type ReportExportPayload } from "../export-utils";
 import {
   downloadReportExport,
   fetchCategoriesReport,
@@ -45,6 +47,7 @@ export function AdminReportsView() {
   const [customRange, setCustomRange] = useState<string | null>(null);
   const [selectedOutletOverride, setSelectedOutletOverride] = useState<string | null>(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [pdfPreviewPayload, setPdfPreviewPayload] = useState<ReportExportPayload | null>(null);
 
   const range = useMemo(() => resolveReportRange(selectedPeriod), [selectedPeriod]);
   const dateRange = customRange ?? range.label;
@@ -186,6 +189,7 @@ export function AdminReportsView() {
               revenuePoints={trend.revenuePoints}
               volumeBars={trend.volumeBars}
               categoryDistribution={categoryDistribution}
+              dateRangeLabel={dateRange}
               totalRevenueText={totalRevenueText}
               revenueChangeText={revenueChangeText}
             />
@@ -216,7 +220,68 @@ export function AdminReportsView() {
             paymentChannels,
           }}
           onBackendExport={handleBackendExport}
+          onOpenPdfPreview={(payload) => setPdfPreviewPayload(payload)}
         />
+      )}
+
+      {pdfPreviewPayload && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Preview Dokumen Laporan PDF"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[4px]"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPdfPreviewPayload(null);
+          }}
+        >
+          <div className="border-specular-neutral flex h-[min(86dvh,780px)] w-full max-w-[820px] flex-col overflow-hidden rounded-[16px] bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5">
+              <div>
+                <h2 className="text-[15px] font-semibold text-[#09090B]">
+                  Preview Cetak &amp; Arsip Laporan (.PDF)
+                </h2>
+                <p className="text-xs text-[#71717A]">
+                  {pdfPreviewPayload.period} ({pdfPreviewPayload.dateRange}) ·{" "}
+                  {pdfPreviewPayload.outlet}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPdfPreviewPayload(null)}
+                aria-label="Tutup preview laporan PDF"
+                className="flex size-8 cursor-pointer items-center justify-center rounded-[8px] border border-zinc-200 text-zinc-600 transition hover:bg-zinc-50"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="min-h-0 flex-1 bg-[#F5F6F8] p-4">
+              <iframe
+                title="Preview Laporan PDF"
+                srcDoc={buildReportPdfHtml(pdfPreviewPayload)}
+                className="h-full w-full rounded-[10px] border border-zinc-200 bg-white shadow-xs"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 border-t border-zinc-200 px-5 py-3.5">
+              <button
+                type="button"
+                onClick={() => setPdfPreviewPayload(null)}
+                className="h-10 cursor-pointer rounded-[10px] border border-zinc-200 px-4 text-[13px] font-semibold text-[#09090B] transition hover:bg-zinc-50"
+              >
+                Tutup
+              </button>
+              <button
+                type="button"
+                onClick={() => exportReportToPdf(pdfPreviewPayload)}
+                className="border-specular-primary flex h-10 cursor-pointer items-center gap-1.5 rounded-[10px] bg-[#09090B] px-4 text-[13px] font-semibold text-white transition hover:bg-zinc-800"
+              >
+                <Printer className="size-4" />
+                <span>Cetak / Simpan PDF</span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

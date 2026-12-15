@@ -72,6 +72,10 @@ export interface FloorTable {
   durationMinutes?: number;
   serverName?: string;
   subtotal: number;
+  discountAmount?: number;
+  taxAmount?: number;
+  serviceChargeAmount?: number;
+  totalAmount?: number;
   orders: OrderItem[];
   activities?: TableActivityLog[];
   hasCall?: boolean;

@@ -12,6 +12,7 @@ import { QuantityStepper } from "@/components/shared/quantity-stepper";
 import { submitQrOrder } from "@/features/customer/api";
 import { EmptyCartView } from "@/features/customer/components/empty-cart-view";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
+import { useQrSessionGuard } from "@/features/customer/use-qr-session-guard";
 import { toApiError } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -22,6 +23,7 @@ export interface CartViewProps {
 export function CartView({ tableId }: CartViewProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { isExpiredOrInvalid } = useQrSessionGuard(tableId);
 
   const {
     cart,
@@ -83,6 +85,14 @@ export function CartView({ tableId }: CartViewProps) {
     if (cart.length === 0 || checkoutMutation.isPending) return;
     checkoutMutation.mutate();
   };
+
+  if (isExpiredOrInvalid) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#FAFAFA] px-6 text-center text-sm text-[#71717A]">
+        Sesi meja berakhir. Mengalihkan...
+      </div>
+    );
+  }
 
   if (cart.length === 0) {
     return <EmptyCartView tableParam={tableId} />;

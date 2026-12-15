@@ -52,6 +52,8 @@ interface OrderCartDockProps {
   onRemoveItem: (itemId: string) => void;
   onSaveItemNote: (itemId: string, note: string) => void;
   discountPercent: number;
+  serviceChargePercent?: number;
+  taxPercent?: number;
   totals: OrderTotals;
   activeModal: PosActiveModal;
   onOpenModal: (modal: PosActiveModal) => void;
@@ -80,6 +82,8 @@ export function OrderCartDock({
   onRemoveItem,
   onSaveItemNote,
   discountPercent,
+  serviceChargePercent = 0,
+  taxPercent = 0,
   totals,
   activeModal,
   onOpenModal,
@@ -529,10 +533,10 @@ export function OrderCartDock({
           discount={totals.discountAmount}
           discountLabel={`Member discount (${discountPercent}%)`}
           serviceCharge={fulfilment === "Dine In" ? totals.serviceCharge : undefined}
-          serviceChargePercent={3}
+          serviceChargePercent={serviceChargePercent}
           extraRows={extraRows}
           tax={totals.tax}
-          taxPercent={5}
+          taxPercent={taxPercent}
           totalDue={totals.totalDue}
           formatMoney={formatCartMoney}
         />

@@ -1,6 +1,13 @@
 import { getBrowserQueryClient } from "@/app/providers/query-provider";
-import { apiGet, apiPost, apiPut, ensureCsrfCookie, setAuthToken } from "@/lib/api-client";
-import { setSessionMarker } from "@/lib/auth-cookie";
+import {
+  apiGet,
+  apiPost,
+  apiPut,
+  ensureCsrfCookie,
+  getAuthToken,
+  setAuthToken,
+} from "@/lib/api-client";
+import { SESSION_COOKIE_NAME, setSessionMarker } from "@/lib/auth-cookie";
 import { clearClientAuthStorage, syncSessionScope } from "@/lib/auth-session";
 import { normalizeRole, type Role } from "@/lib/constants";
 
@@ -202,13 +209,18 @@ export const authService = {
   },
 
   logout: async () => {
-    try {
-      await apiPost<null>("/auth/logout");
-    } catch {
-      // Clear local credentials and caches even if the remote token already expired.
-    } finally {
-      clearClientAuthStorage(getBrowserQueryClient());
+    const hasSessionCookie =
+      typeof document !== "undefined" && document.cookie.includes(`${SESSION_COOKIE_NAME}=`);
+
+    if (getAuthToken() || hasSessionCookie) {
+      try {
+        await apiPost<null>("/auth/logout");
+      } catch {
+        // Clear local credentials and caches even if the remote token already expired.
+      }
     }
+
+    clearClientAuthStorage(getBrowserQueryClient());
   },
 
   forgotPassword: (email: string) =>
