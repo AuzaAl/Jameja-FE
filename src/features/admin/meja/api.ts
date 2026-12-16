@@ -31,6 +31,7 @@ export interface DiningTableDto {
   qr_token?: string | null;
   qr_payload?: string | null;
   qr_download_url?: string | null;
+  qr_scans_today?: number;
 }
 
 export interface DiningTableQrResponse {
@@ -80,8 +81,7 @@ export function mapDiningTableDtoToAdminItem(dto: DiningTableDto, index = 0): Ad
     areaGroup: inferAreaGroup(areaName),
     capacity: Number(dto.capacity ?? 4),
     status: dto.is_active ? "QR Aktif" : "Nonaktif",
-    // shortcut: BE DiningTableResource does not expose scan counters yet.
-    todayScans: 0,
+    todayScans: Number(dto.qr_scans_today ?? 0),
     floorStatus: mapTableStatusToFloorStatus(dto.status),
     x: typeof dto.pos_x === "number" ? dto.pos_x : 60 + col * 180,
     y: typeof dto.pos_y === "number" ? dto.pos_y : 60 + row * 140,

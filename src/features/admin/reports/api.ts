@@ -94,6 +94,7 @@ export interface ReportDateQuery {
   from?: string;
   to?: string;
   period?: "daily" | "monthly";
+  outlet_id?: number;
 }
 
 function formatRupiahCompact(amount: number): string {
@@ -387,6 +388,25 @@ function mapSourceToChannel(order: OrderDto): AdminTransaction["channel"] {
 
 function inferPaymentLabel(order: OrderDto): PaymentMethodType {
   if ((order.payment_status ?? "").toLowerCase() !== "paid") return "Belum Bayar";
+  const method = (order.primary_payment_method ?? "").toLowerCase();
+  if (method === "cash") return "Tunai";
+  if (method === "card" || method === "edc" || method === "debit" || method === "credit") {
+    return "Kartu Debit";
+  }
+  if (method === "transfer") return "Transfer";
+  if (method === "qris") return "QRIS";
+  if (order.primary_payment_method_label) {
+    const labelLower = order.primary_payment_method_label.toLowerCase();
+    if (labelLower.includes("tunai") || labelLower.includes("cash")) return "Tunai";
+    if (
+      labelLower.includes("debit") ||
+      labelLower.includes("kartu") ||
+      labelLower.includes("edc")
+    ) {
+      return "Kartu Debit";
+    }
+    if (labelLower.includes("transfer")) return "Transfer";
+  }
   return "QRIS";
 }
 

@@ -40,7 +40,7 @@ export function StaffDirectoryTable({
                 PIN POS
               </th>
               <th className="w-[150px] px-4 py-2.5 text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">
-                STATUS SHIFT
+                STATUS AKUN
               </th>
               <th className="w-[90px] px-5 py-2.5 text-right text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">
                 AKSI
@@ -86,19 +86,15 @@ export function StaffDirectoryTable({
                     {staff.pinDisplay}
                   </td>
 
-                  {/* STATUS SHIFT Column */}
                   <td className="px-4 py-2.5">
-                    {staff.status === "Online Shift" ? (
-                      <span className="border-specular-status inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-2.5 py-1 text-[11.5px] font-medium text-[#065F46] [--specular-color:#10B981]">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                        Online Shift
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F4F5] px-2.5 py-1 text-[11.5px] font-medium text-[#52525B]">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#71717A]" />
-                        Off-Duty
-                      </span>
-                    )}
+                    <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#18181B]">
+                      <span
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                          staff.isActive ? "bg-[#059669]" : "bg-[#A1A1AA]"
+                        }`}
+                      />
+                      <span>{staff.isActive ? "Aktif" : "Nonaktif"}</span>
+                    </span>
                   </td>
 
                   {/* AKSI Column */}

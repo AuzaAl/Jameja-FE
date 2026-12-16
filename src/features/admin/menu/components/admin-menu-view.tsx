@@ -146,9 +146,11 @@ export function AdminMenuView() {
 
       const payload = {
         menu_category_id: categoryId,
+        sku: item.sku?.trim() || null,
         name: item.name,
         description: item.description ?? null,
         price: item.sellingPrice,
+        cost_price: Number(item.costPrice ?? 0),
         is_available: item.status === "available",
       };
 

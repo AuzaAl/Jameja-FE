@@ -20,9 +20,7 @@ export function MenuKpiCards({ summary, onFilterChange }: MenuKpiCardsProps) {
         <StatKpiCard
           label="Total Menu"
           value={summary.totalMenu}
-          delta={`+${summary.totalChangePercent}%`}
-          deltaTone="positive"
-          hint="vs bln lalu · View Details ↗"
+          hint="Seluruh item katalog aktif & habis"
           icon={<Utensils className="h-4 w-4" />}
           className="h-full rounded-[16px] shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
         />
@@ -36,9 +34,7 @@ export function MenuKpiCards({ summary, onFilterChange }: MenuKpiCardsProps) {
         <StatKpiCard
           label="Menu Aktif"
           value={summary.activeMenu}
-          delta={`+${summary.activeChangePercent}%`}
-          deltaTone="positive"
-          hint="Siap Dipesan · View Details ↗"
+          hint="Tersedia di POS & QR Self-Order"
           icon={<BadgeCheck className="h-4 w-4" />}
           className="h-full rounded-[16px] shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
         />
@@ -52,9 +48,7 @@ export function MenuKpiCards({ summary, onFilterChange }: MenuKpiCardsProps) {
         <StatKpiCard
           label="Menu Sold Out"
           value={summary.soldOutMenu}
-          delta={`${summary.soldOutChangePercent}%`}
-          deltaTone="negative"
-          hint="vs mggu lalu · View Details ↗"
+          hint="Stok kosong sementara"
           icon={<PackageX className="h-4 w-4" />}
           className="h-full rounded-[16px] shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
         />
@@ -62,10 +56,8 @@ export function MenuKpiCards({ summary, onFilterChange }: MenuKpiCardsProps) {
 
       <StatKpiCard
         label="Rata-rata Margin"
-        value={`${summary.averageMarginPercent}%`}
-        delta={`+${summary.marginChangePercent}%`}
-        deltaTone="positive"
-        hint="Target 60%"
+        value={summary.averageMarginPercent > 0 ? `${summary.averageMarginPercent}%` : "—"}
+        hint="Dihitung otomatis dari HPP & harga jual"
         icon={<TrendingUp className="h-4 w-4" />}
         className="h-full rounded-[16px] shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
       />

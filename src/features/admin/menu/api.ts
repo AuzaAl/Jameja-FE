@@ -10,6 +10,7 @@ export interface MenuCategoryDto {
   slug: string;
   station: BeStationCode;
   station_label?: string | null;
+  icon?: string | null;
   sort_order: number;
   is_active: boolean;
   menus_count?: number;
@@ -25,10 +26,13 @@ export interface MenuDto {
     slug?: string;
     station?: BeStationCode;
     station_label?: string | null;
+    icon?: string | null;
   } | null;
+  sku?: string | null;
   name: string;
   description?: string | null;
   price: number;
+  cost_price?: number;
   station: BeStationCode;
   station_label?: string | null;
   is_available: boolean;
@@ -85,17 +89,22 @@ export function formatStationLabel(station: BeStationCode, stationLabel?: string
 
 export function mapMenuDtoToAdminItem(dto: MenuDto): AdminMenuItem {
   const isAvailable = Boolean(dto.is_available) && !dto.is_sold_out;
+  const sellingPrice = Number(dto.price ?? 0);
+  const costPrice = Number(dto.cost_price ?? 0);
+  const marginPercent =
+    sellingPrice > 0 && costPrice > 0
+      ? Math.max(0, Math.round(((sellingPrice - costPrice) / sellingPrice) * 100))
+      : 0;
 
   return {
     id: String(dto.id),
     categoryId: dto.menu_category_id,
-    // shortcut: BE MenuResource does not persist SKU or COGS/HPP fields yet.
-    sku: `MENU-${String(dto.id).padStart(3, "0")}`,
+    sku: dto.sku?.trim() || `MENU-${String(dto.id).padStart(3, "0")}`,
     name: dto.name,
     category: dto.category?.name ?? "Lainnya",
-    costPrice: 0,
-    sellingPrice: Number(dto.price ?? 0),
-    marginPercent: 0,
+    costPrice,
+    sellingPrice,
+    marginPercent,
     station: formatStationLabel(dto.station, dto.station_label ?? dto.category?.station_label),
     status: isAvailable ? "available" : "sold_out",
     image: dto.photo_url || FALLBACK_MENU_IMAGE,
@@ -134,11 +143,15 @@ export async function fetchMenus(): Promise<MenuDto[]> {
   return apiGet<MenuDto[]>("/menus");
 }
 
+export const fetchAdminMenus = fetchMenus;
+
 export async function createMenu(payload: {
   menu_category_id: number;
+  sku?: string | null;
   name: string;
   description?: string | null;
   price: number;
+  cost_price?: number;
   is_available?: boolean;
 }): Promise<MenuDto> {
   return apiPost<MenuDto>("/menus", payload);
@@ -148,9 +161,11 @@ export async function updateMenu(
   menuId: number | string,
   payload: {
     menu_category_id?: number;
+    sku?: string | null;
     name?: string;
     description?: string | null;
     price?: number;
+    cost_price?: number;
     is_available?: boolean;
   },
 ): Promise<MenuDto> {
@@ -188,6 +203,7 @@ export async function fetchMenuCategories(): Promise<MenuCategoryDto[]> {
 export async function createMenuCategory(payload: {
   name: string;
   station?: BeStationCode;
+  icon?: string | null;
   sort_order?: number;
   is_active?: boolean;
 }): Promise<MenuCategoryDto> {

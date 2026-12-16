@@ -23,12 +23,7 @@ export function RecentTransactionsTableCard({ orders = [] }: RecentTransactionsT
       }),
       amount: `Rp ${Math.round(order.total_amount).toLocaleString("id-ID")}`,
       status: order.status_label || order.status,
-      statusColor: isCancelled
-        ? "bg-[#FFE4E6] text-[#9F1239]"
-        : isServed
-          ? "bg-[#ECFDF5] text-[#059669]"
-          : "bg-[#FEF3C7] text-[#B45309]",
-      iconBg: isServed ? "bg-[#F4F4F5] text-zinc-500" : "bg-[#DBEAFE] text-[#2563EB]",
+      statusDot: isCancelled ? "bg-[#DC2626]" : isServed ? "bg-[#059669]" : "bg-[#F59E0B]",
     };
   });
 
@@ -75,12 +70,8 @@ export function RecentTransactionsTableCard({ orders = [] }: RecentTransactionsT
               }`}
             >
               {/* Order Details */}
-              <div className="flex min-w-0 items-center gap-2.5 pr-2">
-                <div
-                  className={`h-5 w-5 rounded-[6px] ${tx.iconBg} flex shrink-0 items-center justify-center`}
-                >
-                  <Receipt className="h-3 w-3" />
-                </div>
+              <div className="flex min-w-0 items-center gap-2 pr-2">
+                <Receipt className="h-3.5 w-3.5 shrink-0 text-[#71717A]" />
                 <span className="truncate text-[12.5px] font-normal text-[#111827]">{tx.id}</span>
               </div>
 
@@ -92,9 +83,8 @@ export function RecentTransactionsTableCard({ orders = [] }: RecentTransactionsT
 
               {/* Status */}
               <div>
-                <span
-                  className={`inline-flex h-[22px] items-center rounded-full px-2.5 text-[11.5px] font-medium ${tx.statusColor}`}
-                >
+                <span className="inline-flex items-center gap-1.5 text-[12px] font-medium whitespace-nowrap text-[#18181B]">
+                  <span className={`size-1.5 shrink-0 rounded-full ${tx.statusDot}`} />
                   {tx.status}
                 </span>
               </div>

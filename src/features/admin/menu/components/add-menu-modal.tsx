@@ -67,23 +67,9 @@ interface AddMenuModalProps {
   isSubmitting?: boolean;
 }
 
-const DEFAULT_CATEGORIES: MenuCategory[] = [
-  "Curries & Mains",
-  "Tandoor & Grill",
-  "Breads & Naan",
-  "Beverages",
-  "Appetizers & Snacks",
-  "Desserts",
-];
+const DEFAULT_CATEGORIES: MenuCategory[] = ["Makanan", "Minuman", "Camilan", "Dessert"];
 
-const STATIONS: KitchenStation[] = [
-  "Curry Station",
-  "Grill Station",
-  "Tandoor Station",
-  "Bar & Drinks",
-  "Fry Station",
-  "Dessert Station",
-];
+const STATIONS: KitchenStation[] = ["Dapur", "Bar"];
 
 interface FormProps {
   editItem?: AdminMenuItem | null;
@@ -111,7 +97,7 @@ function MenuForm({
     draftSnapshot?.category ??
     categoryOptions?.[0]?.name ??
     categories[0] ??
-    "Curries & Mains";
+    "Makanan";
   const matchedOption = categoryOptions?.find((cat) => cat.name === defaultCategory);
 
   const [name, setName] = useState(editItem?.name ?? draftSnapshot?.name ?? "");

@@ -24,16 +24,12 @@ interface ExportLaporanModalProps {
 
 type ExportFormat = "pdf" | "csv" | "xlsx";
 
-const SECTION_OPTIONS: Array<{
-  key: ExportSectionKey;
-  label: string;
-  meta: string;
-}> = [
-  { key: "kpi", label: "Ringkasan KPI Penjualan", meta: "4 metrik utama" },
-  { key: "dailyTrend", label: "Tren Pendapatan Harian", meta: "7 titik tanggal" },
-  { key: "categories", label: "Distribusi Kategori Menu", meta: "3 kategori" },
-  { key: "topMenus", label: "Top 5 Menu Terlaris", meta: "5 menu + margin" },
-  { key: "paymentChannels", label: "Saluran Pembayaran", meta: "QRIS, EDC, Tunai" },
+const SECTION_BASE: Array<{ key: ExportSectionKey; label: string }> = [
+  { key: "kpi", label: "Ringkasan KPI Penjualan" },
+  { key: "dailyTrend", label: "Tren Pendapatan Harian" },
+  { key: "categories", label: "Distribusi Kategori Menu" },
+  { key: "topMenus", label: "Top 5 Menu Terlaris" },
+  { key: "paymentChannels", label: "Saluran Pembayaran" },
 ];
 
 export function ExportLaporanModal({
@@ -67,7 +63,17 @@ export function ExportLaporanModal({
 
   if (!isOpen) return null;
 
-  const allSelected = selectedSections.length === SECTION_OPTIONS.length;
+  const sectionOptions = SECTION_BASE.map((item) => {
+    let meta = "";
+    if (item.key === "kpi") meta = `${reportData.kpis.length} metrik`;
+    else if (item.key === "dailyTrend") meta = `${reportData.dailyRevenue.length} titik tanggal`;
+    else if (item.key === "categories") meta = `${reportData.categories.length} kategori`;
+    else if (item.key === "topMenus") meta = `${reportData.topMenus.length} menu`;
+    else meta = `${reportData.paymentChannels.length} saluran`;
+    return { ...item, meta };
+  });
+
+  const allSelected = selectedSections.length === sectionOptions.length;
 
   const toggleSection = (key: ExportSectionKey) => {
     setSelectedSections((prev) =>
@@ -79,7 +85,7 @@ export function ExportLaporanModal({
     if (allSelected) {
       setSelectedSections([]);
     } else {
-      setSelectedSections(SECTION_OPTIONS.map((s) => s.key));
+      setSelectedSections(sectionOptions.map((s) => s.key));
     }
   };
 
@@ -226,7 +232,7 @@ export function ExportLaporanModal({
                     : "border-[#D4D4D8] bg-white hover:border-[#A1A1AA] hover:bg-zinc-50/70"
                 }`}
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#ECFDF5] font-mono text-[11px] font-bold text-[#065F46] ring-1 ring-[#A7F3D0]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-white font-mono text-[11px] font-bold text-[#18181B] ring-1 ring-[#E4E4E7]">
                   XLS
                 </div>
                 <div className="min-w-0 flex-1">
@@ -246,7 +252,7 @@ export function ExportLaporanModal({
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <span className="text-[12px] font-semibold text-[#18181B]">
-                Data yang Disertakan ({selectedSections.length}/{SECTION_OPTIONS.length})
+                Data yang Disertakan ({selectedSections.length}/{sectionOptions.length})
               </span>
               <button
                 type="button"
@@ -258,7 +264,7 @@ export function ExportLaporanModal({
             </div>
 
             <div className="divide-y divide-[#F4F4F5] overflow-hidden rounded-[12px] border border-[#E4E4E7] bg-white">
-              {SECTION_OPTIONS.map((opt) => {
+              {sectionOptions.map((opt) => {
                 const checked = selectedSections.includes(opt.key);
                 return (
                   <label

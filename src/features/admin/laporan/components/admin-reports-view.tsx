@@ -5,9 +5,9 @@ import dynamic from "next/dynamic";
 import { Printer, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
+
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminTopbar } from "@/features/admin/components/admin-topbar";
-import { buildReportPdfHtml, exportReportToPdf, type ReportExportPayload } from "../export-utils";
 import {
   downloadReportExport,
   fetchCategoriesReport,
@@ -21,11 +21,13 @@ import {
   mapTopMenusReport,
   resolveReportRange,
 } from "@/features/admin/reports/api";
+import { fetchManageableOutlets } from "@/features/admin/settings/api";
 import { useSession } from "@/features/auth/hooks";
 import { toApiError } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
+import { buildReportPdfHtml, exportReportToPdf, type ReportExportPayload } from "../export-utils";
 import { ReportsKpiCards } from "./reports-kpi-cards";
-import { ReportsToolbar } from "./reports-toolbar";
+import { ReportsToolbar, type CustomDateRange } from "./reports-toolbar";
 
 const SalesTrendCard = dynamic(() => import("./sales-trend-card").then((m) => m.SalesTrendCard), {
   loading: () => <Skeleton className="h-[580px] w-full rounded-[16px] bg-white/80" />,
@@ -44,61 +46,107 @@ const ExportLaporanModal = dynamic(
 export function AdminReportsView() {
   const { user, currentOutlet } = useSession();
   const [selectedPeriod, setSelectedPeriod] = useState("Bulan Ini");
-  const [customRange, setCustomRange] = useState<string | null>(null);
-  const [selectedOutletOverride, setSelectedOutletOverride] = useState<string | null>(null);
+  const [customDateRange, setCustomDateRange] = useState<CustomDateRange | null>(null);
+  const [selectedOutletId, setSelectedOutletId] = useState<number | null>(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [pdfPreviewPayload, setPdfPreviewPayload] = useState<ReportExportPayload | null>(null);
 
-  const range = useMemo(() => resolveReportRange(selectedPeriod), [selectedPeriod]);
-  const dateRange = customRange ?? range.label;
-  const selectedOutlet = selectedOutletOverride ?? currentOutlet?.name ?? "Outlet Aktif";
+  const outletsQuery = useQuery({
+    queryKey: queryKeys.outlets.list(),
+    queryFn: fetchManageableOutlets,
+    enabled: Boolean(currentOutlet?.id),
+    staleTime: 60_000,
+  });
+
+  const outlets = useMemo(() => outletsQuery.data ?? [], [outletsQuery.data]);
+  const effectiveOutletId = selectedOutletId ?? currentOutlet?.id ?? undefined;
+  const selectedOutletName =
+    outlets.find((o) => o.id === effectiveOutletId)?.name ?? currentOutlet?.name ?? "Outlet Aktif";
+
+  const resolvedRange = useMemo(() => {
+    if (customDateRange) {
+      const startLabel = new Date(`${customDateRange.from}T00:00:00`).toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "short",
+      });
+      const endLabel = new Date(`${customDateRange.to}T00:00:00`).toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+      return {
+        from: customDateRange.from,
+        to: customDateRange.to,
+        period: "daily" as const,
+        label: `${startLabel} - ${endLabel}`,
+      };
+    }
+    return resolveReportRange(selectedPeriod);
+  }, [customDateRange, selectedPeriod]);
 
   const queryParams = useMemo(
-    () => ({ from: range.from, to: range.to, period: range.period }),
-    [range.from, range.period, range.to],
+    () => ({
+      from: resolvedRange.from,
+      to: resolvedRange.to,
+      period: resolvedRange.period,
+      outlet_id: effectiveOutletId,
+    }),
+    [effectiveOutletId, resolvedRange.from, resolvedRange.period, resolvedRange.to],
   );
 
   const salesQuery = useQuery({
-    queryKey: queryKeys.reports.sales({
-      kind: "sales",
-      outletId: currentOutlet?.id,
-      ...queryParams,
-    }),
+    queryKey: queryKeys.reports.sales({ kind: "sales", ...queryParams }),
     queryFn: () => fetchSalesReport(queryParams),
-    enabled: Boolean(currentOutlet?.id),
+    enabled: Boolean(effectiveOutletId),
   });
 
   const menusQuery = useQuery({
     queryKey: queryKeys.reports.sales({
       kind: "menus",
-      outletId: currentOutlet?.id,
-      from: range.from,
-      to: range.to,
+      outletId: effectiveOutletId,
+      from: resolvedRange.from,
+      to: resolvedRange.to,
     }),
-    queryFn: () => fetchTopMenusReport({ from: range.from, to: range.to, limit: 5 }),
-    enabled: Boolean(currentOutlet?.id),
+    queryFn: () =>
+      fetchTopMenusReport({
+        from: resolvedRange.from,
+        to: resolvedRange.to,
+        outlet_id: effectiveOutletId,
+        limit: 5,
+      }),
+    enabled: Boolean(effectiveOutletId),
   });
 
   const categoriesQuery = useQuery({
     queryKey: queryKeys.reports.sales({
       kind: "categories",
-      outletId: currentOutlet?.id,
-      from: range.from,
-      to: range.to,
+      outletId: effectiveOutletId,
+      from: resolvedRange.from,
+      to: resolvedRange.to,
     }),
-    queryFn: () => fetchCategoriesReport({ from: range.from, to: range.to }),
-    enabled: Boolean(currentOutlet?.id),
+    queryFn: () =>
+      fetchCategoriesReport({
+        from: resolvedRange.from,
+        to: resolvedRange.to,
+        outlet_id: effectiveOutletId,
+      }),
+    enabled: Boolean(effectiveOutletId),
   });
 
   const paymentsQuery = useQuery({
     queryKey: queryKeys.reports.sales({
       kind: "payments",
-      outletId: currentOutlet?.id,
-      from: range.from,
-      to: range.to,
+      outletId: effectiveOutletId,
+      from: resolvedRange.from,
+      to: resolvedRange.to,
     }),
-    queryFn: () => fetchPaymentMethodsReport({ from: range.from, to: range.to }),
-    enabled: Boolean(currentOutlet?.id),
+    queryFn: () =>
+      fetchPaymentMethodsReport({
+        from: resolvedRange.from,
+        to: resolvedRange.to,
+        outlet_id: effectiveOutletId,
+      }),
+    enabled: Boolean(effectiveOutletId),
   });
 
   const kpis = useMemo(
@@ -147,19 +195,15 @@ export function AdminReportsView() {
 
   return (
     <div className="flex h-full min-w-0 flex-1 overflow-hidden bg-[#EEF0F4] font-sans antialiased select-none">
-      {/* Main Content Column */}
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[#EEF0F4]">
-        {/* Topbar Header */}
         <AdminTopbar
           greeting="Laporan Keuangan & Analitik Outlet"
           userName={user?.name}
           userRole={user?.role}
         />
 
-        {/* Dashboard Well / Content Scroll Area */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3.5 pb-3.5">
           <main className="flex min-h-0 flex-1 scrollbar-thin flex-col gap-4 overflow-y-auto rounded-[16px] bg-[#F5F6F8] p-4 lg:p-5">
-            {/* Row 1 · 4 KPI Metric Cards */}
             {salesQuery.isLoading ? (
               <div className="grid shrink-0 grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
                 {Array.from({ length: 4 }).map((_, idx) => (
@@ -170,31 +214,32 @@ export function AdminReportsView() {
               <ReportsKpiCards items={kpis} />
             )}
 
-            {/* Row 2 · Filter Toolbar */}
             <ReportsToolbar
-              selectedPeriod={selectedPeriod}
+              selectedPeriod={customDateRange ? "Kustom" : selectedPeriod}
               onPeriodChange={(next) => {
                 setSelectedPeriod(next);
-                setCustomRange(null);
+                setCustomDateRange(null);
               }}
-              dateRange={dateRange}
-              onDateRangeChange={setCustomRange}
-              selectedOutlet={selectedOutlet}
-              onOutletChange={setSelectedOutletOverride}
+              dateRange={resolvedRange.label}
+              currentFrom={resolvedRange.from}
+              currentTo={resolvedRange.to}
+              onApplyCustomRange={setCustomDateRange}
+              outlets={outlets.map((o) => ({ id: o.id, name: o.name }))}
+              selectedOutletId={effectiveOutletId}
+              selectedOutletName={selectedOutletName}
+              onOutletChange={setSelectedOutletId}
               onExport={() => setIsExportModalOpen(true)}
             />
 
-            {/* Row 3 · Tren Penjualan & Margin HPP Card */}
             <SalesTrendCard
               revenuePoints={trend.revenuePoints}
               volumeBars={trend.volumeBars}
               categoryDistribution={categoryDistribution}
-              dateRangeLabel={dateRange}
+              dateRangeLabel={resolvedRange.label}
               totalRevenueText={totalRevenueText}
               revenueChangeText={revenueChangeText}
             />
 
-            {/* Row 4 · Produk & Saluran Pembayaran Card */}
             <ProductsAndPaymentsCard
               topMenus={topMenus}
               paymentChannels={paymentChannels}
@@ -209,9 +254,9 @@ export function AdminReportsView() {
         <ExportLaporanModal
           isOpen={isExportModalOpen}
           onClose={() => setIsExportModalOpen(false)}
-          period={selectedPeriod}
-          dateRange={dateRange}
-          outlet={selectedOutlet}
+          period={customDateRange ? "Kustom" : selectedPeriod}
+          dateRange={resolvedRange.label}
+          outlet={selectedOutletName}
           reportData={{
             kpis,
             dailyRevenue: trend.revenuePoints,
@@ -267,14 +312,14 @@ export function AdminReportsView() {
               <button
                 type="button"
                 onClick={() => setPdfPreviewPayload(null)}
-                className="h-10 cursor-pointer rounded-[10px] border border-zinc-200 px-4 text-[13px] font-semibold text-[#09090B] transition hover:bg-zinc-50"
+                className="h-10 cursor-pointer rounded-[10px] border border-zinc-200 px-4 text-[13px] font-semibold whitespace-nowrap text-[#09090B] transition hover:bg-zinc-50"
               >
                 Tutup
               </button>
               <button
                 type="button"
                 onClick={() => exportReportToPdf(pdfPreviewPayload)}
-                className="border-specular-primary flex h-10 cursor-pointer items-center gap-1.5 rounded-[10px] bg-[#09090B] px-4 text-[13px] font-semibold text-white transition hover:bg-zinc-800"
+                className="border-specular-primary flex h-10 cursor-pointer items-center gap-1.5 rounded-[10px] bg-[#09090B] px-4 text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-zinc-800"
               >
                 <Printer className="size-4" />
                 <span>Cetak / Simpan PDF</span>

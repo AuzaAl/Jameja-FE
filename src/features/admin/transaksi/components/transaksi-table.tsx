@@ -1,6 +1,10 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import {
+  PaymentMethodBrandBadge,
+  resolveMethodBrandKind,
+} from "@/components/shared/payment-brand-logos";
 import { formatRupiah } from "../data";
 import type { AdminTransaction, TransactionStatus } from "../types";
 
@@ -141,7 +145,14 @@ export function TransaksiTable({
 
                     {/* METODE */}
                     <td className="px-4 py-2.5 text-[12.5px] font-medium text-[#52525B]">
-                      {tx.paymentMethod}
+                      <div className="inline-flex items-center gap-2 whitespace-nowrap">
+                        <PaymentMethodBrandBadge
+                          kind={resolveMethodBrandKind(tx.paymentMethod)}
+                          bankName={tx.paymentMethod}
+                          size="xs"
+                        />
+                        <span>{tx.paymentMethod}</span>
+                      </div>
                     </td>
 
                     {/* TOTAL */}

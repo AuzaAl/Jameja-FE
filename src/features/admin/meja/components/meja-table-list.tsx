@@ -1,8 +1,7 @@
 "use client";
 
-import type { CSSProperties } from "react";
 import type { AdminTableItem } from "../types";
-import { TABLE_STATUS_THEMES, getTableVisualStatus } from "../status-themes";
+import { getTableVisualStatus } from "../status-themes";
 
 interface MejaTableListProps {
   tables: AdminTableItem[];
@@ -26,100 +25,96 @@ export function MejaTableList({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col select-none">
-      {/* Table Header (Figcraft: size 984x37, bg #FAFAFA, pad 12px 20px) */}
-      <div className="flex items-center justify-between border-y border-[#E4E4E7] bg-[#FAFAFA] px-5 py-3 text-[11px] font-semibold tracking-wider text-[#71717A]">
-        <div className="w-[230px]">MEJA</div>
-        <div className="w-[210px]">AREA / ZONA</div>
-        <div className="w-[130px]">KAPASITAS</div>
-        <div className="w-[140px]">STATUS QR</div>
-        <div className="w-[120px]">SCAN HARI INI</div>
-        <div className="w-[104px] shrink-0 text-right">AKSI</div>
-      </div>
-
-      {/* Table Rows */}
-      <div className="flex-1 divide-y divide-[#F4F4F5] overflow-y-auto">
-        {tables.length === 0 ? (
-          <div className="flex flex-col items-center justify-center p-12 text-center text-[#71717A]">
-            <span className="text-[14px] font-medium">Tidak ada meja ditemukan</span>
-            <span className="mt-1 text-[12px] text-[#A1A1AA]">
-              Coba gunakan kata kunci pencarian atau filter lain.
-            </span>
+      <div className="flex min-h-0 flex-1 flex-col overflow-x-auto">
+        <div className="flex min-w-[780px] flex-1 flex-col">
+          {/* Table Header */}
+          <div className="flex items-center justify-between border-y border-[#E4E4E7] bg-[#FAFAFA] px-5 py-3 text-[11px] font-semibold tracking-wider text-[#71717A]">
+            <div className="w-[230px]">MEJA</div>
+            <div className="w-[210px]">AREA / ZONA</div>
+            <div className="w-[130px]">KAPASITAS</div>
+            <div className="w-[140px]">STATUS QR</div>
+            <div className="w-[120px]">SCAN HARI INI</div>
+            <div className="w-[104px] shrink-0 text-right">AKSI</div>
           </div>
-        ) : (
-          tables.map((table) => {
-            const isActive = table.status === "QR Aktif";
-            const visualStatus = getTableVisualStatus(table);
-            const theme = TABLE_STATUS_THEMES[visualStatus];
 
-            return (
-              <div
-                key={table.id}
-                className="flex h-[58px] items-center justify-between px-5 py-3 transition-colors hover:bg-[#FAFAFA]"
-              >
-                {/* Col Meja (single-line padded code pill + table name) */}
-                <div className="flex w-[230px] min-w-0 items-center gap-3">
-                  <div
-                    title={`Status Denah: ${visualStatus}`}
-                    style={
-                      {
-                        backgroundColor: theme.bodyBg,
-                        color: theme.codeColor,
-                        "--specular-color": theme.strokeTop,
-                      } as CSSProperties
-                    }
-                    className="border-specular-status inline-flex h-[38px] min-w-[60px] shrink-0 items-center justify-center rounded-[10px] px-2.5 text-[12px] font-semibold tracking-tight whitespace-nowrap tabular-nums transition-colors"
-                  >
-                    {table.code}
-                  </div>
-                  <span className="truncate text-[14px] font-semibold text-[#09090B]">
-                    {table.name}
-                  </span>
-                </div>
-
-                {/* Col Area */}
-                <div className="w-[210px] truncate text-[13px] font-medium text-[#18181B]">
-                  {table.area}
-                </div>
-
-                {/* Col Cap (Figcraft: width 130px, text 13px Regular #52525B) */}
-                <div className="w-[130px] text-[13px] font-normal text-[#52525B]">
-                  {table.capacity} Kursi
-                </div>
-
-                {/* Col QR (Figcraft: width 140px, badge 80x23 rounded-full, text 12px Medium) */}
-                <div className="w-[140px]">
-                  {isActive ? (
-                    <div className="inline-flex h-[23px] items-center gap-1.5 rounded-full bg-[#ECFDF5] px-2.5 text-[12px] font-medium text-[#065F46]">
-                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#065F46]" />
-                      <span>QR Aktif</span>
-                    </div>
-                  ) : (
-                    <div className="inline-flex h-[23px] items-center gap-1.5 rounded-full bg-[#F4F4F5] px-2.5 text-[12px] font-medium text-[#52525B]">
-                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#52525B]" />
-                      <span>Nonaktif</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Col Scans (Figcraft: width 120px, text 13px Medium #52525B) */}
-                <div className="w-[120px] text-[13px] font-medium text-[#52525B]">
-                  {table.todayScans}&times;
-                </div>
-
-                {/* Col Action (Figcraft: width 104px shrink-0 text-right, btn rounded 8px) */}
-                <div className="w-[104px] shrink-0 text-right whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => onSelectTableQr(table)}
-                    className="border-specular-neutral inline-flex h-[29px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] bg-white px-3 text-[12px] font-medium whitespace-nowrap text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
-                  >
-                    QR &amp; Detail
-                  </button>
-                </div>
+          {/* Table Rows */}
+          <div className="flex-1 divide-y divide-[#F4F4F5] overflow-y-auto">
+            {tables.length === 0 ? (
+              <div className="flex flex-col items-center justify-center p-12 text-center text-[#71717A]">
+                <span className="text-[14px] font-medium">Tidak ada meja ditemukan</span>
+                <span className="mt-1 text-[12px] text-[#A1A1AA]">
+                  Coba gunakan kata kunci pencarian atau filter lain.
+                </span>
               </div>
-            );
-          })
-        )}
+            ) : (
+              tables.map((table) => {
+                const isActive = table.status === "QR Aktif";
+                const visualStatus = getTableVisualStatus(table);
+                const statusDotColor =
+                  visualStatus === "Terisi"
+                    ? "bg-[#2563EB]"
+                    : visualStatus === "Billing"
+                      ? "bg-[#F59E0B]"
+                      : visualStatus === "Reserved"
+                        ? "bg-[#71717A]"
+                        : "bg-[#059669]";
+
+                return (
+                  <div
+                    key={table.id}
+                    className="flex h-[58px] items-center justify-between px-5 py-3 transition-colors hover:bg-[#FAFAFA]"
+                  >
+                    <div className="flex w-[230px] min-w-0 items-center gap-3">
+                      <div
+                        title={`Status Denah: ${visualStatus}`}
+                        className="border-specular-neutral inline-flex h-[34px] min-w-[60px] shrink-0 items-center justify-center gap-1.5 rounded-[8px] bg-white px-2.5 font-mono text-[12px] font-semibold tracking-tight whitespace-nowrap text-[#09090B] tabular-nums"
+                      >
+                        <span className={`size-1.5 shrink-0 rounded-full ${statusDotColor}`} />
+                        <span>{table.code}</span>
+                      </div>
+                      <span className="truncate text-[14px] font-semibold text-[#09090B]">
+                        {table.name}
+                      </span>
+                    </div>
+
+                    <div className="w-[210px] truncate text-[13px] font-medium text-[#18181B]">
+                      {table.area}
+                    </div>
+
+                    <div className="w-[130px] text-[13px] font-normal text-[#52525B]">
+                      {table.capacity} Kursi
+                    </div>
+
+                    <div className="w-[140px]">
+                      <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#18181B]">
+                        <span
+                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                            isActive ? "bg-[#059669]" : "bg-[#A1A1AA]"
+                          }`}
+                        />
+                        <span>{isActive ? "QR Aktif" : "Nonaktif"}</span>
+                      </span>
+                    </div>
+
+                    <div className="w-[120px] font-mono text-[13px] font-medium text-[#52525B] tabular-nums">
+                      {table.todayScans}&times;
+                    </div>
+
+                    <div className="w-[104px] shrink-0 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => onSelectTableQr(table)}
+                        className="border-specular-neutral inline-flex h-[29px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] bg-white px-3 text-[12px] font-medium whitespace-nowrap text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-95"
+                      >
+                        QR &amp; Detail
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Table Footer (Figcraft: size 984x47, pad 12px 20px) */}

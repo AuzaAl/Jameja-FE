@@ -27,11 +27,11 @@ export function TransaksiKpiCards({ transactions, onQuickFilter }: TransaksiKpiC
         className="text-left transition-transform active:scale-[0.99]"
       >
         <StatKpiCard
-          label="Total Omzet Hari Ini"
+          label="Total Omzet Lunas"
           value={<AnimatedCounter value={formatRupiah(totalRevenueRp)} />}
-          delta="+14.2%"
-          deltaTone="positive"
-          hint="Dari transaksi lunas · Hari ini"
+          delta={`${transactions.length} order`}
+          deltaTone="neutral"
+          hint="Akumulasi transaksi lunas tercatat"
           icon={<Wallet className="h-4 w-4" />}
           className="h-full rounded-[16px] shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
         />
@@ -45,9 +45,7 @@ export function TransaksiKpiCards({ transactions, onQuickFilter }: TransaksiKpiC
         <StatKpiCard
           label="Transaksi Lunas"
           value={<AnimatedCounter value={paidOrders.length} />}
-          delta="+8.5%"
-          deltaTone="positive"
-          hint="QRIS, Tunai, Debit & Transfer"
+          hint="QRIS, Tunai, Kartu & Transfer"
           icon={<CheckCircle2 className="h-4 w-4" />}
           className="h-full rounded-[16px] shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
         />
@@ -77,9 +75,7 @@ export function TransaksiKpiCards({ transactions, onQuickFilter }: TransaksiKpiC
         <StatKpiCard
           label="Void & Refund"
           value={<AnimatedCounter value={voidRefundOrders.length} />}
-          delta="Terotorisasi"
-          deltaTone={voidRefundOrders.length > 0 ? "negative" : "neutral"}
-          hint="Memerlukan PIN Supervisor"
+          hint="Tercatat di log audit supervisor"
           icon={<RotateCcw className="h-4 w-4" />}
           className="h-full rounded-[16px] shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
         />

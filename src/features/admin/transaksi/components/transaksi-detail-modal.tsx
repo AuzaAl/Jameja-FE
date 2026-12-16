@@ -2,6 +2,10 @@
 
 import { useEffect } from "react";
 import { X, Printer, CheckCircle2, AlertTriangle } from "lucide-react";
+import {
+  PaymentMethodBrandBadge,
+  resolveMethodBrandKind,
+} from "@/components/shared/payment-brand-logos";
 import { formatRupiah } from "../data";
 import type { AdminTransaction } from "../types";
 
@@ -83,9 +87,16 @@ export function TransaksiDetailModal({
             </div>
             <div>
               <span className="text-[#71717A]">Metode Pembayaran</span>
-              <p className="font-semibold text-[#09090B]">
-                {transaction.paymentMethod} · {transaction.status}
-              </p>
+              <div className="mt-0.5 flex items-center gap-2 font-semibold text-[#09090B]">
+                <PaymentMethodBrandBadge
+                  kind={resolveMethodBrandKind(transaction.paymentMethod)}
+                  bankName={transaction.paymentMethod}
+                  size="xs"
+                />
+                <span>
+                  {transaction.paymentMethod} · {transaction.status}
+                </span>
+              </div>
             </div>
           </div>
 

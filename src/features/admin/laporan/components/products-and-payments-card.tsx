@@ -4,9 +4,12 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
-import { ArrowUp } from "lucide-react";
 import { motion } from "motion/react";
 import { AnimatedCounter } from "@/components/shared/animated-counter";
+import {
+  PaymentMethodBrandBadge,
+  resolveMethodBrandKind,
+} from "@/components/shared/payment-brand-logos";
 import type { TopMenuItem, PaymentChannelItem } from "../types";
 
 interface ProductsAndPaymentsCardProps {
@@ -23,8 +26,8 @@ function formatRupiah(amount: number): string {
 export function ProductsAndPaymentsCard({
   topMenus,
   paymentChannels,
-  totalRevenueText = "Rp 84.520.000",
-  revenueChangeText = "+12.4%",
+  totalRevenueText = "Rp 0",
+  revenueChangeText = "0 Order",
 }: ProductsAndPaymentsCardProps) {
   const [hoveredChannel, setHoveredChannel] = useState<string | null>(null);
 
@@ -118,15 +121,14 @@ export function ProductsAndPaymentsCard({
         {/* Payment Channel Breakdown Card */}
         <div className="border-specular-neutral flex flex-col gap-3.5 rounded-[12px] bg-[#FAFAFA] p-5">
           {/* Metric Row */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-baseline gap-2.5">
             <AnimatedCounter
               value={totalRevenueText}
               className="text-[24px] font-semibold tracking-tight text-[#09090B]"
             />
-            <div className="flex h-[23px] items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 text-[12px] font-semibold text-[#065F46]">
-              <span>{revenueChangeText}</span>
-              <ArrowUp className="h-3 w-3 stroke-[2.5]" />
-            </div>
+            <span className="text-[12.5px] font-medium text-[#52525B] tabular-nums">
+              {revenueChangeText}
+            </span>
           </div>
 
           {/* Subtitle */}
@@ -152,9 +154,14 @@ export function ProductsAndPaymentsCard({
                       style={{ background: ch.gradient ?? ch.color }}
                       className="h-2 w-2 shrink-0 rounded-full"
                     />
+                    <PaymentMethodBrandBadge
+                      kind={resolveMethodBrandKind(ch.name)}
+                      bankName={ch.name}
+                      size="xs"
+                    />
                     <span>{ch.name}</span>
                   </div>
-                  <div className="pl-3.5 text-[12px] font-normal text-[#475569]">
+                  <div className="pl-3.5 text-[12px] font-normal text-[#475569] tabular-nums">
                     {formatRupiah(ch.amount)} ({ch.percentage}%)
                   </div>
                 </div>

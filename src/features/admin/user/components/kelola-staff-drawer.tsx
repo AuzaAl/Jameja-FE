@@ -85,7 +85,7 @@ function KelolaStaffForm({ staff, onClose, onSave, onDeactivate }: KelolaStaffFo
         <div className="flex flex-col">
           <h3 className="text-[15px] font-semibold text-[#09090B]">Kelola Akun Staff</h3>
           <p className="text-[12px] font-normal text-[#71717A]">
-            Atur peran PRD, PIN POS, dan status aktif outlet.
+            Atur peran akses, PIN POS, dan status aktif outlet.
           </p>
         </div>
         <button
@@ -129,9 +129,9 @@ function KelolaStaffForm({ staff, onClose, onSave, onDeactivate }: KelolaStaffFo
           </div>
         </div>
 
-        {/* Field: Peran / Role (PRD) */}
+        {/* Field: Peran / Role */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-[12px] font-medium text-[#18181B]">Peran / Role (PRD)</label>
+          <label className="text-[12px] font-medium text-[#18181B]">Peran / Role</label>
           <div className="flex items-center gap-1.5">
             {roles.map((r) => {
               const isSelected = roleType === r;
@@ -194,7 +194,7 @@ function KelolaStaffForm({ staff, onClose, onSave, onDeactivate }: KelolaStaffFo
           <div className="flex flex-col">
             <span className="text-[13px] font-semibold text-[#09090B]">Status Akun Aktif</span>
             <span className="text-[11.5px] font-normal text-[#71717A]">
-              Izinkan login di POS Senopati #01
+              Izinkan staff login pada terminal POS outlet aktif
             </span>
           </div>
 

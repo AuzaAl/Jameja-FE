@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUp } from "lucide-react";
 import { motion } from "motion/react";
 import { AnimatedCounter } from "@/components/shared/animated-counter";
 import {
@@ -108,10 +107,9 @@ export function SalesTrendCard({
               className="text-[20px] font-semibold text-[#09090B]"
             />
           </div>
-          <div className="flex h-[23px] items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 text-[12px] font-semibold text-[#065F46]">
-            <span>{revenueChangeText}</span>
-            <ArrowUp className="h-3 w-3 stroke-[2.5]" />
-          </div>
+          <span className="text-[12px] font-medium whitespace-nowrap text-[#52525B] tabular-nums">
+            {revenueChangeText}
+          </span>
         </div>
 
         {/* Interactive Recharts Area Chart */}
@@ -189,11 +187,11 @@ export function SalesTrendCard({
               {avgVolumeOrders.toLocaleString("id-ID")}/hari
             </span>
           </div>
-          <div className="flex h-[23px] items-center rounded-[6px] bg-gradient-to-r from-[#1D4ED8] to-[#2563EB] px-3 text-[12px] font-medium text-white tabular-nums shadow-2xs">
+          <span className="text-[12px] font-medium whitespace-nowrap text-[#52525B] tabular-nums">
             {peakVolumeBar
               ? `Puncak: ${peakVolumeBar.orderCount.toLocaleString("id-ID")} Order (${peakVolumeBar.dayName})`
               : "Belum ada transaksi"}
-          </div>
+          </span>
         </div>
 
         {/* Interactive Recharts Bar Chart */}
