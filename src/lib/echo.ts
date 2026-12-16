@@ -40,6 +40,10 @@ export const channels = {
   waiter: (outletId: string | number) => `outlet.${outletId}.waiter`,
   /** Per-user Laravel notification channel. */
   user: (userId: string | number) => `App.Models.User.${userId}`,
+  /** Public unguessable QR table session channel for customer self-order updates. */
+  qrSession: (qrSessionToken: string) => `qr.session.${qrSessionToken}`,
+  /** Public menu availability channel (sold-out / restocked sync). */
+  catalogMenu: () => "catalog.menu",
 } as const;
 
 /**
@@ -56,6 +60,7 @@ export const events = {
   serviceRequested: ".service.requested",
   serviceRequestUpdated: ".service.request.updated",
   tableStatusChanged: ".table.status.changed",
+  menuAvailabilityChanged: ".menu.availability.changed",
 } as const;
 
 function createEcho(): Echo<"reverb"> {

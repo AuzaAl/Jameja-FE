@@ -3,105 +3,73 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
+
+import { useQrRoute } from "@/features/customer/qr-context";
 
 export interface SoldOutViewProps {
   tableId?: string;
 }
 
-export function SoldOutView({ tableId = "T-4" }: SoldOutViewProps) {
+export function SoldOutView({ tableId = "" }: SoldOutViewProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const qrRoute = useQrRoute(tableId);
+  const itemName = searchParams.get("item");
 
   return (
-    <div className="relative min-h-dvh bg-[#FAFAFA] text-[#09090B]">
-      <div className="pointer-events-none select-none" aria-hidden="true">
-        <header className="flex h-14 items-center justify-between border-b border-zinc-200/80 bg-white px-4">
-          <div className="flex size-9 items-center justify-center rounded-xl text-zinc-700">
-            <ChevronLeft className="size-5" />
-          </div>
-          <h1 className="text-[16px] font-semibold tracking-tight text-[#09090B]">Keranjang</h1>
-          <div className="size-9" />
-        </header>
+    <div className="relative flex min-h-dvh flex-col bg-[#FAFAFA] text-[#09090B] antialiased">
+      <header className="flex h-14 items-center justify-between border-b border-zinc-200/80 bg-white px-4">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="flex size-9 items-center justify-center rounded-xl text-zinc-700"
+          aria-label="Kembali"
+        >
+          <ChevronLeft className="size-5" />
+        </button>
+        <h1 className="text-[16px] font-semibold tracking-tight text-[#09090B]">Stok Menu</h1>
+        <div className="size-9" />
+      </header>
 
-        <main className="space-y-3 p-4">
-          <div className="border-specular-neutral flex h-[62px] items-center justify-between rounded-[14px] bg-white px-3.5 shadow-2xs">
-            <div className="space-y-0.5">
-              <span className="text-[13.5px] font-semibold text-[#09090B]">
-                Butter Chicken Masala
-              </span>
-              <p className="text-[11.5px] text-zinc-500">Rp 116.000</p>
-            </div>
-            <span className="rounded-full bg-[#F4F4F5] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#09090B]">
-              x2
-            </span>
-          </div>
-
-          <div className="border-specular-neutral flex h-[62px] items-center justify-between rounded-[14px] bg-white px-3.5 shadow-2xs">
-            <div className="space-y-0.5">
-              <span className="text-[13.5px] font-semibold text-[#09090B]">Garlic Butter Naan</span>
-              <p className="text-[11.5px] text-zinc-500">Rp 18.000</p>
-            </div>
-            <span className="rounded-full bg-[#F4F4F5] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#09090B]">
-              x1
-            </span>
-          </div>
-
-          <div className="border-specular-neutral flex h-[62px] items-center justify-between rounded-[14px] bg-white px-3.5 shadow-2xs">
-            <div className="space-y-0.5">
-              <span className="text-[13.5px] font-semibold text-[#09090B]">Mango Lassi Dingin</span>
-              <p className="text-[11.5px] text-zinc-500">Rp 22.000</p>
-            </div>
-            <span className="rounded-full bg-[#F4F4F5] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#09090B]">
-              x1
-            </span>
-          </div>
-        </main>
-      </div>
-
-      <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]">
-        <div className="border-specular-neutral flex w-full max-w-[342px] animate-in flex-col items-center gap-4 rounded-[28px] bg-white px-[22px] py-[28px] text-center shadow-2xl duration-200 zoom-in-95">
-          <div className="relative size-[110px] shrink-0 select-none">
-            <Image
-              src="/images/cat-chef-empty-pot.png"
-              alt="Stok Habis di Dapur"
-              fill
-              sizes="110px"
-              priority
-              className="object-contain"
-            />
-          </div>
-
-          <div className="inline-flex items-center justify-center rounded-[6px] bg-[#F4F4F5] px-2.5 py-1 text-[11.5px] font-semibold text-[#3F3F46]">
-            Stok Habis di Dapur
-          </div>
-
-          <div className="space-y-1.5">
-            <h2 className="text-[17px] font-semibold tracking-tight text-[#09090B]">
-              Wah, Hidangan Baru Saja Habis!
-            </h2>
-            <p className="mx-auto max-w-[296px] text-[12.5px] leading-relaxed text-[#52525B]">
-              Butter Chicken Masala baru saja ludes di dapur sebelum pesananmu terkirim. Tenang,
-              masih banyak menu lezat lainnya!
-            </p>
-          </div>
-
-          <div className="pt-1">
-            <Link
-              href={`/qr/${tableId}/cart` as Route}
-              onClick={(e) => {
-                if (window.history.length > 1) {
-                  e.preventDefault();
-                  router.back();
-                }
-              }}
-              className="text-[12.5px] font-medium text-[#71717A] underline underline-offset-4 transition-colors hover:text-[#09090B]"
-            >
-              Tutup &amp; Kembali ke Keranjang
-            </Link>
-          </div>
+      <main className="flex flex-1 flex-col items-center justify-center gap-5 px-6 pb-16 text-center">
+        <div className="relative size-[120px] shrink-0 select-none">
+          <Image
+            src="/images/cat-chef-empty-pot.png"
+            alt="Stok Habis di Dapur"
+            fill
+            sizes="120px"
+            priority
+            className="object-contain"
+          />
         </div>
-      </div>
+
+        <div className="space-y-1.5">
+          <p className="text-[12px] font-medium text-[#71717A]">Stok Habis di Dapur</p>
+          <h2 className="text-[18px] font-semibold tracking-tight text-[#09090B]">
+            Hidangan Baru Saja Habis
+          </h2>
+          <p className="mx-auto max-w-[300px] text-[13px] leading-relaxed text-[#52525B]">
+            {itemName
+              ? `${itemName} baru saja habis di dapur sebelum pesananmu terkirim. Silakan pilih menu lain yang tersedia.`
+              : "Salah satu menu di keranjangmu baru saja habis di dapur sebelum pesanan terkirim. Silakan periksa kembali keranjangmu."}
+          </p>
+        </div>
+
+        <Link
+          href={qrRoute.buildPath("cart") as Route}
+          onClick={(e) => {
+            if (window.history.length > 1) {
+              e.preventDefault();
+              router.back();
+            }
+          }}
+          className="border-specular-neutral inline-flex h-10 items-center justify-center rounded-xl bg-white px-5 text-[13px] font-semibold whitespace-nowrap text-[#09090B] shadow-2xs transition hover:bg-zinc-50 active:scale-98"
+        >
+          Kembali ke Keranjang
+        </Link>
+      </main>
     </div>
   );
 }

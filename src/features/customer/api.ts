@@ -1,8 +1,40 @@
 import type { AxiosRequestConfig } from "axios";
 
 import { FALLBACK_MENU_IMAGE } from "@/features/admin/menu/api";
-import { apiGet, apiPost, toApiError, withIdempotency } from "@/lib/api-client";
+import { apiDelete, apiGet, apiPost, toApiError, withIdempotency } from "@/lib/api-client";
 import type { CustomerCartItem, CustomerMenuItem } from "./types";
+
+export interface QrOutletDto {
+  id: number;
+  name: string;
+  slug: string;
+  address?: string | null;
+  phone?: string | null;
+  operating_hours?: string | null;
+}
+
+export interface QrSettingsDto {
+  tax_percent: number;
+  service_charge_percent: number;
+  rounding_increment: number;
+  pay_at_end: boolean;
+  enabled_payment_methods: string[];
+  wifi_info?: string | null;
+}
+
+export interface QrPromoBannerDto {
+  id: number;
+  outlet_id: number | null;
+  title: string;
+  subtitle?: string | null;
+  badge_text?: string | null;
+  image_url?: string | null;
+  target_menu_id?: number | null;
+  target_menu_name?: string | null;
+  voucher_code?: string | null;
+  sort_order: number;
+  is_active: boolean;
+}
 
 export interface QrTableDto {
   id: number;
@@ -13,6 +45,7 @@ export interface QrTableDto {
   status_label?: string;
   is_grouped?: boolean;
   area?: { id: number; name: string } | null;
+  outlet?: { id: number; name: string; slug: string } | null;
 }
 
 export interface QrMenuDto {
@@ -30,6 +63,8 @@ export interface QrCategoryDto {
   id: number;
   name: string;
   slug: string;
+  station?: "kitchen" | "bar";
+  icon?: string | null;
   sort_order: number;
   menus: QrMenuDto[];
 }
@@ -55,7 +90,10 @@ export interface QrOrderDto {
   payment_status_label?: string;
   subtotal: number;
   discount_amount: number;
+  voucher_code?: string | null;
+  service_charge_percent?: number;
   service_charge_amount: number;
+  tax_percent?: number;
   tax_amount: number;
   rounding_amount: number;
   total_amount: number;
@@ -85,56 +123,89 @@ export interface QrPaymentDto {
   created_at: string;
 }
 
+export interface QrServiceRequestDto {
+  id: number;
+  type: "call_waiter" | "request_bill";
+  status: "pending" | "completed" | "cancelled";
+  notes?: string | null;
+  request_count?: number;
+  created_at: string;
+}
+
+export interface QrNotificationDto {
+  id: string;
+  category: string;
+  title: string;
+  message: string;
+  timestamp: string;
+  kind: "order" | "kitchen" | "bill" | "service" | "promo";
+  action_path?: string | null;
+}
+
+export interface QrNotificationsResponse {
+  table_code: string;
+  unread_count: number;
+  notifications: QrNotificationDto[];
+}
+
 export interface QrMenuResponse {
   table: QrTableDto;
+  outlet?: QrOutletDto | null;
+  settings?: QrSettingsDto | null;
+  promos?: QrPromoBannerDto[];
   categories: QrCategoryDto[];
 }
 
 export interface QrSessionResponse {
   table: QrTableDto;
+  outlet?: QrOutletDto | null;
+  settings?: QrSettingsDto | null;
   session: QrOrderDto | null;
   latest_payment: QrPaymentDto | null;
+  pending_service_requests?: QrServiceRequestDto[];
 }
 
-export function mapCategoryNameToCustomerBucket(name: string): CustomerMenuItem["category"] {
-  const normalized = name.toLowerCase();
-  if (
-    normalized.includes("minum") ||
-    normalized.includes("bever") ||
-    normalized.includes("drink") ||
-    normalized.includes("coffee") ||
-    normalized.includes("tea")
-  ) {
-    return "Minuman";
-  }
-  if (normalized.includes("roti") || normalized.includes("naan") || normalized.includes("bread")) {
-    return "Roti";
-  }
-  if (
-    normalized.includes("camil") ||
-    normalized.includes("snack") ||
-    normalized.includes("appetizer")
-  ) {
-    return "Camilan";
-  }
-  if (normalized.includes("dessert") || normalized.includes("manis")) {
-    return "Lainnya";
-  }
-  return "Makanan";
+export interface QrResolveResponse {
+  token: string;
+  outlet: QrOutletDto;
+  table: QrTableDto;
+  settings: QrSettingsDto;
+}
+
+export interface QrVoucherDto {
+  id: number;
+  code: string;
+  name: string;
+  description?: string | null;
+  type: "fixed" | "percent";
+  value: number;
+  max_discount?: number | null;
+  min_order_amount: number;
+}
+
+export interface QrVoucherValidationResponse {
+  voucher: QrVoucherDto;
+  discount_amount: number;
+}
+
+export function mapCategoryNameToCustomerBucket(name: string): string {
+  return name.trim() || "Lainnya";
 }
 
 export function mapQrCategoriesToCustomerMenu(categories: QrCategoryDto[]): CustomerMenuItem[] {
   const result: CustomerMenuItem[] = [];
   for (const cat of categories) {
-    const mappedCat = mapCategoryNameToCustomerBucket(cat.name);
     for (const menu of cat.menus ?? []) {
       result.push({
         id: String(menu.id),
         slug: String(menu.id),
         name: menu.name,
-        category: mappedCat,
+        category: cat.name,
+        categoryId: cat.id,
+        categorySlug: cat.slug,
+        station: cat.station,
         price: Number(menu.price ?? 0),
-        description: menu.description?.trim() || cat.name,
+        description: menu.description?.trim() || "",
         image: menu.photo_url || FALLBACK_MENU_IMAGE,
         isSoldOut: !menu.is_available || menu.is_sold_out,
         tag: cat.name,
@@ -146,7 +217,7 @@ export function mapQrCategoriesToCustomerMenu(categories: QrCategoryDto[]): Cust
 
 export function formatCartItemNotes(item: CustomerCartItem): string | null {
   const parts: string[] = [];
-  if (item.portion?.name && !item.portion.isDefault) {
+  if (item.portion?.name && !item.portion.isDefault && item.portion.name !== "Reguler") {
     parts.push(`Porsi: ${item.portion.name}`);
   }
   if (typeof item.spicyLevel === "number" && item.spicyLevel > 0) {
@@ -233,6 +304,28 @@ function withQrSessionHeader(token: string, config?: AxiosRequestConfig): AxiosR
   };
 }
 
+export async function resolveQrTableByPath(
+  outletSlug: string,
+  tableCode: string,
+  token?: string | null,
+  recordScan = false,
+): Promise<QrResolveResponse> {
+  const params = new URLSearchParams();
+  if (token) params.set("token", token);
+  params.set("scan", recordScan ? "1" : "0");
+  return apiGet<QrResolveResponse>(
+    `/qr/resolve/${encodeURIComponent(outletSlug)}/${encodeURIComponent(tableCode)}?${params.toString()}`,
+  );
+}
+
+export async function resolveQrTokenToPath(
+  token: string,
+): Promise<{ outlet_slug: string; table_code: string; token: string }> {
+  return apiGet<{ outlet_slug: string; table_code: string; token: string }>(
+    `/qr/token/${encodeURIComponent(token)}/resolve`,
+  );
+}
+
 export async function fetchQrMenu(token: string): Promise<QrMenuResponse> {
   return apiGet<QrMenuResponse>(`/qr/${encodeURIComponent(token)}/menu`);
 }
@@ -246,6 +339,13 @@ export async function fetchQrSession(token: string): Promise<QrSessionResponse> 
   return res;
 }
 
+export async function fetchQrNotifications(token: string): Promise<QrNotificationsResponse> {
+  return apiGet<QrNotificationsResponse>(
+    `/qr/${encodeURIComponent(token)}/notifications`,
+    withQrSessionHeader(token),
+  );
+}
+
 export async function openQrSession(token: string) {
   const res = await apiPost<{ table: QrTableDto; session: QrOrderDto; created: boolean }>(
     `/qr/${encodeURIComponent(token)}/session`,
@@ -256,19 +356,51 @@ export async function openQrSession(token: string) {
   return res;
 }
 
+export async function validateQrVoucher(
+  token: string,
+  code: string,
+  subtotal: number,
+): Promise<QrVoucherValidationResponse> {
+  return apiPost<QrVoucherValidationResponse>(
+    `/qr/${encodeURIComponent(token)}/vouchers/validate`,
+    { code: code.trim().toUpperCase(), subtotal },
+    withQrSessionHeader(token),
+  );
+}
+
+export async function applyQrVoucherToSession(
+  token: string,
+  code: string,
+): Promise<{ order: QrOrderDto }> {
+  return apiPost<{ order: QrOrderDto }>(
+    `/qr/${encodeURIComponent(token)}/orders/voucher`,
+    { code: code.trim().toUpperCase() },
+    withQrSessionHeader(token),
+  );
+}
+
+export async function removeQrVoucherFromSession(token: string): Promise<{ order: QrOrderDto }> {
+  return apiDelete<{ order: QrOrderDto }>(
+    `/qr/${encodeURIComponent(token)}/orders/voucher`,
+    withQrSessionHeader(token),
+  );
+}
+
 export async function submitQrOrder(
   token: string,
   cart: CustomerCartItem[],
   notes?: string,
+  voucherCode?: string | null,
 ): Promise<QrOrderDto> {
   const items = buildQrOrderItemsPayload(cart);
+  const cleanVoucher = voucherCode?.trim().toUpperCase() || undefined;
   const existingSessionToken = getStoredQrSessionToken(token);
 
   if (existingSessionToken) {
     try {
       const res = await apiPost<{ order: QrOrderDto }>(
         `/qr/${encodeURIComponent(token)}/orders/items`,
-        { items },
+        { items, ...(cleanVoucher ? { voucher_code: cleanVoucher } : {}) },
         withQrSessionHeader(token, withIdempotency()),
       );
       setStoredQrSessionToken(token, res.order.session_token);
@@ -278,14 +410,17 @@ export async function submitQrOrder(
       if (apiErr.status !== 404 && apiErr.status !== 409) {
         throw err;
       }
-      // Fall through to open a fresh QR order if the cached session token is stale.
     }
   }
 
   try {
     const res = await apiPost<{ order: QrOrderDto }>(
       `/qr/${encodeURIComponent(token)}/orders`,
-      { items, notes: notes?.trim() || null },
+      {
+        items,
+        notes: notes?.trim() || null,
+        ...(cleanVoucher ? { voucher_code: cleanVoucher } : {}),
+      },
       withQrSessionHeader(token, withIdempotency()),
     );
     setStoredQrSessionToken(token, res.order.session_token);
@@ -298,7 +433,7 @@ export async function submitQrOrder(
       }
       const res = await apiPost<{ order: QrOrderDto }>(
         `/qr/${encodeURIComponent(token)}/orders/items`,
-        { items },
+        { items, ...(cleanVoucher ? { voucher_code: cleanVoucher } : {}) },
         withQrSessionHeader(token, withIdempotency()),
       );
       setStoredQrSessionToken(token, res.order.session_token);
@@ -336,18 +471,39 @@ export async function fetchQrPaymentStatus(token: string, paymentId: number | st
   }>(`/qr/${encodeURIComponent(token)}/payments/${paymentId}`, withQrSessionHeader(token));
 }
 
-export async function callQrWaiter(token: string, notes?: string) {
-  return apiPost(
+export async function callQrWaiter(
+  token: string,
+  notes?: string,
+): Promise<{ request: QrServiceRequestDto; duplicate: boolean }> {
+  return apiPost<{ request: QrServiceRequestDto; duplicate: boolean }>(
     `/qr/${encodeURIComponent(token)}/call-waiter`,
     notes ? { notes } : {},
     withQrSessionHeader(token),
   );
 }
 
-export async function requestQrBill(token: string, notes?: string) {
-  return apiPost(
+export async function requestQrBill(
+  token: string,
+  notes?: string,
+): Promise<{ request: QrServiceRequestDto; duplicate: boolean }> {
+  return apiPost<{ request: QrServiceRequestDto; duplicate: boolean }>(
     `/qr/${encodeURIComponent(token)}/request-bill`,
     notes ? { notes } : {},
+    withQrSessionHeader(token),
+  );
+}
+
+export async function cancelQrServiceRequest(token: string, requestId: number) {
+  return apiDelete(
+    `/qr/${encodeURIComponent(token)}/service-requests/${requestId}`,
+    withQrSessionHeader(token),
+  );
+}
+
+export async function sendQrEmailReceipt(token: string, email: string) {
+  return apiPost<{ order_code: string; email: string }>(
+    `/qr/${encodeURIComponent(token)}/receipt/email`,
+    { email },
     withQrSessionHeader(token),
   );
 }

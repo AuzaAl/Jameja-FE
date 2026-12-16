@@ -1,19 +1,11 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import type { Route } from "next";
 
-import { CustomModifierView } from "@/features/customer/components/custom-modifier-view";
-
-export const metadata: Metadata = {
-  title: "Kustomisasi Pesanan",
-  description: "Pilih topping dan catatan khusus untuk hidangan Anda.",
-};
-
-export default async function CustomModifierPage({ params }: PageProps<"/qr/[meja]/custom">) {
+export default async function LegacyCustomRedirectPage({
+  params,
+}: {
+  params: Promise<{ meja: string }>;
+}) {
   const { meja } = await params;
-
-  return (
-    <Suspense fallback={<div className="min-h-dvh bg-white" />}>
-      <CustomModifierView tableId={meja || "T-4"} />
-    </Suspense>
-  );
+  redirect(`/qr/${encodeURIComponent(meja)}/menu` as Route);
 }

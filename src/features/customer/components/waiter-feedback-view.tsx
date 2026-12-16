@@ -4,10 +4,15 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, X, ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, X } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { cancelQrServiceRequest } from "@/features/customer/api";
+import { useQrRoute } from "@/features/customer/qr-context";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
+import { useQrSessionGuard } from "@/features/customer/use-qr-session-guard";
+import { toApiError } from "@/lib/api-client";
 
 export interface WaiterFeedbackViewProps {
   tableId: string;
@@ -15,16 +20,32 @@ export interface WaiterFeedbackViewProps {
 
 export function WaiterFeedbackView({ tableId }: WaiterFeedbackViewProps) {
   const router = useRouter();
-  const formattedTable =
-    tableId.startsWith("T-") && tableId.length === 3 ? `T-0${tableId.slice(2)}` : tableId;
+  const qrRoute = useQrRoute(tableId);
+  const { sessionQuery, effectiveToken } = useQrSessionGuard(tableId);
+  const { waiterCall, cancelWaiterCall } = useCustomerStore();
 
-  const { cancelWaiterCall } = useCustomerStore();
+  const formattedTable = sessionQuery.data?.table.code ?? qrRoute.tableCode;
+  const pendingWaiterRequest =
+    sessionQuery.data?.pending_service_requests?.find((r) => r.type === "call_waiter") ?? null;
+  const activeRequestId = pendingWaiterRequest?.id ?? waiterCall?.id ?? null;
 
-  const handleCancel = () => {
-    cancelWaiterCall();
-    toast.info("Panggilan pelayan dibatalkan.");
-    router.push(`/qr/${tableId}/menu` as Route);
-  };
+  const cancelMutation = useMutation({
+    mutationFn: async () => {
+      if (activeRequestId) {
+        await cancelQrServiceRequest(effectiveToken, activeRequestId);
+      }
+    },
+    onSuccess: () => {
+      cancelWaiterCall();
+      toast.info("Panggilan pelayan dibatalkan.");
+      router.push(qrRoute.buildPath("menu") as Route);
+    },
+    onError: (err) => {
+      cancelWaiterCall();
+      toast.error(toApiError(err).message);
+      router.push(qrRoute.buildPath("menu") as Route);
+    },
+  });
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#FAFAFA]">
@@ -43,47 +64,43 @@ export function WaiterFeedbackView({ tableId }: WaiterFeedbackViewProps) {
         <div className="size-9" />
       </header>
 
-      <main className="flex flex-1 flex-col items-center justify-center gap-[22px] px-6 pt-10 pb-[60px] text-center">
+      <main className="flex flex-1 flex-col items-center justify-center gap-5 px-6 pt-10 pb-[60px] text-center">
         <div className="relative flex size-[150px] shrink-0 items-center justify-center select-none">
-          <div className="relative size-[187px] shrink-0">
+          <div className="relative size-[176px] shrink-0">
             <Image
               src="/images/cat-chef-feedback.png"
               alt="Pelayan Sedang Menuju Meja"
               fill
-              sizes="187px"
+              sizes="176px"
               priority
               className="object-contain"
             />
           </div>
         </div>
 
-        <div className="border-specular-neutral inline-flex items-center rounded-md bg-zinc-100/80 px-2.5 py-1 text-[11.5px] font-semibold text-[#3F3F46]">
-          Panggilan Diterima · Estimasi ~2 mnt
-        </div>
-
         <div className="space-y-2">
           <h2 className="text-[20px] font-semibold tracking-tight text-[#09090B]">
             Pelayan Sedang Menuju Meja
           </h2>
-          <p className="mx-auto max-w-[342px] text-[13.5px] leading-relaxed text-[#71717A]">
-            Staf JaMeja telah menerima panggilan Anda dan akan segera datang ke Meja{" "}
-            {formattedTable}.
+          <p className="mx-auto max-w-[320px] text-[13.5px] leading-relaxed text-[#71717A]">
+            Staf kami telah menerima panggilan Anda dan akan segera datang ke Meja {formattedTable}.
           </p>
         </div>
 
         <button
           type="button"
-          onClick={handleCancel}
-          className="border-specular-neutral inline-flex h-9 items-center justify-center gap-2.5 rounded-xl bg-white px-4.5 text-[13px] font-semibold text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-[0.98]"
+          disabled={cancelMutation.isPending}
+          onClick={() => cancelMutation.mutate()}
+          className="border-specular-neutral inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-white px-4 text-[13px] font-semibold whitespace-nowrap text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-[0.98] disabled:opacity-50"
         >
           <X className="size-3.5 text-zinc-700" />
-          <span>Batalkan Panggilan</span>
+          <span>{cancelMutation.isPending ? "Membatalkan..." : "Batalkan Panggilan"}</span>
         </button>
       </main>
 
       <footer className="flex justify-center pt-4 pb-8">
         <Link
-          href={`/qr/${tableId}/menu` as Route}
+          href={qrRoute.buildPath("menu") as Route}
           className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-zinc-500 transition-colors hover:text-zinc-900"
         >
           <span>Kembali ke Menu Utama</span>

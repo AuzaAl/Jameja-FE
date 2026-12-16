@@ -1,5 +1,6 @@
-import { redirect } from "next/navigation";
-import type { Route } from "next";
+import { Suspense } from "react";
+
+import { LegacyQrTokenRedirect } from "@/features/customer/components/qr-route-page-bridge";
 
 interface QrRootPageProps {
   searchParams: Promise<{ token?: string; table?: string }>;
@@ -7,11 +8,17 @@ interface QrRootPageProps {
 
 export default async function QrRootPage({ searchParams }: QrRootPageProps) {
   const { token, table } = await searchParams;
-  const target = token?.trim() || table?.trim();
+  const target = token?.trim() || table?.trim() || "";
 
-  if (target) {
-    redirect(`/qr/${encodeURIComponent(target)}/welcome` as Route);
-  }
-
-  redirect("/qr/T-4/menu" as Route);
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-dvh items-center justify-center bg-[#FAFAFA] text-sm text-[#71717A]">
+          Memuat meja...
+        </div>
+      }
+    >
+      <LegacyQrTokenRedirect token={target} defaultSubpath="welcome" />
+    </Suspense>
+  );
 }

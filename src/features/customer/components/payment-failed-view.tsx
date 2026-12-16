@@ -6,12 +6,15 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, RefreshCw, ArrowRight } from "lucide-react";
 
+import { useQrRoute } from "@/features/customer/qr-context";
+
 export interface PaymentFailedViewProps {
   tableId: string;
 }
 
 export function PaymentFailedView({ tableId }: PaymentFailedViewProps) {
   const router = useRouter();
+  const qrRoute = useQrRoute(tableId);
 
   return (
     <div className="relative flex min-h-dvh flex-col bg-[#FAFAFA] text-[#09090B] antialiased">
@@ -28,25 +31,22 @@ export function PaymentFailedView({ tableId }: PaymentFailedViewProps) {
         <div className="size-9" />
       </header>
 
-      <main className="flex flex-1 flex-col items-center justify-center gap-[22px] px-6 pt-10 pb-[60px] text-center">
-        <div className="relative flex size-[150px] shrink-0 items-center justify-center select-none">
-          <div className="relative size-[187px] shrink-0">
-            <Image
-              src="/images/cat-chef-failed.png"
-              alt="Maskot Koki JaMeja Pembayaran Gagal"
-              fill
-              sizes="187px"
-              priority
-              className="object-contain"
-            />
-          </div>
-        </div>
-
-        <div className="border-specular-neutral inline-flex items-center rounded-md bg-zinc-100/80 px-2.5 py-1 text-[11.5px] font-semibold text-[#3F3F46]">
-          Koneksi Terputus · Timeout
+      <main className="flex flex-1 flex-col items-center justify-center gap-5 px-6 pt-10 pb-[60px] text-center">
+        <div className="relative size-[170px] shrink-0 select-none">
+          <Image
+            src="/images/cat-chef-failed.png"
+            alt="Maskot Koki JaMeja Pembayaran Gagal"
+            fill
+            sizes="170px"
+            priority
+            className="object-contain"
+          />
         </div>
 
         <div className="space-y-2">
+          <p className="text-[12px] font-medium text-[#71717A]">
+            Koneksi terputus atau waktu habis
+          </p>
           <h2 className="text-[20px] font-semibold tracking-tight text-[#09090B]">
             Pembayaran Belum Berhasil
           </h2>
@@ -57,10 +57,10 @@ export function PaymentFailedView({ tableId }: PaymentFailedViewProps) {
 
         <div>
           <Link
-            href={`/qr/${tableId}/bayar` as Route}
-            className="border-specular-neutral inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-white px-4.5 text-[13px] font-semibold text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-98"
+            href={qrRoute.buildPath("bayar") as Route}
+            className="border-specular-neutral inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-white px-5 text-[13px] font-semibold whitespace-nowrap text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-98"
           >
-            <RefreshCw className="size-3 text-[#18181B]" />
+            <RefreshCw className="size-3.5 text-[#18181B]" />
             <span>Coba Bayar Lagi</span>
           </Link>
         </div>
@@ -68,7 +68,7 @@ export function PaymentFailedView({ tableId }: PaymentFailedViewProps) {
 
       <footer className="pt-2 pb-6 text-center">
         <Link
-          href={`/qr/${tableId}/bill` as Route}
+          href={qrRoute.buildPath("bill") as Route}
           className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#71717A] transition-colors hover:text-[#09090B]"
         >
           <span>Ganti Metode Pembayaran Lain</span>

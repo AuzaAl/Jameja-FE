@@ -1,16 +1,21 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, CheckCircle2, ArrowDownToLine } from "lucide-react";
+import { ArrowDownToLine, CheckCircle2, ChevronLeft, Mail } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Separator } from "@/components/ui/separator";
+import { sendQrEmailReceipt } from "@/features/customer/api";
+import { useQrRoute } from "@/features/customer/qr-context";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
+import { useQrSessionGuard } from "@/features/customer/use-qr-session-guard";
 import { calculateCustomerBillTotals } from "@/features/customer/utils/bill-calculation";
+import { toApiError } from "@/lib/api-client";
 
 export interface PaymentSuccessViewProps {
   tableId: string;
@@ -18,24 +23,81 @@ export interface PaymentSuccessViewProps {
 
 export function PaymentSuccessView({ tableId }: PaymentSuccessViewProps) {
   const router = useRouter();
+  const qrRoute = useQrRoute(tableId);
   const { cart, batches, activeVoucher, markAsPaid } = useCustomerStore();
-
-  const formattedDate = "28 Apr 2026, 13:45 WIB";
+  const { sessionQuery, effectiveToken } = useQrSessionGuard(tableId);
+  const [emailInput, setEmailInput] = useState("");
 
   useEffect(() => {
     markAsPaid();
   }, [markAsPaid]);
 
-  const { grandTotal } = calculateCustomerBillTotals({
+  const serverSession = sessionQuery.data?.session ?? null;
+  const latestPayment = sessionQuery.data?.latest_payment ?? null;
+  const tableCode = sessionQuery.data?.table.code ?? qrRoute.tableCode;
+  const outletName = sessionQuery.data?.outlet?.name ?? qrRoute.outlet?.name ?? "JaMeja";
+
+  const { grandTotal: fallbackTotal } = calculateCustomerBillTotals({
     cart,
     batches,
     activeVoucher,
+    settings: sessionQuery.data?.settings ?? qrRoute.settings,
+  });
+
+  const paidTotal = serverSession?.total_amount ?? latestPayment?.amount ?? fallbackTotal;
+  const orderCode = serverSession?.code ?? `MEJA-${tableCode}`;
+  const paidTimestamp =
+    latestPayment?.paid_at ?? serverSession?.closed_at ?? serverSession?.created_at;
+  const formattedDate = paidTimestamp
+    ? `${new Date(paidTimestamp).toLocaleDateString("id-ID", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      })}, ${new Date(paidTimestamp).toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })} WIB`
+    : "Baru saja";
+
+  const paymentMethodLabel = latestPayment?.method
+    ? latestPayment.method.toUpperCase()
+    : "Pembayaran Terverifikasi";
+
+  const emailReceiptMutation = useMutation({
+    mutationFn: (email: string) => sendQrEmailReceipt(effectiveToken, email),
+    onSuccess: (res) => {
+      toast.success(`Struk digital dikirim ke ${res.email}`);
+      setEmailInput("");
+    },
+    onError: (err) => toast.error(toApiError(err).message),
   });
 
   const handleDownloadReceipt = () => {
-    toast.success("E-Struk PDF berhasil diunduh!", {
-      description: "Tersimpan sebagai #JM-9021-T04.pdf",
-    });
+    const lines = [
+      `${outletName}`,
+      `No. Transaksi : ${orderCode}`,
+      `Meja          : ${tableCode}`,
+      `Waktu Bayar   : ${formattedDate}`,
+      `Metode        : ${paymentMethodLabel}`,
+      `Total         : Rp ${paidTotal.toLocaleString("id-ID")}`,
+      `Status        : Lunas`,
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `Struk-${orderCode}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast.success("Struk berhasil diunduh");
+  };
+
+  const handleSendEmail = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!emailInput.trim() || emailReceiptMutation.isPending) return;
+    emailReceiptMutation.mutate(emailInput.trim());
   };
 
   return (
@@ -54,13 +116,13 @@ export function PaymentSuccessView({ tableId }: PaymentSuccessViewProps) {
       </header>
 
       <main className="flex flex-1 flex-col items-center justify-center gap-3 px-6 pt-4 pb-6">
-        <div className="relative flex size-[156px] shrink-0 items-center justify-center select-none">
-          <div className="relative size-[181px] shrink-0">
+        <div className="relative flex size-[144px] shrink-0 items-center justify-center select-none">
+          <div className="relative size-[164px] shrink-0">
             <Image
               src="/images/cat-chef-success.png"
-              alt="Maskot Koki JaMeja Transaksi Berhasil"
+              alt="Transaksi Berhasil"
               fill
-              sizes="181px"
+              sizes="164px"
               priority
               className="object-contain"
             />
@@ -72,9 +134,11 @@ export function PaymentSuccessView({ tableId }: PaymentSuccessViewProps) {
             <span className="block text-[11px] font-semibold tracking-wider text-[#059669] uppercase">
               TRANSAKSI BERHASIL
             </span>
-            <p className="mt-1 text-[12px] text-[#71717A]">Meja {tableId} · JaMeja Resto</p>
+            <p className="mt-1 text-[12px] text-[#71717A]">
+              Meja {tableCode} · {outletName}
+            </p>
             <div className="mt-1 font-mono text-[26px] font-semibold text-[#09090B] tabular-nums">
-              Rp {grandTotal.toLocaleString("id-ID")}
+              Rp {paidTotal.toLocaleString("id-ID")}
             </div>
           </div>
 
@@ -85,19 +149,19 @@ export function PaymentSuccessView({ tableId }: PaymentSuccessViewProps) {
           </div>
 
           <div className="space-y-2 px-4.5 pt-2 pb-4 text-[12px]">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[#71717A]">No. Transaksi</span>
-              <span className="font-mono font-semibold text-[#09090B]">#JM-9021-T04</span>
+              <span className="font-mono font-semibold text-[#09090B]">{orderCode}</span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[#71717A]">Waktu Bayar</span>
               <span className="text-[#71717A]">{formattedDate}</span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[#71717A]">Metode Bayar</span>
-              <span className="font-semibold text-[#09090B]">QRIS Mandiri</span>
+              <span className="font-semibold text-[#09090B]">{paymentMethodLabel}</span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[#71717A]">Status</span>
               <span className="font-semibold text-[#059669]">Lunas</span>
             </div>
@@ -107,52 +171,48 @@ export function PaymentSuccessView({ tableId }: PaymentSuccessViewProps) {
             <button
               type="button"
               onClick={handleDownloadReceipt}
-              className="border-specular-neutral flex h-9 w-full items-center justify-center rounded-lg bg-[#F4F4F5] text-[13px] font-semibold text-[#18181B] transition-colors hover:bg-zinc-200 active:scale-98"
+              className="border-specular-neutral flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-white text-[13px] font-semibold text-[#18181B] transition-colors hover:bg-zinc-50 active:scale-98"
             >
-              Unduh E-Struk (PDF)
+              <ArrowDownToLine className="size-3.5" />
+              <span>Unduh Struk</span>
             </button>
-          </div>
 
-          <div className="w-full overflow-hidden leading-none">
-            <svg
-              className="w-full text-white"
-              height="8"
-              viewBox="0 0 342 8"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              preserveAspectRatio="none"
-            >
-              <path
-                d="M0 0C6.333 10.667 12.667 10.667 19 0C25.333 10.667 31.667 10.667 38 0C44.333 10.667 50.667 10.667 57 0C63.333 10.667 69.667 10.667 76 0C82.333 10.667 88.667 10.667 95 0C101.333 10.667 107.667 10.667 114 0C120.333 10.667 126.667 10.667 133 0C139.333 10.667 145.667 10.667 152 0C158.333 10.667 164.667 10.667 171 0C177.333 10.667 183.667 10.667 190 0C196.333 10.667 202.667 10.667 209 0C215.333 10.667 221.667 10.667 228 0C234.333 10.667 240.667 10.667 247 0C253.333 10.667 259.667 10.667 266 0C272.333 10.667 278.667 10.667 285 0C291.333 10.667 297.667 10.667 304 0C310.333 10.667 316.667 10.667 323 0C329.333 10.667 335.667 10.667 342 0L342 0L0 0Z"
-                fill="#FFFFFF"
+            <form onSubmit={handleSendEmail} className="mt-2 flex items-center gap-1.5">
+              <input
+                type="email"
+                value={emailInput}
+                onChange={(e) => setEmailInput(e.target.value)}
+                placeholder="Kirim E-Receipt ke email..."
+                className="h-9 min-w-0 flex-1 rounded-lg border border-[#D4D4D8] bg-white px-2.5 text-[12px] text-[#09090B] outline-none placeholder:text-[#A1A1AA] focus:border-[#09090B]"
               />
-              <path
-                d="M0 0C6.333 10.667 12.667 10.667 19 0C25.333 10.667 31.667 10.667 38 0C44.333 10.667 50.667 10.667 57 0C63.333 10.667 69.667 10.667 76 0C82.333 10.667 88.667 10.667 95 0C101.333 10.667 107.667 10.667 114 0C120.333 10.667 126.667 10.667 133 0C139.333 10.667 145.667 10.667 152 0C158.333 10.667 164.667 10.667 171 0C177.333 10.667 183.667 10.667 190 0C196.333 10.667 202.667 10.667 209 0C215.333 10.667 221.667 10.667 228 0C234.333 10.667 240.667 10.667 247 0C253.333 10.667 259.667 10.667 266 0C272.333 10.667 278.667 10.667 285 0C291.333 10.667 297.667 10.667 304 0C310.333 10.667 316.667 10.667 323 0C329.333 10.667 335.667 10.667 342 0"
-                fill="none"
-                stroke="#E4E4E7"
-                strokeWidth="1"
-              />
-            </svg>
+              <button
+                type="submit"
+                disabled={!emailInput.trim() || emailReceiptMutation.isPending}
+                className="flex h-9 shrink-0 items-center justify-center gap-1 rounded-lg bg-[#18181B] px-3 text-[12px] font-semibold whitespace-nowrap text-white disabled:opacity-40"
+              >
+                <Mail className="size-3.5" />
+                <span>{emailReceiptMutation.isPending ? "..." : "Kirim"}</span>
+              </button>
+            </form>
           </div>
         </div>
 
-        <div className="mt-4 flex w-full justify-center">
+        <div className="mt-2 flex w-full justify-center">
           <Link
-            href={`/qr/${tableId}/status` as Route}
-            className="border-specular-neutral inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-white px-4.5 text-[13px] font-semibold text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-98"
+            href={qrRoute.buildPath("status") as Route}
+            className="border-specular-neutral inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-white px-4.5 text-[13px] font-semibold whitespace-nowrap text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-98"
           >
             <CheckCircle2 className="size-3.5 text-[#059669]" />
-            <span>Lihat Status Pesanan Dapur</span>
+            <span>Lihat Status Pesanan</span>
           </Link>
         </div>
       </main>
 
       <footer className="pt-2 pb-6 text-center">
         <Link
-          href={`/qr/${tableId}/menu` as Route}
+          href={qrRoute.buildPath("menu") as Route}
           className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#71717A] transition-colors hover:text-[#09090B]"
         >
-          <ArrowDownToLine className="size-3 text-[#71717A]" />
           <span>Kembali ke Menu Utama</span>
         </Link>
       </footer>

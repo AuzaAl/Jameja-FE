@@ -5,14 +5,14 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ArrowRight } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, ChevronLeft } from "lucide-react";
 
 import { Separator } from "@/components/ui/separator";
-import { fetchQrSession, requestQrBill } from "@/features/customer/api";
+import { requestQrBill } from "@/features/customer/api";
+import { useQrRoute } from "@/features/customer/qr-context";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
+import { useQrSessionGuard } from "@/features/customer/use-qr-session-guard";
 import { calculateCustomerBillTotals } from "@/features/customer/utils/bill-calculation";
-import { queryKeys } from "@/lib/query-keys";
 
 export interface CashPaymentViewProps {
   tableId: string;
@@ -20,29 +20,54 @@ export interface CashPaymentViewProps {
 
 export function CashPaymentView({ tableId }: CashPaymentViewProps) {
   const router = useRouter();
+  const qrRoute = useQrRoute(tableId);
   const { cart, batches, activeVoucher } = useCustomerStore();
   const sentBillNoticeRef = useRef(false);
 
-  const sessionQuery = useQuery({
-    queryKey: queryKeys.tableSession.byQrToken(tableId),
-    queryFn: () => fetchQrSession(tableId),
-    retry: false,
-  });
+  const { sessionQuery, isExpiredOrInvalid, effectiveToken } = useQrSessionGuard(tableId);
 
   useEffect(() => {
-    if (sentBillNoticeRef.current) return;
+    if (sentBillNoticeRef.current || !effectiveToken) return;
     sentBillNoticeRef.current = true;
-    void requestQrBill(tableId, "Tamu memilih Bayar Tunai di Kasir").catch(() => {});
-  }, [tableId]);
+    void requestQrBill(effectiveToken, "Tamu memilih Bayar Tunai di Kasir").catch(() => {});
+  }, [effectiveToken]);
+
+  if (isExpiredOrInvalid) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#FAFAFA] px-6 text-center text-sm text-[#71717A]">
+        Sesi meja berakhir. Mengalihkan...
+      </div>
+    );
+  }
 
   const serverSession = sessionQuery.data?.session ?? null;
-  const tableLabel = sessionQuery.data?.table.code ?? tableId;
+  const tableLabel = sessionQuery.data?.table.code ?? qrRoute.tableCode;
+  const outletName = sessionQuery.data?.outlet?.name ?? qrRoute.outlet?.name ?? "Kasir";
+  const settings = sessionQuery.data?.settings ?? qrRoute.settings ?? null;
+
   const { grandTotal: fallbackTotal } = calculateCustomerBillTotals({
     cart,
     batches,
     activeVoucher,
+    settings,
   });
-  const grandTotal = serverSession ? serverSession.total_amount : fallbackTotal;
+  const grandTotal = serverSession
+    ? serverSession.remaining_amount > 0
+      ? serverSession.remaining_amount
+      : serverSession.total_amount
+    : fallbackTotal;
+
+  const orderCode = serverSession?.code ?? `MEJA-${tableLabel}`;
+  const orderTime = serverSession?.created_at
+    ? `${new Date(serverSession.created_at).toLocaleDateString("id-ID", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      })}, ${new Date(serverSession.created_at).toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })} WIB`
+    : "Sesi Aktif";
 
   return (
     <div className="relative flex min-h-dvh flex-col bg-[#FAFAFA] text-[#09090B] antialiased">
@@ -60,13 +85,13 @@ export function CashPaymentView({ tableId }: CashPaymentViewProps) {
       </header>
 
       <main className="flex flex-1 flex-col items-center justify-center gap-3 px-6 pt-4 pb-6">
-        <div className="relative flex size-[154px] shrink-0 items-center justify-center select-none">
-          <div className="relative size-[185px] shrink-0">
+        <div className="relative flex size-[150px] shrink-0 items-center justify-center select-none">
+          <div className="relative size-[170px] shrink-0">
             <Image
               src="/images/cat-chef-cash.png"
-              alt="Maskot Koki JaMeja Bayar Tunai"
+              alt="Bayar Tunai di Kasir"
               fill
-              sizes="185px"
+              sizes="170px"
               priority
               className="object-contain"
             />
@@ -78,7 +103,9 @@ export function CashPaymentView({ tableId }: CashPaymentViewProps) {
             <span className="block text-[11px] font-semibold tracking-wider text-[#71717A] uppercase">
               TANDA TERIMA BAYAR TUNAI
             </span>
-            <p className="mt-1 text-[12px] text-[#71717A]">Meja {tableLabel} · Kasir Depan</p>
+            <p className="mt-1 text-[12px] text-[#71717A]">
+              Meja {tableLabel} · {outletName}
+            </p>
             <div className="mt-1 font-mono text-[26px] font-semibold text-[#09090B] tabular-nums">
               Rp {grandTotal.toLocaleString("id-ID")}
             </div>
@@ -91,62 +118,32 @@ export function CashPaymentView({ tableId }: CashPaymentViewProps) {
           </div>
 
           <div className="space-y-2 px-4.5 pt-2 pb-4 text-[12px]">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[#71717A]">No. Tagihan</span>
-              <span className="font-mono font-semibold text-[#09090B]">#JM-9021-T04</span>
+              <span className="font-mono font-semibold text-[#09090B]">{orderCode}</span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[#71717A]">Waktu Order</span>
-              <span className="text-[#71717A]">28 Apr 2026, 13:42 WIB</span>
+              <span className="text-[#71717A]">{orderTime}</span>
             </div>
 
             <Separator className="my-2 bg-[#F4F4F5]" />
 
-            <div className="flex flex-col items-center justify-center pt-1">
-              <div className="relative h-9 w-[240px]">
-                <Image
-                  src="/images/thermal-barcode.svg"
-                  alt="Barcode Tagihan Kasir"
-                  fill
-                  className="object-contain"
-                />
-              </div>
-              <span className="mt-2 font-mono text-[12px] font-semibold tracking-widest text-[#09090B]">
-                JM-2026-0428-T04
+            <div className="flex flex-col items-center justify-center pt-1 text-center">
+              <span className="font-mono text-[14px] font-semibold tracking-widest text-[#09090B]">
+                {orderCode}
               </span>
-              <p className="mt-1 text-center text-[11.5px] text-[#71717A]">
-                Tunjukkan kode ini ke kasir depan untuk validasi transaksi
+              <p className="mt-1.5 text-[12px] text-[#71717A]">
+                Sebutkan nomor Meja {tableLabel} atau kode di atas ke kasir untuk pelunasan tunai.
               </p>
             </div>
-          </div>
-
-          <div className="w-full overflow-hidden leading-none">
-            <svg
-              className="w-full text-white"
-              height="8"
-              viewBox="0 0 342 8"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              preserveAspectRatio="none"
-            >
-              <path
-                d="M0 0C6.333 10.667 12.667 10.667 19 0C25.333 10.667 31.667 10.667 38 0C44.333 10.667 50.667 10.667 57 0C63.333 10.667 69.667 10.667 76 0C82.333 10.667 88.667 10.667 95 0C101.333 10.667 107.667 10.667 114 0C120.333 10.667 126.667 10.667 133 0C139.333 10.667 145.667 10.667 152 0C158.333 10.667 164.667 10.667 171 0C177.333 10.667 183.667 10.667 190 0C196.333 10.667 202.667 10.667 209 0C215.333 10.667 221.667 10.667 228 0C234.333 10.667 240.667 10.667 247 0C253.333 10.667 259.667 10.667 266 0C272.333 10.667 278.667 10.667 285 0C291.333 10.667 297.667 10.667 304 0C310.333 10.667 316.667 10.667 323 0C329.333 10.667 335.667 10.667 342 0L342 0L0 0Z"
-                fill="#FFFFFF"
-              />
-              <path
-                d="M0 0C6.333 10.667 12.667 10.667 19 0C25.333 10.667 31.667 10.667 38 0C44.333 10.667 50.667 10.667 57 0C63.333 10.667 69.667 10.667 76 0C82.333 10.667 88.667 10.667 95 0C101.333 10.667 107.667 10.667 114 0C120.333 10.667 126.667 10.667 133 0C139.333 10.667 145.667 10.667 152 0C158.333 10.667 164.667 10.667 171 0C177.333 10.667 183.667 10.667 190 0C196.333 10.667 202.667 10.667 209 0C215.333 10.667 221.667 10.667 228 0C234.333 10.667 240.667 10.667 247 0C253.333 10.667 259.667 10.667 266 0C272.333 10.667 278.667 10.667 285 0C291.333 10.667 297.667 10.667 304 0C310.333 10.667 316.667 10.667 323 0C329.333 10.667 335.667 10.667 342 0"
-                fill="none"
-                stroke="#E4E4E7"
-                strokeWidth="1"
-              />
-            </svg>
           </div>
         </div>
       </main>
 
       <footer className="pt-2 pb-6 text-center">
         <Link
-          href={`/qr/${tableId}/bill` as Route}
+          href={qrRoute.buildPath("bill") as Route}
           className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#71717A] transition-colors hover:text-[#09090B]"
         >
           <span>Ganti Metode Pembayaran Lain</span>

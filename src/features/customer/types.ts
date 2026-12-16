@@ -22,20 +22,21 @@ export interface CustomerMenuItem {
   id: string;
   slug: string;
   name: string;
-  category: "Semua" | "Makanan" | "Minuman" | "Roti" | "Camilan" | "Lainnya";
+  category: string;
+  categoryId?: number;
+  categorySlug?: string;
+  station?: "kitchen" | "bar";
   price: number;
   description: string;
   detailedStory?: string;
   image?: string;
   isPopular?: boolean;
-  tag?: string; // e.g. "Favorit", "Pedas", "Best Pairing", "Segar"
-  rating?: number;
-  ratingText?: string; // e.g. "★ 4.9 · 1.2k+ Terjual" or "★ 4.8 · Rekomendasi"
+  tag?: string;
   isSoldOut?: boolean;
-  portionOptions?: CustomerModifierOption[]; // Reguler (0), Jumbo (+15000)
-  spicyLevels?: { level: number; label: string }[]; // Level 0 - 3
-  modifierGroups?: CustomerModifierGroup[]; // Toppings, add-ons
-  recommendedDrinkSlugs?: string[]; // IDs of companion drinks
+  portionOptions?: CustomerModifierOption[];
+  spicyLevels?: { level: number; label: string }[];
+  modifierGroups?: CustomerModifierGroup[];
+  recommendedDrinkSlugs?: string[];
 }
 
 export interface CustomerCartItem {
@@ -85,10 +86,11 @@ export interface CustomerNotification {
 export type CustomerPaymentMethod = "qris" | "cash" | "card" | "ewallet";
 
 export interface CustomerWaiterCall {
+  id?: number;
   reason: string;
   note?: string;
-  waiterName: string;
-  eta: string;
+  waiterName?: string;
+  eta?: string;
   requestedAt: number;
   status: "calling" | "acknowledged" | "completed";
 }

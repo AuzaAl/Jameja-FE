@@ -14,12 +14,12 @@ import {
 } from "./api";
 
 describe("customer qr api mappers", () => {
-  it("maps backend category names to customer menu buckets", () => {
-    expect(mapCategoryNameToCustomerBucket("Minuman Dingin & Coffee")).toBe("Minuman");
-    expect(mapCategoryNameToCustomerBucket("Garlic Naan & Roti")).toBe("Roti");
-    expect(mapCategoryNameToCustomerBucket("Camilan & Appetizer")).toBe("Camilan");
-    expect(mapCategoryNameToCustomerBucket("Dessert Manis")).toBe("Lainnya");
-    expect(mapCategoryNameToCustomerBucket("Main Course")).toBe("Makanan");
+  it("preserves backend category names dynamically and falls back on empty names", () => {
+    expect(mapCategoryNameToCustomerBucket("Minuman Dingin & Coffee")).toBe(
+      "Minuman Dingin & Coffee",
+    );
+    expect(mapCategoryNameToCustomerBucket("  Camilan & Appetizer  ")).toBe("Camilan & Appetizer");
+    expect(mapCategoryNameToCustomerBucket("")).toBe("Lainnya");
   });
 
   it("maps QR menu categories into customer items preserving sold-out state", () => {

@@ -3,19 +3,20 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
-import { ChevronLeft, ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronLeft } from "lucide-react";
+import { useQrRoute } from "../qr-context";
 
 interface EmptyCartViewProps {
   tableParam?: string;
 }
 
-export function EmptyCartView({ tableParam = "T-04" }: EmptyCartViewProps) {
-  const menuHref = `/qr/${tableParam}/menu` as Route;
+export function EmptyCartView({ tableParam = "" }: EmptyCartViewProps) {
+  const qrRoute = useQrRoute(tableParam);
+  const menuHref = qrRoute.buildPath("menu") as Route;
 
   return (
     <div className="relative flex min-h-dvh flex-col justify-between bg-[#FAFAFA] text-[#09090B] antialiased">
-      {/* 1. Header (Chevron back + Keranjang title, without fake status bar) */}
-      <header className="relative flex items-center justify-between bg-white px-4 pt-4 pb-2">
+      <header className="relative flex h-14 items-center justify-between bg-white px-4">
         <Link
           href={menuHref}
           className="flex size-9 items-center justify-center rounded-full text-[#09090B] transition-transform active:scale-90"
@@ -24,38 +25,33 @@ export function EmptyCartView({ tableParam = "T-04" }: EmptyCartViewProps) {
           <ChevronLeft className="size-6 text-[#09090B]" />
         </Link>
         <h1 className="text-[17px] font-semibold text-[#09090B]">Keranjang</h1>
-        {/* Spacer for symmetrical centering */}
         <div className="size-9" />
       </header>
 
-      {/* 2. Empty Canvas Body (Cat Chef Mascot + Title Stack) */}
       <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 pt-10 pb-[70px] text-center">
-        {/* Cat Chef Halo (160x160) with 187x187 Mascot centered (-13.5px offset) */}
         <div className="relative flex size-[160px] shrink-0 items-center justify-center select-none">
-          <div className="relative size-[187px] shrink-0 transition-transform duration-300 hover:scale-105">
+          <div className="relative size-[176px] shrink-0">
             <Image
               src="/images/cat-chef-empty.png"
-              alt="Mascot Kucing Koki JaMeja - Keranjang Kosong"
+              alt="Keranjang Kosong"
               fill
               priority
-              sizes="187px"
+              sizes="176px"
               className="object-contain"
             />
           </div>
         </div>
 
-        {/* Title Stack */}
-        <div className="max-w-[342px]">
-          <h2 className="text-[22px] font-semibold tracking-tight text-[#09090B]">
-            Perut Masih Kosong?
+        <div className="max-w-[320px]">
+          <h2 className="text-[20px] font-semibold tracking-tight text-[#09090B]">
+            Keranjang Masih Kosong
           </h2>
-          <p className="mt-2 text-[14px] leading-relaxed text-[#71717A]">
-            Pilih aneka hidangan lezat JaMeja untuk santapan Anda.
+          <p className="mt-2 text-[13.5px] leading-relaxed text-[#71717A]">
+            Pilih hidangan dan minuman dari daftar menu untuk mulai memesan.
           </p>
         </div>
       </main>
 
-      {/* 3. Bottom Link Dock (Hyperlink CTA: Jelajahi Menu Utama ->) */}
       <footer className="flex justify-center pt-4 pb-10">
         <Link
           href={menuHref}
