@@ -6,6 +6,8 @@ import type { TaxRuleSettings, BebanFeeMDR, ModelTagihanSession } from "../types
 
 interface PajakAturanSectionProps {
   taxRules: TaxRuleSettings;
+  taxPercent?: number;
+  servicePercent?: number;
   onChangeRule: <K extends keyof TaxRuleSettings>(key: K, value: TaxRuleSettings[K]) => void;
 }
 
@@ -29,7 +31,12 @@ const MODEL_TAGIHAN_OPTIONS: Array<{
   },
 ];
 
-export function PajakAturanSection({ taxRules, onChangeRule }: PajakAturanSectionProps) {
+export function PajakAturanSection({
+  taxRules,
+  taxPercent = 10,
+  servicePercent = 5,
+  onChangeRule,
+}: PajakAturanSectionProps) {
   const [isBebanFeeOpen, setIsBebanFeeOpen] = useState(false);
   const [isModelTagihanOpen, setIsModelTagihanOpen] = useState(false);
 
@@ -73,7 +80,7 @@ export function PajakAturanSection({ taxRules, onChangeRule }: PajakAturanSectio
         <div className="flex min-h-[62px] items-center justify-between gap-4 px-5 py-3.5">
           <div className="flex max-w-[80%] flex-col">
             <span className="text-[13.5px] font-medium text-[#09090B]">
-              Pajak Restoran PB1 (10%)
+              Pajak Restoran PB1 ({taxRules.pajakRestoranPB1 ? `${taxPercent}%` : "Nonaktif"})
             </span>
             <span className="mt-0.5 text-[12px] font-normal text-[#71717A]">
               Wajib dipungut sesuai regulasi Pemda setempat
@@ -105,7 +112,8 @@ export function PajakAturanSection({ taxRules, onChangeRule }: PajakAturanSectio
         <div className="flex min-h-[62px] items-center justify-between gap-4 px-5 py-3.5">
           <div className="flex max-w-[80%] flex-col">
             <span className="text-[13.5px] font-medium text-[#09090B]">
-              Biaya Layanan / Service Charge (5%)
+              Biaya Layanan / Service Charge (
+              {taxRules.serviceCharge ? `${servicePercent}%` : "Nonaktif"})
             </span>
             <span className="mt-0.5 text-[12px] font-normal text-[#71717A]">
               Didistribusikan ke staf kitchen, bar, dan waiter
@@ -159,7 +167,7 @@ export function PajakAturanSection({ taxRules, onChangeRule }: PajakAturanSectio
             {isBebanFeeOpen && (
               <div className="border-specular-neutral absolute top-full right-0 z-50 mt-1.5 w-[320px] max-w-[92vw] animate-in rounded-[12px] bg-white p-2 shadow-[0_12px_32px_rgba(0,0,0,0.12)] fade-in slide-in-from-top-1 sm:w-[380px]">
                 <div className="px-2.5 py-1 text-[10.5px] font-semibold tracking-wider text-[#71717A] uppercase">
-                  KEBIJAKAN BEBAN FEE MDR (/admin/pembayaran)
+                  Kebijakan Beban Fee MDR
                 </div>
 
                 <div className="mt-1 flex flex-col gap-1">
@@ -218,7 +226,7 @@ export function PajakAturanSection({ taxRules, onChangeRule }: PajakAturanSectio
             {isModelTagihanOpen && (
               <div className="border-specular-neutral absolute top-full right-0 z-50 mt-1.5 w-[340px] max-w-[92vw] animate-in rounded-[12px] bg-white p-2 shadow-[0_12px_32px_rgba(0,0,0,0.12)] fade-in slide-in-from-top-1 sm:w-[410px]">
                 <div className="px-2.5 py-1 text-[10.5px] font-semibold tracking-wider text-[#71717A] uppercase">
-                  MODEL TAGIHAN SESSION (/admin/pembayaran)
+                  Model Tagihan Session
                 </div>
 
                 <div className="mt-1 flex flex-col gap-1">

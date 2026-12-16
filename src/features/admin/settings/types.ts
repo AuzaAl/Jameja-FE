@@ -3,6 +3,7 @@ export interface OutletProfileSettings {
   alamatOutlet: string;
   kontakNIB: string;
   headerBannerWifi: string;
+  wifiInfo: string;
   footerLinkReview: string;
 }
 
@@ -23,6 +24,14 @@ export interface SystemRulesSettings {
   serviceChargePercent?: number;
   roundingIncrement?: number;
   payAtEnd?: boolean;
+}
+
+export interface NotificationPreferences {
+  lowStock: boolean;
+  lowStockThreshold: number;
+  voidAlert: boolean;
+  dailyDigest: boolean;
+  digestChannel: "in-app" | "in-app-email";
 }
 
 export interface AdminSettingsData {

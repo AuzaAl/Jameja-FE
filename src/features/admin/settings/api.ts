@@ -1,5 +1,6 @@
-import { apiGet, apiPut } from "@/lib/api-client";
-import type { PrinterStationItem } from "./types";
+import { apiGet, apiPost, apiPut } from "@/lib/api-client";
+import type { PaymentMethodItem, SettlementAccount } from "@/features/admin/pembayaran/types";
+import type { NotificationPreferences, PrinterStationItem } from "./types";
 
 export interface OperationalSettingDto {
   id: number;
@@ -18,6 +19,11 @@ export interface OperationalSettingDto {
   cash_tolerance_amount?: number;
   auto_lock_minutes?: number;
   printer_routing?: PrinterStationItem[] | null;
+  payment_methods_config?: PaymentMethodItem[] | null;
+  mdr_bearer?: string | null;
+  settlement_account?: SettlementAccount | null;
+  notification_preferences?: NotificationPreferences | null;
+  wifi_info?: string | null;
 }
 
 export interface UpdateOperationalSettingPayload {
@@ -35,6 +41,51 @@ export interface UpdateOperationalSettingPayload {
   cash_tolerance_amount?: number;
   auto_lock_minutes?: number;
   printer_routing?: PrinterStationItem[] | null;
+  payment_methods_config?: PaymentMethodItem[] | null;
+  mdr_bearer?: string | null;
+  settlement_account?: SettlementAccount | null;
+  notification_preferences?: NotificationPreferences | null;
+  wifi_info?: string | null;
+}
+
+export interface GatewayStatusDto {
+  provider: string;
+  mode: "Production" | "Sandbox";
+  server_key_masked: string;
+  is_configured: boolean;
+  webhook_url: string;
+  status: "Terhubung" | "Belum Dikonfigurasi";
+}
+
+export interface GatewayWebhookTestDto {
+  webhook_url: string;
+  mode: string;
+  signature_verification: string;
+  verified_at: string;
+}
+
+export interface SystemHealthSummaryDto {
+  database: { ok: boolean; driver: string };
+  cache_redis: { ok: boolean; driver: string };
+  queue: {
+    driver: string;
+    horizon_enabled: boolean;
+    pending: Record<string, number>;
+  };
+  broadcast: {
+    driver: string;
+    reverb_host: string;
+  };
+  mail: {
+    mailer: string;
+    host: string;
+  };
+  pulse_enabled: boolean;
+  links: {
+    horizon: string;
+    pulse: string;
+  };
+  checked_at: string;
 }
 
 export interface ManageableOutletDto {
@@ -64,6 +115,18 @@ export async function updateOperationalSettings(
   payload: UpdateOperationalSettingPayload,
 ): Promise<OperationalSettingDto> {
   return apiPut<OperationalSettingDto>("/settings/operational", payload);
+}
+
+export async function fetchGatewayStatus(): Promise<GatewayStatusDto> {
+  return apiGet<GatewayStatusDto>("/settings/gateway");
+}
+
+export async function testGatewayWebhook(): Promise<GatewayWebhookTestDto> {
+  return apiPost<GatewayWebhookTestDto>("/settings/gateway/test-webhook");
+}
+
+export async function fetchSystemHealthSummary(): Promise<SystemHealthSummaryDto> {
+  return apiGet<SystemHealthSummaryDto>("/system/health-summary");
 }
 
 export async function fetchManageableOutlets(): Promise<ManageableOutletDto[]> {

@@ -1,6 +1,7 @@
 "use client";
 
-import { Wallet, Shield } from "lucide-react";
+import { Shield } from "lucide-react";
+import { PaymentMethodBrandBadge } from "@/components/shared/payment-brand-logos";
 import type { SettlementAccount, GatewayCredential } from "../types";
 
 interface RekeningGatewaySectionProps {
@@ -35,11 +36,8 @@ export function RekeningGatewaySection({
         {/* Row 1: Bank Settlement */}
         <div className="flex min-h-[68px] flex-col justify-between gap-3 px-5 py-3.5 sm:flex-row sm:items-center">
           {/* Left Info */}
-          <div className="flex min-w-0 items-center gap-3">
-            {/* Icon Box */}
-            <div className="border-specular-neutral flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F4F4F5]">
-              <Wallet className="h-4 w-4 text-[#18181B]" />
-            </div>
+          <div className="flex min-w-0 items-center gap-3.5">
+            <PaymentMethodBrandBadge kind="bank" bankName={settlement.bankName} size="md" />
 
             <div className="flex min-w-0 flex-col">
               <span className="truncate text-[13.5px] font-medium text-[#09090B]">
@@ -53,11 +51,14 @@ export function RekeningGatewaySection({
 
           {/* Right Actions: Badge + Button */}
           <div className="flex shrink-0 items-center gap-3 self-end sm:self-auto">
-            {/* Badge · Terverifikasi */}
-            <div className="border-specular-status flex h-[23px] items-center gap-1.5 rounded-full bg-[#ECFDF5] px-2.5 [--specular-color:#059669]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" />
-              <span className="text-[12px] font-medium text-[#065F46]">{settlement.status}</span>
-            </div>
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-medium whitespace-nowrap text-[#3F3F46]">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  settlement.status === "Terverifikasi" ? "bg-[#059669]" : "bg-[#F59E0B]"
+                }`}
+              />
+              {settlement.status}
+            </span>
 
             {/* Btn · Ubah Rekening */}
             <button
@@ -77,7 +78,7 @@ export function RekeningGatewaySection({
           {/* Left Info */}
           <div className="flex min-w-0 items-center gap-3">
             {/* Icon Box */}
-            <div className="border-specular-neutral flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F4F4F5]">
+            <div className="border-specular-neutral flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-white">
               <Shield className="h-4 w-4 text-[#18181B]" />
             </div>
 
@@ -93,11 +94,14 @@ export function RekeningGatewaySection({
 
           {/* Right Actions: Badge + Button */}
           <div className="flex shrink-0 items-center gap-3 self-end sm:self-auto">
-            {/* Badge · Terhubung */}
-            <div className="border-specular-status flex h-[23px] items-center gap-1.5 rounded-full bg-[#EFF6FF] px-2.5 [--specular-color:#2563EB]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
-              <span className="text-[12px] font-medium text-[#1D4ED8]">{gateway.status}</span>
-            </div>
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-medium whitespace-nowrap text-[#3F3F46]">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  gateway.status === "Terhubung" ? "bg-[#059669]" : "bg-[#DC2626]"
+                }`}
+              />
+              {gateway.status}
+            </span>
 
             {/* Btn · Kelola Key */}
             <button

@@ -13,6 +13,7 @@ import {
   ReceiptText,
   ChartColumn,
   CreditCard,
+  TicketPercent,
   Users,
   Settings,
   Search,
@@ -78,6 +79,12 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     match: (p) => p.startsWith("/admin/pembayaran"),
   },
   {
+    name: "Promo & Voucher",
+    href: "/admin/promo" as Route,
+    icon: TicketPercent,
+    match: (p) => p.startsWith("/admin/promo"),
+  },
+  {
     name: "User & Akses",
     href: "/admin/user" as Route,
     icon: Users,
@@ -97,6 +104,7 @@ function getSubtitleForPath(pathname: string): string {
   if (pathname.startsWith("/admin/transaksi")) return "Transaksi & Sesi";
   if (pathname.startsWith("/admin/laporan")) return "Laporan & Analitik";
   if (pathname.startsWith("/admin/pembayaran")) return "Pembayaran & Pajak";
+  if (pathname.startsWith("/admin/promo")) return "Promo & Voucher";
   if (pathname.startsWith("/admin/user")) return "User & Akses";
   if (pathname.startsWith("/admin/settings")) return "Pengaturan Sistem";
   return "Manajemen Outlet";

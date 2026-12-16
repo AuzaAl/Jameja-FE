@@ -34,14 +34,20 @@ export function ProfilStrukSection({ data, onChange }: ProfilStrukSectionProps) 
     },
     {
       key: "headerBannerWifi",
-      label: "Header Banner & WiFi",
-      description: "Pesan sambutan dan info WiFi di bagian atas struk",
+      label: "Header Struk",
+      description: "Pesan sambutan yang dicetak di bagian atas struk",
       value: data.headerBannerWifi,
     },
     {
+      key: "wifiInfo",
+      label: "Info WiFi Tamu (QR Menu)",
+      description: "Ditampilkan di halaman sambutan QR pelanggan (opsional)",
+      value: data.wifiInfo,
+    },
+    {
       key: "footerLinkReview",
-      label: "Footer & Link QR Review",
-      description: "Ucapan penutup serta tautan QR Google Review",
+      label: "Footer & Link Review",
+      description: "Ucapan penutup serta tautan ulasan di bagian bawah struk",
       value: data.footerLinkReview,
     },
   ];

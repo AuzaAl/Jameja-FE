@@ -104,7 +104,7 @@ export function AturanSystemSection({ rules, onChangeRule }: AturanSystemSection
             {isDropdownOpen && (
               <div className="border-specular-neutral absolute top-full right-0 z-50 mt-1.5 w-[380px] max-w-[92vw] animate-in rounded-[12px] bg-white p-2 shadow-[0_12px_32px_rgba(0,0,0,0.12)] fade-in slide-in-from-top-1 sm:w-[428px]">
                 <div className="px-2.5 py-1 text-[10.5px] font-semibold tracking-wider text-[#71717A] uppercase">
-                  MODE OPEN TABLE (/admin/settings)
+                  Mode Open Table
                 </div>
 
                 <div className="mt-1 flex flex-col gap-1">

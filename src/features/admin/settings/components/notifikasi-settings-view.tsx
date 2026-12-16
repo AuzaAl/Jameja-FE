@@ -1,32 +1,26 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { AlertTriangle, Bell, Check, Minus, Plus, RotateCcw, Volume2 } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, Check, Minus, Plus, RotateCcw, Volume2 } from "lucide-react";
 import { toast } from "sonner";
+
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useSession } from "@/features/auth/hooks";
+import { toApiError } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
+import { fetchOperationalSettings, updateOperationalSettings } from "../api";
+import type { NotificationPreferences } from "../types";
 import { SettingsPageShell } from "./settings-page-shell";
 
-const STORAGE_KEY = "jameja-admin-notification-prefs";
-
-type DigestChannel = "in-app" | "in-app-email";
-
-interface OutletNotificationPrefs {
-  lowStock: boolean;
-  lowStockThreshold: number;
-  voidAlert: boolean;
-  dailyDigest: boolean;
-  digestChannel: DigestChannel;
-}
-
-interface NotificationFormState extends OutletNotificationPrefs {
+interface NotificationFormState extends NotificationPreferences {
   kdsSound: boolean;
 }
 
-const DEFAULT_OUTLET_PREFS: OutletNotificationPrefs = {
+const DEFAULT_OUTLET_PREFS: NotificationPreferences = {
   lowStock: true,
   lowStockThreshold: 5,
   voidAlert: true,
@@ -34,51 +28,8 @@ const DEFAULT_OUTLET_PREFS: OutletNotificationPrefs = {
   digestChannel: "in-app",
 };
 
-const DEFAULT_OUTLET_PREFS_JSON = JSON.stringify(DEFAULT_OUTLET_PREFS);
-const PREFS_CHANGE_EVENT = "jameja-admin-notification-prefs-change";
 const emptySubscribe = () => () => {};
 
-function subscribeOutletPrefs(callback: () => void): () => void {
-  window.addEventListener("storage", callback);
-  window.addEventListener(PREFS_CHANGE_EVENT, callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener(PREFS_CHANGE_EVENT, callback);
-  };
-}
-
-function getClientOutletPrefsJson(): string {
-  try {
-    return window.localStorage.getItem(STORAGE_KEY) ?? DEFAULT_OUTLET_PREFS_JSON;
-  } catch {
-    return DEFAULT_OUTLET_PREFS_JSON;
-  }
-}
-
-function getServerOutletPrefsJson(): string {
-  return DEFAULT_OUTLET_PREFS_JSON;
-}
-
-function parseOutletPrefsJson(raw: string): OutletNotificationPrefs {
-  try {
-    const parsed = JSON.parse(raw) as Partial<OutletNotificationPrefs>;
-    const threshold =
-      typeof parsed.lowStockThreshold === "number" && Number.isFinite(parsed.lowStockThreshold)
-        ? Math.min(50, Math.max(1, Math.round(parsed.lowStockThreshold)))
-        : DEFAULT_OUTLET_PREFS.lowStockThreshold;
-    return {
-      lowStock: typeof parsed.lowStock === "boolean" ? parsed.lowStock : true,
-      lowStockThreshold: threshold,
-      voidAlert: typeof parsed.voidAlert === "boolean" ? parsed.voidAlert : true,
-      dailyDigest: typeof parsed.dailyDigest === "boolean" ? parsed.dailyDigest : false,
-      digestChannel: parsed.digestChannel === "in-app-email" ? "in-app-email" : "in-app",
-    };
-  } catch {
-    return DEFAULT_OUTLET_PREFS;
-  }
-}
-
-/** Plays a crisp two-tone chime via Web Audio API so staff can verify terminal speaker volume. */
 function playKdsTestChime(): boolean {
   if (typeof window === "undefined") return false;
   const AudioCtx = window.AudioContext;
@@ -113,7 +64,9 @@ function playKdsTestChime(): boolean {
 }
 
 export function NotifikasiSettingsView() {
-  const { currentOutlet } = useSession();
+  const queryClient = useQueryClient();
+  const { user, currentOutlet } = useSession();
+  const canManageOutlets = user?.role === "admin";
   const kitchenSoundEnabled = useUiStore((s) => s.kitchenSoundEnabled);
   const setKitchenSoundEnabled = useUiStore((s) => s.setKitchenSoundEnabled);
 
@@ -122,19 +75,24 @@ export function NotifikasiSettingsView() {
     () => true,
     () => false,
   );
-  const storedJson = useSyncExternalStore(
-    subscribeOutletPrefs,
-    getClientOutletPrefsJson,
-    getServerOutletPrefsJson,
-  );
 
-  const savedState = useMemo<NotificationFormState>(
-    () => ({
-      ...parseOutletPrefsJson(storedJson),
+  const operationalQuery = useQuery({
+    queryKey: queryKeys.settings.operational(),
+    queryFn: fetchOperationalSettings,
+    enabled: Boolean(currentOutlet?.id) && canManageOutlets,
+  });
+
+  const savedState = useMemo<NotificationFormState>(() => {
+    const serverPrefs = operationalQuery.data?.notification_preferences;
+    return {
+      lowStock: serverPrefs?.lowStock ?? DEFAULT_OUTLET_PREFS.lowStock,
+      lowStockThreshold: serverPrefs?.lowStockThreshold ?? DEFAULT_OUTLET_PREFS.lowStockThreshold,
+      voidAlert: serverPrefs?.voidAlert ?? DEFAULT_OUTLET_PREFS.voidAlert,
+      dailyDigest: serverPrefs?.dailyDigest ?? DEFAULT_OUTLET_PREFS.dailyDigest,
+      digestChannel: serverPrefs?.digestChannel === "in-app-email" ? "in-app-email" : "in-app",
       kdsSound: isHydrated ? kitchenSoundEnabled : true,
-    }),
-    [storedJson, isHydrated, kitchenSoundEnabled],
-  );
+    };
+  }, [operationalQuery.data?.notification_preferences, isHydrated, kitchenSoundEnabled]);
 
   const [pendingDraft, setPendingDraft] = useState<NotificationFormState | null>(null);
   const [lastSavedLabel, setLastSavedLabel] = useState<string | null>(null);
@@ -158,42 +116,44 @@ export function NotifikasiSettingsView() {
     [draft, savedState],
   );
 
-  const commitPreferences = useCallback(
-    (nextState: NotificationFormState, toastMessage: string) => {
+  const saveMutation = useMutation({
+    mutationFn: async (nextState: NotificationFormState) => {
       setKitchenSoundEnabled(nextState.kdsSound);
-      try {
-        const outletPayload: OutletNotificationPrefs = {
-          lowStock: nextState.lowStock,
-          lowStockThreshold: nextState.lowStockThreshold,
-          voidAlert: nextState.voidAlert,
-          dailyDigest: nextState.dailyDigest,
-          digestChannel: nextState.digestChannel,
-        };
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(outletPayload));
-        window.dispatchEvent(new Event(PREFS_CHANGE_EVENT));
-      } catch {
-        toast.error("Gagal menyimpan ke penyimpanan lokal browser.");
-        return;
+      if (canManageOutlets) {
+        await updateOperationalSettings({
+          notification_preferences: {
+            lowStock: nextState.lowStock,
+            lowStockThreshold: nextState.lowStockThreshold,
+            voidAlert: nextState.voidAlert,
+            dailyDigest: nextState.dailyDigest,
+            digestChannel: nextState.digestChannel,
+          },
+        });
       }
+      return nextState;
+    },
+    onSuccess: () => {
       setPendingDraft(null);
       setLastSavedLabel(
         new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
       );
-      toast.success(toastMessage);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.operational() });
+      toast.success("Preferensi notifikasi berhasil disimpan ke server.");
     },
-    [setKitchenSoundEnabled],
-  );
+    onError: (err) => {
+      toast.error(toApiError(err).message);
+    },
+  });
 
-  const handleSave = () => {
-    commitPreferences(draft, "Preferensi notifikasi berhasil disimpan.");
-  };
+  const handleSave = useCallback(() => {
+    saveMutation.mutate(draft);
+  }, [draft, saveMutation]);
 
   const handleReset = () => {
-    const defaults: NotificationFormState = {
+    saveMutation.mutate({
       ...DEFAULT_OUTLET_PREFS,
       kdsSound: true,
-    };
-    commitPreferences(defaults, "Preferensi notifikasi dikembalikan ke standar awal.");
+    });
   };
 
   const handleTestSound = () => {
@@ -213,16 +173,16 @@ export function NotifikasiSettingsView() {
     function onKeyDown(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        if (isDirty) {
-          commitPreferences(draft, "Preferensi notifikasi berhasil disimpan.");
+        if (isDirty && !saveMutation.isPending) {
+          handleSave();
         }
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isDirty, draft, commitPreferences]);
+  }, [isDirty, handleSave, saveMutation.isPending]);
 
-  const outletName = currentOutlet?.name ?? "Jameja Outlet";
+  const outletName = currentOutlet?.name ?? "Outlet";
 
   return (
     <SettingsPageShell
@@ -232,18 +192,19 @@ export function NotifikasiSettingsView() {
       contextNote={
         <span>
           Outlet aktif: <strong className="font-semibold text-[#09090B]">{outletName}</strong> ·
-          Audio KDS berlaku di terminal ini, aturan operasional berlaku lintas kasir.
+          Audio KDS berlaku di terminal ini, aturan operasional tersimpan di server outlet.
         </span>
       }
       statusBadge={
         <div role="status" aria-live="polite">
           {isDirty ? (
-            <span className="border-specular-status inline-flex items-center rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-semibold text-[#92400E] [--specular-color:#F59E0B]">
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#52525B]">
+              <span className="size-1.5 rounded-full bg-[#F59E0B]" />
               Perubahan belum disimpan
             </span>
           ) : lastSavedLabel ? (
-            <span className="border-specular-status inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#065F46] [--specular-color:#10B981]">
-              <Check className="size-3" />
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#52525B]">
+              <span className="size-1.5 rounded-full bg-[#059669]" />
               Tersimpan · <span className="tabular-nums">{lastSavedLabel}</span>
             </span>
           ) : null}
@@ -253,8 +214,9 @@ export function NotifikasiSettingsView() {
         <>
           <button
             type="button"
+            disabled={saveMutation.isPending}
             onClick={handleReset}
-            className="border-specular-neutral flex h-[36px] cursor-pointer items-center gap-1.5 rounded-[8px] bg-white px-3.5 text-[12.5px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none active:scale-98"
+            className="border-specular-neutral flex h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[8px] bg-white px-3.5 text-[12.5px] font-medium whitespace-nowrap text-[#18181B] transition-all hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none active:scale-98 disabled:opacity-50"
           >
             <RotateCcw className="size-3.5 text-[#52525B]" />
             <span>Reset Default</span>
@@ -262,34 +224,28 @@ export function NotifikasiSettingsView() {
 
           <button
             type="button"
+            disabled={saveMutation.isPending}
             onClick={handleSave}
-            className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-2 rounded-[8px] px-4 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none active:scale-98"
+            className="border-specular-primary flex h-[36px] shrink-0 cursor-pointer items-center gap-2 rounded-[8px] px-4 text-[13px] font-semibold whitespace-nowrap text-white shadow-sm transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none active:scale-98 disabled:opacity-60"
             style={{
               background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
             }}
           >
             <Check className="size-4 text-white" />
-            <span>Simpan Preferensi</span>
+            <span>{saveMutation.isPending ? "Menyimpan..." : "Simpan Preferensi"}</span>
           </button>
         </>
       }
     >
-      {/* Section 1: Peringatan Terminal & Layar KDS (Per-Device) */}
       <section className="border-specular-neutral flex w-full shrink-0 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs">
         <div className="flex min-h-[71px] flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F4F4F5] text-[#09090B]">
-              <Volume2 className="size-4" />
-            </div>
-            <div>
-              <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[#09090B]">
-                Peringatan Terminal &amp; Layar KDS
-              </h2>
-              <p className="mt-0.5 text-[12px] text-[#52525B] select-text">
-                Pengaturan audio real-time yang tersimpan langsung untuk perangkat dapur dan bar
-                ini.
-              </p>
-            </div>
+          <div>
+            <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[#09090B]">
+              Peringatan Terminal &amp; Layar KDS
+            </h2>
+            <p className="mt-0.5 text-[12px] text-[#52525B] select-text">
+              Pengaturan audio real-time yang tersimpan langsung untuk perangkat dapur dan bar ini.
+            </p>
           </div>
 
           <Button
@@ -297,7 +253,7 @@ export function NotifikasiSettingsView() {
             variant="secondary-action"
             size="action"
             onClick={handleTestSound}
-            className="h-[36px] shrink-0 self-start px-3.5 text-[12px] sm:self-auto"
+            className="h-[36px] shrink-0 self-start px-3.5 text-[12px] whitespace-nowrap sm:self-auto"
           >
             <Volume2 className="size-3.5 text-[#18181B]" />
             <span>Tes Suara KDS</span>
@@ -331,27 +287,20 @@ export function NotifikasiSettingsView() {
         </div>
       </section>
 
-      {/* Section 2: Aturan Notifikasi Operasional Outlet */}
       <section className="border-specular-neutral flex w-full shrink-0 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs">
-        <div className="flex min-h-[71px] items-center gap-3 px-5 py-4">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F4F4F5] text-[#09090B]">
-            <Bell className="size-4" />
-          </div>
-          <div>
-            <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[#09090B]">
-              Aturan Peringatan Operasional Outlet
-            </h2>
-            <p className="mt-0.5 text-[12px] text-[#52525B] select-text">
-              Kebijakan notifikasi real-time untuk stok menipis, otorisasi transaksi, dan rekap
-              tutup shift.
-            </p>
-          </div>
+        <div className="flex min-h-[71px] flex-col justify-center px-5 py-4">
+          <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[#09090B]">
+            Aturan Peringatan Operasional Outlet
+          </h2>
+          <p className="mt-0.5 text-[12px] text-[#52525B] select-text">
+            Kebijakan notifikasi real-time dan email alert untuk stok menipis, void/diskon khusus,
+            dan ringkasan tutup shift.
+          </p>
         </div>
 
         <div className="h-[1px] w-full bg-[#E4E4E7]" />
 
         <div className="flex flex-col">
-          {/* Row 1: Low Stock Alert */}
           <div className="flex flex-col gap-3 px-5 py-4">
             <div className="flex items-center justify-between gap-4">
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -375,6 +324,7 @@ export function NotifikasiSettingsView() {
 
               <Switch
                 id="pref-low-stock"
+                disabled={!canManageOutlets}
                 checked={draft.lowStock}
                 onCheckedChange={(checked) => setDraft((prev) => ({ ...prev, lowStock: checked }))}
                 aria-describedby="pref-low-stock-desc"
@@ -389,6 +339,7 @@ export function NotifikasiSettingsView() {
                 <div className="border-specular-neutral inline-flex h-[30px] items-center gap-1 rounded-full bg-[#F4F4F6] p-0.5 select-none">
                   <button
                     type="button"
+                    disabled={!canManageOutlets}
                     onClick={() =>
                       setDraft((prev) => ({
                         ...prev,
@@ -396,7 +347,7 @@ export function NotifikasiSettingsView() {
                       }))
                     }
                     aria-label="Kurangi batas stok"
-                    className="flex size-6 cursor-pointer items-center justify-center rounded-full text-[#52525B] transition-colors hover:bg-white hover:text-[#09090B] focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none"
+                    className="flex size-6 cursor-pointer items-center justify-center rounded-full text-[#52525B] transition-colors hover:bg-white hover:text-[#09090B] focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none disabled:opacity-40"
                   >
                     <Minus className="size-3" />
                   </button>
@@ -405,6 +356,7 @@ export function NotifikasiSettingsView() {
                   </span>
                   <button
                     type="button"
+                    disabled={!canManageOutlets}
                     onClick={() =>
                       setDraft((prev) => ({
                         ...prev,
@@ -412,7 +364,7 @@ export function NotifikasiSettingsView() {
                       }))
                     }
                     aria-label="Tambah batas stok"
-                    className="flex size-6 cursor-pointer items-center justify-center rounded-full text-[#52525B] transition-colors hover:bg-white hover:text-[#09090B] focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none"
+                    className="flex size-6 cursor-pointer items-center justify-center rounded-full text-[#52525B] transition-colors hover:bg-white hover:text-[#09090B] focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none disabled:opacity-40"
                   >
                     <Plus className="size-3" />
                   </button>
@@ -423,7 +375,6 @@ export function NotifikasiSettingsView() {
 
           <div className="h-[1px] w-full bg-[#F4F4F5]" />
 
-          {/* Row 2: Void & Discount Alert */}
           <div className="flex flex-col gap-3 px-5 py-4">
             <div className="flex items-center justify-between gap-4">
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -437,13 +388,14 @@ export function NotifikasiSettingsView() {
                   id="pref-void-alert-desc"
                   className="text-[12px] leading-relaxed text-[#52525B] select-text"
                 >
-                  Kirim peringatan instan ke Supervisor dan Admin saat ada pembatalan item, void
-                  nota, atau diskon di atas batas kasir.
+                  Kirim peringatan dan email audit ke Supervisor dan Admin saat ada pembatalan item
+                  atau void nota.
                 </p>
               </div>
 
               <Switch
                 id="pref-void-alert"
+                disabled={!canManageOutlets}
                 checked={draft.voidAlert}
                 onCheckedChange={(checked) => setDraft((prev) => ({ ...prev, voidAlert: checked }))}
                 aria-describedby="pref-void-alert-desc"
@@ -451,11 +403,11 @@ export function NotifikasiSettingsView() {
             </div>
 
             {!draft.voidAlert && (
-              <div className="border-specular-status flex items-start gap-2 rounded-[10px] bg-[#FEF3C7] px-3.5 py-2.5 text-[12px] text-[#92400E] select-text [--specular-color:#F59E0B]">
-                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+              <div className="flex items-start gap-2 rounded-[10px] border border-[#E4E4E7] bg-[#FAFAFA] px-3.5 py-2.5 text-[12px] text-[#52525B] select-text">
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-[#D97706]" />
                 <span>
-                  Peringatan instan nonaktif — pembatalan item dan diskon khusus tidak akan memicu
-                  alert real-time (riwayat tetap dicatat di log audit).
+                  Peringatan instan nonaktif — pembatalan item dan diskon khusus tidak memicu email
+                  alert (riwayat tetap dicatat di log audit).
                 </span>
               </div>
             )}
@@ -463,7 +415,6 @@ export function NotifikasiSettingsView() {
 
           <div className="h-[1px] w-full bg-[#F4F4F5]" />
 
-          {/* Row 3: Daily Shift Digest */}
           <div className="flex flex-col gap-3 px-5 py-4">
             <div className="flex items-center justify-between gap-4">
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -471,19 +422,20 @@ export function NotifikasiSettingsView() {
                   htmlFor="pref-daily-digest"
                   className="cursor-pointer text-[13.5px] font-semibold text-[#09090B]"
                 >
-                  Ringkasan Tutup Shift Harian
+                  Ringkasan Tutup Shift &amp; Digest Harian
                 </label>
                 <p
                   id="pref-daily-digest-desc"
                   className="text-[12px] leading-relaxed text-[#52525B] select-text"
                 >
-                  Kirim rekap otomatis omset harian dan rekonsiliasi selisih kas ke Admin setelah
-                  seluruh kasir menutup shift.
+                  Kirim rekap otomatis omset harian dan rekonsiliasi selisih kas ke Admin saat tutup
+                  shift dan setiap akhir hari (22:30 WIB).
                 </p>
               </div>
 
               <Switch
                 id="pref-daily-digest"
+                disabled={!canManageOutlets}
                 checked={draft.dailyDigest}
                 onCheckedChange={(checked) =>
                   setDraft((prev) => ({ ...prev, dailyDigest: checked }))
@@ -514,10 +466,11 @@ export function NotifikasiSettingsView() {
                         key={opt.id}
                         type="button"
                         role="radio"
+                        disabled={!canManageOutlets}
                         aria-checked={active}
                         onClick={() => setDraft((prev) => ({ ...prev, digestChannel: opt.id }))}
                         className={cn(
-                          "h-[28px] cursor-pointer rounded-[6px] px-2.5 text-[12px] transition-colors focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none",
+                          "h-[28px] cursor-pointer rounded-[6px] px-2.5 text-[12px] whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none disabled:opacity-50",
                           active
                             ? "border-specular-neutral bg-white font-semibold text-[#09090B] shadow-2xs"
                             : "font-medium text-[#52525B] hover:text-[#09090B]",

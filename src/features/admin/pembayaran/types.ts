@@ -1,4 +1,5 @@
-export type PaymentIconType = "wallet" | "dollar-sign" | "credit-card";
+export type PaymentIconType =
+  "qris" | "cash" | "debit" | "credit" | "ewallet" | "wallet" | "dollar-sign" | "credit-card";
 
 export interface PaymentMethodItem {
   id: string;

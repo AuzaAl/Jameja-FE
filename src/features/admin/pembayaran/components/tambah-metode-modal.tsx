@@ -1,8 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { CreditCard } from "lucide-react";
 import { SelectField } from "@/components/shared/form-field";
+import {
+  getSupportingBrandsForKind,
+  PaymentBrandStrip,
+  PaymentMethodBrandBadge,
+  resolveMethodBrandKind,
+} from "@/components/shared/payment-brand-logos";
 import { RightOverlayDrawer } from "@/components/shared/right-overlay-drawer";
 import type { PaymentMethodItem, PaymentIconType } from "../types";
 
@@ -16,7 +21,10 @@ export function TambahMetodeModal({ isOpen, onClose, onAddMethod }: TambahMetode
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [feeBadge, setFeeBadge] = useState("MDR 0.7%");
-  const [icon, setIcon] = useState<PaymentIconType>("wallet");
+  const [icon, setIcon] = useState<PaymentIconType>("qris");
+
+  const previewKind = resolveMethodBrandKind({ icon, name });
+  const previewBrands = getSupportingBrandsForKind(previewKind);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,6 +42,7 @@ export function TambahMetodeModal({ isOpen, onClose, onAddMethod }: TambahMetode
     onAddMethod(newMethod);
     setName("");
     setDescription("");
+    setIcon("qris");
     onClose();
   };
 
@@ -43,7 +52,7 @@ export function TambahMetodeModal({ isOpen, onClose, onAddMethod }: TambahMetode
       onClose={onClose}
       title="Tambah Metode Pembayaran"
       subtitle="Tambahkan kanal pembayaran baru untuk kasir & self-service QR"
-      icon={<CreditCard className="h-4 w-4" />}
+      icon={<PaymentMethodBrandBadge kind={previewKind} bankName={name} size="xs" />}
       maxWidthClassName="max-w-[460px]"
     >
       {/* Body */}
@@ -85,17 +94,35 @@ export function TambahMetodeModal({ isOpen, onClose, onAddMethod }: TambahMetode
             </div>
 
             <SelectField
-              label="Tipe Ikon"
+              label="Kategori & Logo Brand"
               value={icon}
               onValueChange={(val) => setIcon(val as PaymentIconType)}
               options={[
-                { value: "wallet", label: "Dompet / QRIS (Wallet)" },
-                { value: "dollar-sign", label: "Tunai / Cash (Dollar)" },
-                { value: "credit-card", label: "Kartu EDC / Debit (Card)" },
+                { value: "qris", label: "QRIS" },
+                { value: "ewallet", label: "E-Wallet (GoPay/OVO/DANA)" },
+                { value: "debit", label: "Kartu Debit / EDC Bank" },
+                { value: "credit", label: "Kartu Kredit (Visa/MC)" },
+                { value: "cash", label: "Tunai (Rp)" },
               ]}
               className="[&_label]:text-[13px] [&_label]:text-[#18181B]"
               triggerClassName="h-[38px] rounded-[8px] border border-[#D4D4D8] bg-[#F8F8FA] px-3 text-[13px] font-medium text-[#09090B] transition-all focus-visible:border-[#71717A] focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-[#09090B]/10"
             />
+          </div>
+
+          {/* Live Brand Preview */}
+          <div className="border-specular-neutral flex items-center gap-3 rounded-xl bg-[#FAFAFA] p-3">
+            <PaymentMethodBrandBadge kind={previewKind} bankName={name} size="md" />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-[13px] font-semibold text-[#09090B]">
+                {name.trim() || "Pratinjau Tampilan Logo"}
+              </span>
+              <span className="truncate text-[11.5px] text-[#71717A]">
+                {description.trim() || "Logo resmi ditampilkan otomatis di Kasir & Self-Service QR"}
+              </span>
+              {previewBrands.length > 0 && (
+                <PaymentBrandStrip brands={previewBrands} size="xs" className="mt-1.5" />
+              )}
+            </div>
           </div>
         </div>
 

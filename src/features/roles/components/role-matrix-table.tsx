@@ -238,9 +238,7 @@ function CategoryRows({
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[13.5px] font-medium text-[#09090B]">{perm.label}</span>
                 {perm.isSensitive && (
-                  <span className="inline-flex items-center rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-semibold text-[#92400E]">
-                    Sensitif
-                  </span>
+                  <span className="text-[11px] font-medium text-[#B45309]">· Sensitif</span>
                 )}
               </div>
               <p className="text-[12px] leading-relaxed text-[#52525B] select-text">
@@ -289,10 +287,10 @@ function CategoryRows({
                       </Tooltip>
                     ) : (
                       <span
-                        className="inline-flex size-6 items-center justify-center rounded-full bg-[#EFF6FF] text-[#2563EB]"
+                        className="inline-flex size-6 items-center justify-center text-[#09090B]"
                         aria-label={`${perm.label}: diizinkan untuk ${roleInfo.name}`}
                       >
-                        <Check className="size-3.5 stroke-[2.25]" aria-hidden="true" />
+                        <Check className="size-4 stroke-[2.25]" aria-hidden="true" />
                       </span>
                     )
                   ) : (

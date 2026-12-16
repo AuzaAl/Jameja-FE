@@ -1,24 +1,18 @@
 "use client";
 
-import { Wallet, DollarSign, CreditCard, Plus } from "lucide-react";
-import type { PaymentMethodItem, PaymentIconType } from "../types";
+import { Plus } from "lucide-react";
+import {
+  getSupportingBrandsForKind,
+  PaymentBrandStrip,
+  PaymentMethodBrandBadge,
+  resolveMethodBrandKind,
+} from "@/components/shared/payment-brand-logos";
+import type { PaymentMethodItem } from "../types";
 
 interface MetodePembayaranSectionProps {
   methods: PaymentMethodItem[];
   onToggleMethod: (id: string) => void;
   onOpenAddModal: () => void;
-}
-
-function renderPaymentIcon(type: PaymentIconType) {
-  switch (type) {
-    case "dollar-sign":
-      return <DollarSign className="h-4 w-4 text-[#18181B]" />;
-    case "credit-card":
-      return <CreditCard className="h-4 w-4 text-[#18181B]" />;
-    case "wallet":
-    default:
-      return <Wallet className="h-4 w-4 text-[#18181B]" />;
-  }
 }
 
 export function MetodePembayaranSection({
@@ -32,7 +26,7 @@ export function MetodePembayaranSection({
       <div className="flex min-h-[71px] flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
         <div className="flex flex-col">
           <h2 className="text-[16px] font-semibold tracking-tight text-[#09090B]">
-            Metode Pembayaran (PRD Kasir & Self-Service)
+            Metode Pembayaran Kasir &amp; Self-Order
           </h2>
           <p className="mt-0.5 text-[12.5px] font-normal text-[#71717A]">
             Status PAID pada Self-Service QRIS hanya sah setelah konfirmasi callback Payment
@@ -55,57 +49,64 @@ export function MetodePembayaranSection({
 
       {/* Rows */}
       <div className="flex flex-col">
-        {methods.map((method, index) => (
-          <div key={method.id} className="flex flex-col">
-            <div className="flex min-h-[64px] flex-row items-center justify-between gap-4 px-5 py-3.5">
-              {/* Method Left */}
-              <div className="flex min-w-0 items-center gap-3">
-                {/* Icon Box */}
-                <div className="border-specular-neutral flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F4F4F5]">
-                  {renderPaymentIcon(method.icon)}
+        {methods.map((method, index) => {
+          const brandKind = resolveMethodBrandKind({
+            icon: method.icon,
+            id: method.id,
+            name: method.name,
+          });
+          const supportingBrands = getSupportingBrandsForKind(brandKind);
+
+          return (
+            <div key={method.id} className="flex flex-col">
+              <div className="flex min-h-[68px] flex-row items-center justify-between gap-4 px-5 py-3.5">
+                {/* Method Left */}
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <PaymentMethodBrandBadge kind={brandKind} bankName={method.name} size="md" />
+
+                  {/* Info Text + Real Brand Strip */}
+                  <div className="flex min-w-0 flex-col">
+                    <span className="truncate text-[13.5px] font-medium text-[#09090B]">
+                      {method.name}
+                    </span>
+                    <span className="truncate text-[12px] font-normal text-[#71717A]">
+                      {method.description}
+                    </span>
+                    {supportingBrands.length > 0 && (
+                      <PaymentBrandStrip brands={supportingBrands} size="xs" className="mt-1.5" />
+                    )}
+                  </div>
                 </div>
 
-                {/* Info Text */}
-                <div className="flex min-w-0 flex-col">
-                  <span className="truncate text-[13.5px] font-medium text-[#09090B]">
-                    {method.name}
+                {/* Method Right: MDR Pill + Toggle */}
+                <div className="flex shrink-0 items-center gap-3">
+                  <span className="text-[12px] font-medium whitespace-nowrap text-[#71717A]">
+                    {method.feeBadge}
                   </span>
-                  <span className="truncate text-[12px] font-normal text-[#71717A]">
-                    {method.description}
-                  </span>
-                </div>
-              </div>
 
-              {/* Method Right: MDR Pill + Toggle */}
-              <div className="flex shrink-0 items-center gap-3">
-                {/* MDR Pill */}
-                <div className="flex h-[23px] items-center justify-center rounded-full bg-[#F4F4F5] px-2.5">
-                  <span className="text-[12px] font-medium text-[#52525B]">{method.feeBadge}</span>
-                </div>
-
-                {/* Toggle Switch */}
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={method.enabled}
-                  onClick={() => onToggleMethod(method.id)}
-                  className={`relative flex h-[24px] w-[40px] cursor-pointer items-center rounded-full transition-colors ${
-                    method.enabled ? "bg-[#2563EB]" : "bg-[#E4E4E7]"
-                  }`}
-                  aria-label={`Toggle ${method.name}`}
-                >
-                  <span
-                    className={`inline-block h-[20px] w-[20px] rounded-full bg-white shadow-sm transition-transform ${
-                      method.enabled ? "translate-x-[18px]" : "translate-x-[2px]"
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={method.enabled}
+                    onClick={() => onToggleMethod(method.id)}
+                    className={`relative flex h-[24px] w-[40px] cursor-pointer items-center rounded-full transition-colors ${
+                      method.enabled ? "bg-[#2563EB]" : "bg-[#E4E4E7]"
                     }`}
-                  />
-                </button>
+                    aria-label={`Toggle ${method.name}`}
+                  >
+                    <span
+                      className={`inline-block h-[20px] w-[20px] rounded-full bg-white shadow-sm transition-transform ${
+                        method.enabled ? "translate-x-[18px]" : "translate-x-[2px]"
+                      }`}
+                    />
+                  </button>
+                </div>
               </div>
-            </div>
 
-            {index < methods.length - 1 && <div className="h-[1px] w-full bg-[#F4F4F5]" />}
-          </div>
-        ))}
+              {index < methods.length - 1 && <div className="h-[1px] w-full bg-[#F4F4F5]" />}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

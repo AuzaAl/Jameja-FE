@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { X, ChevronDown } from "lucide-react";
+import { PaymentMethodBrandBadge } from "@/components/shared/payment-brand-logos";
 import type { SettlementAccount } from "../types";
 
 interface UbahRekeningModalProps {
@@ -16,6 +17,7 @@ const BANK_OPTIONS = [
   "Bank Central Asia (BCA)",
   "Bank Rakyat Indonesia (BRI)",
   "Bank Negara Indonesia (BNI)",
+  "Bank Syariah Indonesia (BSI)",
   "Bank CIMB Niaga",
   "Bank Permata",
 ];
@@ -76,15 +78,18 @@ export function UbahRekeningModal({ isOpen, onClose, settlement, onSave }: UbahR
               <button
                 type="button"
                 onClick={() => setIsBankDropdownOpen((prev) => !prev)}
-                className="border-specular-neutral flex h-[38px] w-full cursor-pointer items-center justify-between rounded-[10px] bg-[#F7F7FA] px-3 text-left text-[13px] font-normal text-[#09090B] transition-all hover:bg-zinc-100"
+                className="border-specular-neutral flex h-[40px] w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] bg-[#F7F7FA] px-3 text-left text-[13px] font-normal text-[#09090B] transition-all hover:bg-zinc-100"
               >
-                <span>{bankName}</span>
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <PaymentMethodBrandBadge kind="bank" bankName={bankName} size="xs" />
+                  <span className="truncate">{bankName}</span>
+                </span>
                 <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#71717A]" />
               </button>
 
               {/* Dropdown Options */}
               {isBankDropdownOpen && (
-                <div className="border-specular-neutral absolute top-full right-0 left-0 z-30 mt-1 flex flex-col gap-0.5 rounded-[10px] bg-white p-1.5 shadow-lg">
+                <div className="border-specular-neutral absolute top-full right-0 left-0 z-30 mt-1 flex max-h-[240px] flex-col gap-0.5 overflow-y-auto rounded-[10px] bg-white p-1.5 shadow-lg">
                   {BANK_OPTIONS.map((opt) => (
                     <button
                       key={opt}
@@ -93,13 +98,14 @@ export function UbahRekeningModal({ isOpen, onClose, settlement, onSave }: UbahR
                         setBankName(opt);
                         setIsBankDropdownOpen(false);
                       }}
-                      className={`flex cursor-pointer items-center rounded-[6px] px-3 py-2 text-left text-[13px] font-medium transition-colors ${
+                      className={`flex cursor-pointer items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-left text-[13px] font-medium transition-colors ${
                         bankName === opt
                           ? "bg-[#EEF6FF] text-[#2563EB]"
                           : "text-[#09090B] hover:bg-zinc-50"
                       }`}
                     >
-                      {opt}
+                      <PaymentMethodBrandBadge kind="bank" bankName={opt} size="xs" />
+                      <span className="truncate">{opt}</span>
                     </button>
                   ))}
                 </div>

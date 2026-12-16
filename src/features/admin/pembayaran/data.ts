@@ -1,13 +1,13 @@
 import type { PembayaranSettingsData } from "./types";
 
 export const DEFAULT_PEMBAYARAN_DATA: PembayaranSettingsData = {
-  outletInfo: "Outlet aktif: Senopati #01 · Model Pay at End (1 Table Session = 1 Tagihan).",
+  outletInfo: "Outlet aktif · Model Pay at End (1 Table Session = 1 Tagihan).",
   methods: [
     {
       id: "qris-dinamis",
       name: "QRIS Dinamis (Kasir & Self-Service QR)",
       description: "Otomatis menjadi PAID setelah callback resmi Payment Gateway",
-      icon: "wallet",
+      icon: "qris",
       feeBadge: "MDR 0.7%",
       enabled: true,
     },
@@ -15,7 +15,7 @@ export const DEFAULT_PEMBAYARAN_DATA: PembayaranSettingsData = {
       id: "tunai-cash",
       name: "Tunai / Cash (Kasir Counter)",
       description: "Pembayaran tunai langsung di kasir sebelum Close Table",
-      icon: "dollar-sign",
+      icon: "cash",
       feeBadge: "0% Fee",
       enabled: true,
     },
@@ -23,7 +23,7 @@ export const DEFAULT_PEMBAYARAN_DATA: PembayaranSettingsData = {
       id: "kartu-debit",
       name: "Kartu Debit (Mesin EDC Bank)",
       description: "Pembayaran kartu debit melalui terminal EDC kasir",
-      icon: "credit-card",
+      icon: "debit",
       feeBadge: "MDR 0.15%",
       enabled: true,
     },
@@ -31,7 +31,7 @@ export const DEFAULT_PEMBAYARAN_DATA: PembayaranSettingsData = {
       id: "kartu-kredit",
       name: "Kartu Kredit / Credit Card (EDC)",
       description: "Visa / Mastercard melalui terminal EDC kasir",
-      icon: "credit-card",
+      icon: "credit",
       feeBadge: "MDR 1.8%",
       enabled: true,
     },
@@ -39,7 +39,7 @@ export const DEFAULT_PEMBAYARAN_DATA: PembayaranSettingsData = {
       id: "e-wallet",
       name: "E-Wallet (GoPay, OVO, Dana, ShopeePay)",
       description: "Pembayaran dompet digital terintegrasi kasir POS",
-      icon: "wallet",
+      icon: "ewallet",
       feeBadge: "MDR 1.5%",
       enabled: true,
     },
