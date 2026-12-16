@@ -5,9 +5,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
-import { Users, CheckCircle2, QrCode, RotateCcw, Printer, X } from "lucide-react";
+import { Users, CheckCircle2, Download, RotateCcw, Printer, X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import {
+  ALL_CARD_EDC_BRANDS,
+  EWALLET_BRANDS,
+  PaymentBrandLogo,
+  PaymentBrandStrip,
+  QRIS_SUPPORT_BRANDS,
+} from "@/components/shared/payment-brand-logos";
 import { PaymentMethodSelector } from "@/components/shared/payment-method-selector";
 import { useSession } from "@/features/auth/hooks";
 import { toApiError } from "@/lib/api-client";
@@ -523,13 +530,13 @@ export function PosBayarView({ tableParam, orderIdParam, billSplitIdParam }: Pos
                     Nominal Tunai Diterima
                   </span>
 
-                  <div className="grid grid-cols-4 gap-1.5">
+                  <div className="grid grid-cols-2 gap-1.5">
                     {presets.map((p) => (
                       <button
                         key={p.value}
                         type="button"
                         onClick={() => setCashGivenOverride(p.value)}
-                        className={`flex h-[30px] cursor-pointer items-center justify-center rounded-[6px] text-[11px] font-medium tabular-nums transition ${
+                        className={`flex h-[32px] cursor-pointer items-center justify-center rounded-[6px] px-2 text-[11.5px] font-medium whitespace-nowrap tabular-nums transition ${
                           cashGiven === p.value
                             ? "border-specular-status bg-white font-semibold text-[#18181B] [--specular-color:#09090B]"
                             : "border-specular-neutral bg-white text-[#18181B]"
@@ -561,10 +568,14 @@ export function PosBayarView({ tableParam, orderIdParam, billSplitIdParam }: Pos
               )}
 
               {(paymentMethod === "card" || paymentMethod === "ewallet") && dueAmount > 0 && (
-                <div className="border-specular-neutral flex flex-col gap-2 rounded-[10px] bg-[#FAFAFA] p-3.5">
+                <div className="border-specular-neutral flex flex-col gap-2.5 rounded-[10px] bg-[#FAFAFA] p-3.5">
                   <label className="text-[12px] font-semibold text-[#52525B]">
                     Kode Referensi / Approval {paymentMethod === "card" ? "EDC" : "E-Wallet"}
                   </label>
+                  <PaymentBrandStrip
+                    brands={paymentMethod === "card" ? ALL_CARD_EDC_BRANDS : EWALLET_BRANDS}
+                    size="xs"
+                  />
                   <input
                     type="text"
                     value={referenceInput}
@@ -576,7 +587,8 @@ export function PosBayarView({ tableParam, orderIdParam, billSplitIdParam }: Pos
               )}
 
               {paymentMethod === "qris" && latestPayment?.method === "qris" && (
-                <div className="border-specular-neutral flex flex-col items-center gap-2 rounded-[10px] bg-[#FAFAFA] p-4 text-center">
+                <div className="border-specular-neutral flex flex-col items-center gap-2.5 rounded-[10px] bg-[#FAFAFA] p-4 text-center">
+                  <PaymentBrandLogo brand="qris" size="md" />
                   {latestPayment.qr_url ? (
                     <Image
                       src={latestPayment.qr_url}
@@ -587,11 +599,33 @@ export function PosBayarView({ tableParam, orderIdParam, billSplitIdParam }: Pos
                       className="rounded-lg border border-zinc-200 bg-white p-1"
                     />
                   ) : (
-                    <QrCode className="size-24 text-zinc-800" />
+                    <Image
+                      src="/images/qris-code.png"
+                      alt="QRIS Code"
+                      width={140}
+                      height={140}
+                      className="rounded-lg border border-zinc-200 bg-white object-contain p-1"
+                    />
                   )}
+                  <a
+                    href={latestPayment.qr_url ?? "/images/qris-code.png"}
+                    download={`QRIS-JaMeja-${order.code}.png`}
+                    target={latestPayment.qr_url ? "_blank" : undefined}
+                    rel={latestPayment.qr_url ? "noopener noreferrer" : undefined}
+                    onClick={() => toast.success("Kode QRIS berhasil diunduh")}
+                    className="border-specular-neutral inline-flex h-[34px] cursor-pointer items-center justify-center gap-1.5 rounded-[8px] bg-white px-3.5 text-[12px] font-semibold text-[#09090B] shadow-2xs transition hover:bg-zinc-50 active:scale-95"
+                  >
+                    <Download className="size-3.5 text-[#18181B]" />
+                    <span>Unduh QRIS</span>
+                  </a>
                   <span className="text-xs font-semibold text-zinc-900">
                     Status QRIS: {latestPayment.status_label}
                   </span>
+                  <PaymentBrandStrip
+                    brands={QRIS_SUPPORT_BRANDS}
+                    size="xs"
+                    className="justify-center"
+                  />
                   {latestPayment.qr_string && (
                     <p className="w-full truncate font-mono text-[10px] text-zinc-500">
                       {latestPayment.qr_string}
