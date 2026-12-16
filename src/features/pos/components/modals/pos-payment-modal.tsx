@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { X, Check, Wallet, Delete, QrCode, CreditCard, Ticket } from "lucide-react";
+import { X, Check, Delete, Ticket } from "lucide-react";
+import {
+  ALL_CARD_EDC_BRANDS,
+  PaymentBrandLogo,
+  PaymentBrandStrip,
+  PaymentMethodBrandBadge,
+  QRIS_SUPPORT_BRANDS,
+} from "@/components/shared/payment-brand-logos";
 import {
   Select,
   SelectContent,
@@ -21,6 +28,9 @@ export interface PosPaymentModalProps {
   itemCount?: number;
   subtotalRp?: number;
   discountPercent?: number;
+  taxPercent?: number;
+  serviceChargePercent?: number;
+  roundingIncrement?: number;
   onOpenSplitBill?: () => void;
   onConfirmPaid: (payload: {
     method: PosPaymentTab;
@@ -39,31 +49,32 @@ function formatRp(amount: number): string {
 export function PosPaymentModal({
   isOpen,
   onClose,
-  orderCode = "#JM-8492",
-  tableLabel = "Meja T-04 · Dine In",
-  guestInfo = "Bpk. Hendra · 4 Tamu",
-  itemCount = 7,
-  subtotalRp = 640000,
-  discountPercent = 10,
+  orderCode = "-",
+  tableLabel = "Dine In",
+  guestInfo = "Tamu",
+  itemCount = 0,
+  subtotalRp = 0,
+  discountPercent = 0,
+  taxPercent = 10,
+  serviceChargePercent = 5,
+  roundingIncrement = 100,
   onOpenSplitBill,
   onConfirmPaid,
 }: PosPaymentModalProps) {
-  // Financial breakdown matching Figcraft AST (640.000 - 10% = 576.000, +5% svc = 28.800, +10% pb1 = 60.480, total = 665.280 -> rounded Rp 100 = 665.300)
   const discountAmount = Math.round((subtotalRp * discountPercent) / 100);
   const afterDiscount = Math.max(0, subtotalRp - discountAmount);
-  const serviceCharge = Math.round(afterDiscount * 0.05);
-  const pb1Tax = Math.round((afterDiscount + serviceCharge) * 0.1);
+  const serviceCharge = Math.round((afterDiscount * serviceChargePercent) / 100);
+  const pb1Tax = Math.round(((afterDiscount + serviceCharge) * taxPercent) / 100);
   const rawTotal = afterDiscount + serviceCharge + pb1Tax;
-  const roundedCashTotal = Math.ceil(rawTotal / 100) * 100;
+  const roundedCashTotal =
+    roundingIncrement > 0 ? Math.ceil(rawTotal / roundingIncrement) * roundingIncrement : rawTotal;
   const cashRounding = roundedCashTotal - rawTotal;
 
   const [activeTab, setActiveTab] = useState<PosPaymentTab>("tunai");
-  const [cashReceived, setCashReceived] = useState<number>(
-    roundedCashTotal === 665300 ? 700000 : Math.ceil(roundedCashTotal / 50000) * 50000,
-  );
+  const [cashReceived, setCashReceived] = useState<number>(roundedCashTotal);
   const [edcBank, setEdcBank] = useState<string>("EDC BCA · Debit / Kredit");
-  const [edcRef, setEdcRef] = useState<string>("APPROVAL-884102");
-  const [voucherCode, setVoucherCode] = useState<string>("VOUCHER-CORP-2026");
+  const [edcRef, setEdcRef] = useState<string>("");
+  const [voucherCode, setVoucherCode] = useState<string>("");
 
   if (!isOpen) return null;
 
@@ -71,28 +82,19 @@ export function PosPaymentModal({
   const changeOrDiff = cashReceived - effectiveTotal;
   const isInsufficient = activeTab === "tunai" && cashReceived < effectiveTotal;
 
-  // Dynamic cash presets
-  const next50k = Math.ceil(roundedCashTotal / 50000) * 50000;
-  const presets =
-    roundedCashTotal === 665300
-      ? [
-          { label: `Uang Pas (665.300)`, value: 665300 },
-          { label: "Rp 700.000", value: 700000 },
-          { label: "Rp 750.000", value: 750000 },
-          { label: "Rp 1.000.000", value: 1000000 },
-        ]
-      : [
-          {
-            label: `Uang Pas (${roundedCashTotal.toLocaleString("id-ID")})`,
-            value: roundedCashTotal,
-          },
-          { label: formatRp(next50k), value: next50k },
-          { label: formatRp(next50k + 50000), value: next50k + 50000 },
-          {
-            label: formatRp(Math.max(1000000, next50k + 100000)),
-            value: Math.max(1000000, next50k + 100000),
-          },
-        ];
+  const next50k = Math.max(50000, Math.ceil(roundedCashTotal / 50000) * 50000);
+  const presets = [
+    {
+      label: `Uang Pas`,
+      value: roundedCashTotal,
+    },
+    { label: formatRp(next50k), value: next50k },
+    { label: formatRp(next50k + 50000), value: next50k + 50000 },
+    {
+      label: formatRp(next50k + 100000),
+      value: next50k + 100000,
+    },
+  ];
 
   const handleNumpad = (key: string) => {
     if (key === "BACK") {
@@ -113,8 +115,16 @@ export function PosPaymentModal({
     });
   };
 
-  const tabs: Array<{ id: PosPaymentTab; label: string; showWallet?: boolean }> = [
-    { id: "tunai", label: "Tunai", showWallet: true },
+  const edcOptions = [
+    "EDC BCA · Debit / Kredit",
+    "EDC Mandiri · Debit / Kredit",
+    "EDC BRI · Debit / Kredit",
+    "EDC BNI · Debit / Kredit",
+    "EDC BSI · Debit / Kredit",
+  ];
+
+  const tabs: Array<{ id: PosPaymentTab; label: string }> = [
+    { id: "tunai", label: "Tunai" },
     { id: "qris", label: "QRIS / E-Wallet" },
     { id: "edc", label: "Kartu EDC" },
     { id: "lainnya", label: "Lainnya / Voucher" },
@@ -289,7 +299,15 @@ export function PosPaymentModal({
                         : undefined
                     }
                   >
-                    {tab.showWallet && <Wallet className="size-3.5 shrink-0" />}
+                    {tab.id === "tunai" ? (
+                      <PaymentMethodBrandBadge kind="cash" size="xs" />
+                    ) : tab.id === "qris" ? (
+                      <PaymentMethodBrandBadge kind="qris" size="xs" />
+                    ) : tab.id === "edc" ? (
+                      <PaymentMethodBrandBadge kind="card" size="xs" />
+                    ) : (
+                      <Ticket className="size-3.5 shrink-0" />
+                    )}
                     <span className="truncate">{tab.label}</span>
                   </button>
                 );
@@ -388,8 +406,8 @@ export function PosPaymentModal({
                   backgroundClip: "padding-box, border-box",
                 }}
               >
-                <div className="flex size-16 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#2563EB]">
-                  <QrCode className="size-8" />
+                <div className="border-specular-neutral flex h-14 items-center justify-center rounded-2xl bg-white px-5 shadow-2xs">
+                  <PaymentBrandLogo brand="qris" size="lg" />
                 </div>
                 <div className="space-y-1">
                   <p className="text-[14px] font-semibold text-[#09090B]">
@@ -400,6 +418,11 @@ export function PosPaymentModal({
                     Display. Status akan berubah menjadi PAID setelah callback diterima.
                   </p>
                 </div>
+                <PaymentBrandStrip
+                  brands={QRIS_SUPPORT_BRANDS}
+                  size="sm"
+                  className="justify-center pt-1"
+                />
               </div>
             ) : activeTab === "edc" ? (
               <div
@@ -412,8 +435,8 @@ export function PosPaymentModal({
                   backgroundClip: "padding-box, border-box",
                 }}
               >
-                <div className="flex items-center gap-2 text-[14px] font-semibold text-[#09090B]">
-                  <CreditCard className="size-4 text-[#2563EB]" />
+                <div className="flex items-center gap-2.5 text-[14px] font-semibold text-[#09090B]">
+                  <PaymentMethodBrandBadge kind="bank" bankName={edcBank} size="sm" />
                   <span>Terminal Mesin EDC Bank</span>
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -424,15 +447,14 @@ export function PosPaymentModal({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="EDC BCA · Debit / Kredit">
-                          EDC BCA · Debit / Kredit
-                        </SelectItem>
-                        <SelectItem value="EDC Mandiri · Debit / Kredit">
-                          EDC Mandiri · Debit / Kredit
-                        </SelectItem>
-                        <SelectItem value="EDC BRI · Debit / Kredit">
-                          EDC BRI · Debit / Kredit
-                        </SelectItem>
+                        {edcOptions.map((opt) => (
+                          <SelectItem key={opt} value={opt}>
+                            <span className="inline-flex items-center gap-2">
+                              <PaymentMethodBrandBadge kind="bank" bankName={opt} size="xs" />
+                              <span>{opt}</span>
+                            </span>
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -444,10 +466,12 @@ export function PosPaymentModal({
                       type="text"
                       value={edcRef}
                       onChange={(e) => setEdcRef(e.target.value)}
+                      placeholder="Masukkan kode approval EDC..."
                       className="border-specular-neutral h-10 rounded-[10px] bg-white px-3 font-mono text-[13px] font-medium text-[#09090B] outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/25"
                     />
                   </div>
                 </div>
+                <PaymentBrandStrip brands={ALL_CARD_EDC_BRANDS} size="xs" className="pt-1" />
               </div>
             ) : (
               <div
@@ -471,8 +495,9 @@ export function PosPaymentModal({
                   <input
                     type="text"
                     value={voucherCode}
-                    onChange={(e) => setVoucherCode(e.target.value)}
-                    className="border-specular-neutral h-10 rounded-[10px] bg-white px-3 font-mono text-[13px] font-medium text-[#09090B] outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/25"
+                    onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
+                    placeholder="Contoh: JAMEJA15"
+                    className="border-specular-neutral h-10 rounded-[10px] bg-white px-3 font-mono text-[13px] font-medium text-[#09090B] uppercase outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/25"
                   />
                 </div>
               </div>
@@ -511,7 +536,9 @@ export function PosPaymentModal({
                 >
                   {isInsufficient
                     ? "Tambahkan nominal tunai hingga memenuhi sisa tagihan."
-                    : "Nominal kurang -> tampil 'Kurang Rp ...' & tombol nonaktif"}
+                    : activeTab === "tunai"
+                      ? "Pastikan uang kembalian sesuai sebelum menyelesaikan pembayaran."
+                      : "Pembayaran tercatat sesuai nominal total tagihan."}
                 </span>
               </div>
 

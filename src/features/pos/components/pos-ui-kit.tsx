@@ -31,7 +31,7 @@ export interface TableMetadataChipProps {
 export function TableMetadataChips({
   tableNumber = "T-04",
   guestCount = 2,
-  serverName = "Ana R.",
+  serverName = "Staff",
   seatedTime = "12:04",
 }: TableMetadataChipProps) {
   return (

@@ -27,18 +27,6 @@ export interface PosSplitBillModalProps {
   }) => void;
 }
 
-const DEFAULT_SEAT_1_ITEMS: SplitSeatItem[] = [
-  { label: "1× Butter Chicken", amount: 145000 },
-  { label: "1× Garlic Naan (1 dari 2)", amount: 35000 },
-  { label: "1× Vegetable Pakoras", amount: 65000 },
-];
-
-const DEFAULT_SEAT_2_ITEMS: SplitSeatItem[] = [
-  { label: "1× Garlic Naan (1 dari 2)", amount: 35000 },
-  { label: "1× Gulab Jamun", amount: 40000 },
-  { label: "2× Mango Lassi + Rice", amount: 160000 },
-];
-
 function formatRp(amount: number): string {
   return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
 }
@@ -46,11 +34,11 @@ function formatRp(amount: number): string {
 export function PosSplitBillModal({
   isOpen,
   onClose,
-  orderCode = "#A-118",
-  tableName = "Table T-04",
+  orderCode = "-",
+  tableName = "Meja",
   guestCount = 2,
-  totalBillRp = 554400,
-  items,
+  totalBillRp = 0,
+  items = [],
   onConfirmSplit,
 }: PosSplitBillModalProps) {
   const [splitMethod, setSplitMethod] = useState<SplitMethodMode>("equally");
@@ -65,22 +53,18 @@ export function PosSplitBillModal({
         label: `${it.qty}× ${it.name}`,
         amount: it.price * it.qty,
       }))
-    : DEFAULT_SEAT_1_ITEMS;
+    : [];
   const seat2Items: SplitSeatItem[] = hasLiveItems
     ? items.slice(midpoint).map((it) => ({
         label: `${it.qty}× ${it.name}`,
         amount: it.price * it.qty,
       }))
-    : DEFAULT_SEAT_2_ITEMS;
+    : [];
 
-  const seat1ByItemTotal = hasLiveItems
-    ? seat1Items.reduce((sum, item) => sum + item.amount, 0)
-    : 282975;
-  const seat2ByItemTotal = hasLiveItems
-    ? seat2Items.reduce((sum, item) => sum + item.amount, 0)
-    : 271425;
+  const seat1ByItemTotal = seat1Items.reduce((sum, item) => sum + item.amount, 0);
+  const seat2ByItemTotal = seat2Items.reduce((sum, item) => sum + item.amount, 0);
 
-  const equalShare = Math.round(totalBillRp / Math.max(2, guestCount));
+  const equalShare = Math.round(totalBillRp / 2);
   const seat1Total = splitMethod === "by-item" ? seat1ByItemTotal : equalShare;
   const seat2Total =
     splitMethod === "by-item" ? seat2ByItemTotal : Math.max(0, totalBillRp - equalShare);

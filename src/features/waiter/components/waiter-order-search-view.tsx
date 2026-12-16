@@ -13,7 +13,6 @@ import { queryKeys } from "@/lib/query-keys";
 import { mapMenuDtoToWaiterItem } from "../api";
 import { WaiterMobileShell, WAITER_CARD_BORDER, WAITER_BLUE_BORDER } from "./waiter-mobile-shell";
 import { WaiterMenuDetailDrawer } from "./waiter-sheets";
-import { WAITER_RECENT_SEARCHES } from "../mock-data";
 import type { WaiterMenuItem } from "../types";
 
 export function WaiterOrderSearchView() {
@@ -101,7 +100,9 @@ export function WaiterOrderSearchView() {
               <span className="font-medium text-[#64748B]">
                 Hasil untuk &quot;{trimmed}&quot; ({results.length} menu)
               </span>
-              <span className="font-semibold text-[#2563EB]">Meja T-04</span>
+              <span className="font-semibold text-[#52525B]">
+                {searchParams.get("meja") ? `Meja ${searchParams.get("meja")}` : "Katalog Menu"}
+              </span>
             </div>
           )}
         </header>
@@ -110,17 +111,17 @@ export function WaiterOrderSearchView() {
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-3 p-4 md:p-6">
         {!trimmed ? (
           <div className="flex flex-col gap-3.5">
-            <span className="text-[14px] font-semibold text-[#09090B]">Pencarian Terakhir</span>
+            <span className="text-[14px] font-semibold text-[#09090B]">Menu Populer Outlet</span>
             <div className="flex flex-wrap gap-2">
-              {WAITER_RECENT_SEARCHES.map((term) => (
+              {allItems.slice(0, 6).map((item) => (
                 <button
-                  key={term}
+                  key={item.id}
                   type="button"
-                  onClick={() => setQuery(term)}
+                  onClick={() => setQuery(item.name)}
                   style={WAITER_CARD_BORDER}
-                  className="flex h-[36px] cursor-pointer items-center rounded-full px-3 text-[12px] font-medium text-[#09090B]"
+                  className="flex h-[36px] cursor-pointer items-center rounded-full px-3 text-[12px] font-medium whitespace-nowrap text-[#09090B]"
                 >
-                  {term}
+                  {item.name}
                 </button>
               ))}
             </div>

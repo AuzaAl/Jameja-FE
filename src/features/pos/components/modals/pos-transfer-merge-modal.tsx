@@ -5,7 +5,6 @@ import { ArrowLeftRight, Link2, X, Check, ArrowDown, Plus, ChevronDown } from "l
 import { cn } from "@/lib/utils";
 import type { FloorTable } from "../../types";
 import {
-  MODAL_FLOOR_TABLES,
   TRANSFER_REASONS,
   formatTransferRp as formatRp,
   normalizeTableCode,
@@ -48,7 +47,7 @@ export function PosTransferMergeModal({
   onConfirmMerge,
 }: PosTransferMergeModalProps) {
   const tableNodes = useMemo<ModalFloorTable[]>(() => {
-    if (!floorTables || floorTables.length === 0) return MODAL_FLOOR_TABLES;
+    if (!floorTables || floorTables.length === 0) return [];
     return floorTables.slice(0, 18).map((tbl, idx) => ({
       code: tbl.number,
       seats: tbl.capacity,

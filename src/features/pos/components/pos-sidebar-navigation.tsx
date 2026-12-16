@@ -161,7 +161,7 @@ export function PosSidebarNavigation({
 
   const isWaiterSession = profile.role === "waiter";
   const displayInitials = profile.role ? profile.initials : "AR";
-  const displayName = profile.role ? profile.name : "Ana R.";
+  const displayName = profile.role ? profile.name : "Staff";
   const displayRoleLabel = profile.role ? profile.shortRoleLabel : "Kasir";
 
   // Resolve active item from explicit prop or current pathname

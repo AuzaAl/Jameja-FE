@@ -1,12 +1,6 @@
 export type WaiterFloorFilter = "Semua" | "Lantai 1" | "Lantai 2" | "Terrace";
 
-export type WaiterTableStatus =
-  | "occupied"
-  | "available"
-  | "calling"
-  | "ready"
-  | "dirty"
-  | "billed";
+export type WaiterTableStatus = "occupied" | "available" | "calling" | "ready" | "dirty" | "billed";
 
 export interface WaiterTableCardData {
   id: string;

@@ -149,7 +149,7 @@ export function OrderCartDock({
             <>
               <span className="inline-flex items-center gap-1 font-medium">
                 <UtensilsCrossed className="size-3.5 text-[#71717A]" />
-                <span>Table {selectedTable?.number || "T-04"}</span>
+                <span>Meja {selectedTable?.number || "-"}</span>
               </span>
 
               <span className="group/guests inline-flex items-center gap-1 font-medium">
@@ -175,7 +175,7 @@ export function OrderCartDock({
 
               <span className="inline-flex items-center gap-1 font-medium">
                 <User className="size-3.5 text-[#71717A]" />
-                <span>{selectedTable?.serverName || "Ana R."}</span>
+                <span>{selectedTable?.serverName || "Staff"}</span>
               </span>
             </>
           )}
@@ -431,7 +431,7 @@ export function OrderCartDock({
         {/* Keep AnimatePresence mounted while empty so the first added dish also animates in. */}
         <div className={orderItems.length > 0 ? "flex flex-col gap-2.5" : undefined}>
           <AnimatePresence initial={false}>
-            {orderItems.map((item, idx) => (
+            {orderItems.map((item) => (
               <motion.div
                 key={item.id}
                 layout="position"
@@ -464,7 +464,7 @@ export function OrderCartDock({
                         type="text"
                         value={editingNoteText}
                         onChange={(e) => setEditingNoteText(e.target.value)}
-                        placeholder="e.g. Extra spicy, less oil, separate sauce"
+                        placeholder="Contoh: Pedas sedang, tanpa daun bawang, saus dipisah"
                         className="border-specular-neutral mt-1.5 h-7.5 w-full rounded bg-white px-2.5 text-xs text-[#09090B] shadow-2xs dark:bg-card dark:text-zinc-100"
                         autoFocus
                         onKeyDown={(e) => {
@@ -496,30 +496,6 @@ export function OrderCartDock({
                     </div>
                   )}
                 </OrderItemRow>
-
-                {fulfilment === "Pickup" && idx === 2 && (
-                  <div className="border-specular-neutral mt-2.5 rounded-[12px] bg-[#FAFAFA] p-3 text-xs shadow-2xs dark:bg-zinc-900/60">
-                    <div className="flex items-center gap-1.5 text-[10.5px] font-bold tracking-wider text-[#71717A] uppercase">
-                      <FileText className="size-3.5 text-[#71717A]" />
-                      <span>PICKUP NOTE</span>
-                    </div>
-                    <p className="mt-1 text-xs font-medium text-[#09090B] dark:text-zinc-200">
-                      Customer arriving by car. Bag separately.
-                    </p>
-                  </div>
-                )}
-
-                {fulfilment === "Delivery" && idx === 2 && (
-                  <div className="border-specular-neutral mt-2.5 rounded-[12px] bg-[#FAFAFA] p-3 text-xs shadow-2xs dark:bg-zinc-900/60">
-                    <div className="flex items-center gap-1.5 text-[10.5px] font-bold tracking-wider text-[#71717A] uppercase">
-                      <FileText className="size-3.5 text-[#71717A]" />
-                      <span>DELIVERY NOTE</span>
-                    </div>
-                    <p className="mt-1 text-xs font-medium text-[#09090B] dark:text-zinc-200">
-                      Leave at reception. Call on arrival.
-                    </p>
-                  </div>
-                )}
               </motion.div>
             ))}
           </AnimatePresence>

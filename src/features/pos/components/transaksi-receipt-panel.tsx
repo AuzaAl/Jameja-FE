@@ -85,7 +85,7 @@ export function TransaksiReceiptPanel({
           )}
 
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Service 5% + PB1 10%</span>
+            <span className="text-muted-foreground">Pajak &amp; Layanan</span>
             <span className="font-medium text-foreground tabular-nums">
               {formatRp(order.serviceAndTaxRp)}
             </span>

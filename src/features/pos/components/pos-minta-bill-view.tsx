@@ -161,20 +161,29 @@ export function PosMintaBillView() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="all" className="text-xs font-semibold tabular-nums">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
+          <TabsTrigger value="all" className="text-xs font-semibold whitespace-nowrap tabular-nums">
             Semua ({items.length})
           </TabsTrigger>
-          <TabsTrigger value="bill" className="gap-1.5 text-xs font-semibold tabular-nums">
-            <ReceiptIcon size={14} className="inline-flex text-rose-500" /> Minta Bill (
+          <TabsTrigger
+            value="bill"
+            className="gap-1.5 text-xs font-semibold whitespace-nowrap tabular-nums"
+          >
+            <ReceiptIcon size={14} className="inline-flex text-foreground" /> Minta Bill (
             {items.filter((i) => i.type === "bill").length})
           </TabsTrigger>
-          <TabsTrigger value="call" className="gap-1.5 text-xs font-semibold tabular-nums">
-            <BellIcon size={14} className="inline-flex text-amber-500" /> Panggilan (
+          <TabsTrigger
+            value="call"
+            className="gap-1.5 text-xs font-semibold whitespace-nowrap tabular-nums"
+          >
+            <BellIcon size={14} className="inline-flex text-foreground" /> Panggilan (
             {items.filter((i) => i.type === "call").length})
           </TabsTrigger>
-          <TabsTrigger value="ready" className="gap-1.5 text-xs font-semibold tabular-nums">
-            <CookingPotIcon size={14} className="inline-flex text-emerald-500" /> Siap Saji (
+          <TabsTrigger
+            value="ready"
+            className="gap-1.5 text-xs font-semibold whitespace-nowrap tabular-nums"
+          >
+            <CookingPotIcon size={14} className="inline-flex text-foreground" /> Siap Saji (
             {items.filter((i) => i.type === "ready").length})
           </TabsTrigger>
         </TabsList>
@@ -190,38 +199,33 @@ export function PosMintaBillView() {
             filteredItems.map((item) => (
               <Card
                 key={item.id}
-                className={`transition hover:shadow-xs ${
-                  item.type === "bill"
-                    ? "border-specular-status bg-rose-50/30 [--specular-color:#F43F5E] dark:bg-rose-950/20"
-                    : item.type === "call"
-                      ? "border-specular-status bg-amber-50/30 [--specular-color:#F59E0B] dark:bg-amber-950/20"
-                      : "border-specular-status bg-emerald-50/30 [--specular-color:#10B981] dark:bg-emerald-950/20"
-                }`}
+                className="border-specular-neutral bg-white transition hover:shadow-xs dark:bg-zinc-900"
               >
                 <CardContent className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center">
-                  <div className="flex items-start gap-3.5">
-                    <div
-                      className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
-                        item.type === "bill"
-                          ? "bg-rose-100 text-rose-700"
-                          : item.type === "call"
-                            ? "bg-amber-100 text-amber-700"
-                            : "bg-emerald-100 text-emerald-700"
-                      }`}
-                    >
-                      {item.type === "bill" && <ReceiptIcon size={20} />}
-                      {item.type === "call" && <BellIcon size={20} />}
-                      {item.type === "ready" && <CookingPotIcon size={20} />}
+                  <div className="flex items-start gap-3">
+                    <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center text-[#18181B] dark:text-zinc-200">
+                      {item.type === "bill" && <ReceiptIcon size={18} />}
+                      {item.type === "call" && <BellIcon size={18} />}
+                      {item.type === "ready" && <CookingPotIcon size={18} />}
                     </div>
 
-                    <div>
-                      <div className="flex items-center gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`size-2 shrink-0 rounded-full ${
+                            item.type === "bill"
+                              ? "bg-[#DC2626]"
+                              : item.type === "call"
+                                ? "bg-[#F59E0B]"
+                                : "bg-[#059669]"
+                          }`}
+                        />
                         <span className="text-base font-bold text-foreground">
                           Meja {item.tableNumber}
                         </span>
-                        <Badge variant="outline" className="text-[10px] uppercase">
-                          {item.zone}
-                        </Badge>
+                        <span className="text-[11.5px] font-medium text-muted-foreground">
+                          · {item.zone}
+                        </span>
                         <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                           <ClockIcon size={12} className="inline-flex" /> {item.timeAgo}
                         </span>

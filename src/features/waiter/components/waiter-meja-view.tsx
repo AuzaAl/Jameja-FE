@@ -241,7 +241,14 @@ export function WaiterMejaView() {
 
       <WaiterBillQrisSheet
         isOpen={Boolean(billTableCode)}
-        tableCode={billTableCode ?? tables[0]?.code ?? "T-01"}
+        tableCode={billTableCode ?? tables[0]?.code ?? "-"}
+        order={
+          (ordersQuery.data ?? []).find(
+            (o) =>
+              o.dining_table?.code === billTableCode ||
+              String(o.dining_table_id) === tables.find((t) => t.code === billTableCode)?.id,
+          ) ?? null
+        }
         onClose={() => setBillTableCode(null)}
         onSendToCashier={(code) => {
           const target = tables.find((t) => t.code === code);

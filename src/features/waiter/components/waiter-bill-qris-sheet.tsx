@@ -2,7 +2,9 @@
 
 import type { CSSProperties } from "react";
 import { X } from "lucide-react";
-import { WAITER_BLUE_BORDER, WAITER_PRIMARY_BTN_STYLE } from "./waiter-mobile-shell";
+
+import type { OrderDto } from "@/features/pos/api";
+import { WAITER_PRIMARY_BTN_STYLE } from "./waiter-mobile-shell";
 
 const SHEET_SURFACE_BORDER: CSSProperties = {
   background:
@@ -13,17 +15,37 @@ const SHEET_SURFACE_BORDER: CSSProperties = {
 export interface WaiterBillQrisSheetProps {
   isOpen: boolean;
   tableCode?: string;
+  order?: OrderDto | null;
   onClose: () => void;
   onSendToCashier: (tableCode: string) => void;
 }
 
+function formatRp(amount: number): string {
+  return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
+}
+
 export function WaiterBillQrisSheet({
   isOpen,
-  tableCode = "T-08",
+  tableCode = "-",
+  order = null,
   onClose,
   onSendToCashier,
 }: WaiterBillQrisSheetProps) {
   if (!isOpen) return null;
+
+  const activeItems = (order?.items ?? []).filter((it) => !it.voided_at);
+  const itemCount = activeItems.reduce((sum, it) => sum + Number(it.quantity ?? 1), 0);
+  const subtotal = Number(order?.subtotal ?? 0);
+  const discount = Number(order?.discount_amount ?? 0);
+  const servicePercent = Number(order?.service_charge_percent ?? 0);
+  const serviceAmount = Number(order?.service_charge_amount ?? 0);
+  const taxPercent = Number(order?.tax_percent ?? 0);
+  const taxAmount = Number(order?.tax_amount ?? 0);
+  const totalAmount = Number(
+    order?.remaining_amount && order.remaining_amount > 0
+      ? order.remaining_amount
+      : (order?.total_amount ?? 0),
+  );
 
   return (
     <div
@@ -32,14 +54,19 @@ export function WaiterBillQrisSheet({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="border-specular-neutral flex min-h-[500px] w-full max-w-[390px] flex-col justify-between gap-4 rounded-t-[24px] bg-white px-5 pt-3 pb-5 shadow-2xl">
+      <div className="border-specular-neutral flex w-full max-w-[390px] flex-col justify-between gap-4 rounded-t-[24px] bg-white px-5 pt-3 pb-5 shadow-2xl">
         <div className="flex flex-col gap-3.5">
           <div className="flex justify-center">
             <span className="h-[4px] w-[40px] rounded-full bg-[#E4E4E7]" />
           </div>
 
           <div className="flex items-center justify-between">
-            <h2 className="text-[18px] font-semibold text-[#09090B]">Tagihan Meja {tableCode}</h2>
+            <div>
+              <h2 className="text-[18px] font-semibold text-[#09090B]">Tagihan Meja {tableCode}</h2>
+              {order?.code && (
+                <p className="font-mono text-[11.5px] text-[#71717A]">{order.code}</p>
+              )}
+            </div>
             <button
               type="button"
               onClick={onClose}
@@ -52,58 +79,56 @@ export function WaiterBillQrisSheet({
 
           <div style={SHEET_SURFACE_BORDER} className="flex flex-col gap-2 rounded-[14px] p-4">
             <div className="flex items-center justify-between text-[12px]">
-              <span className="text-[#64748B]">Subtotal (4 item)</span>
-              <span className="font-medium text-[#09090B] tabular-nums">Rp 357.143</span>
+              <span className="text-[#64748B]">Subtotal ({itemCount} item)</span>
+              <span className="font-mono font-medium text-[#09090B] tabular-nums">
+                {formatRp(subtotal)}
+              </span>
             </div>
-            <div className="flex items-center justify-between text-[12px]">
-              <span className="text-[#64748B]">Service Charge (5%)</span>
-              <span className="font-medium text-[#09090B] tabular-nums">Rp 17.857</span>
-            </div>
-            <div className="flex items-center justify-between text-[12px]">
-              <span className="text-[#64748B]">PB1 Restoran (10%)</span>
-              <span className="font-medium text-[#09090B] tabular-nums">Rp 37.500</span>
-            </div>
+            {discount > 0 && (
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="text-[#64748B]">Diskon</span>
+                <span className="font-mono font-medium text-[#059669] tabular-nums">
+                  -{formatRp(discount)}
+                </span>
+              </div>
+            )}
+            {serviceAmount > 0 && (
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="text-[#64748B]">Service Charge ({servicePercent}%)</span>
+                <span className="font-mono font-medium text-[#09090B] tabular-nums">
+                  {formatRp(serviceAmount)}
+                </span>
+              </div>
+            )}
+            {taxAmount > 0 && (
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="text-[#64748B]">PB1 Restoran ({taxPercent}%)</span>
+                <span className="font-mono font-medium text-[#09090B] tabular-nums">
+                  {formatRp(taxAmount)}
+                </span>
+              </div>
+            )}
             <div className="my-1 h-px w-full bg-[#E4E4E7]" />
             <div className="flex items-center justify-between">
               <span className="text-[14px] font-semibold text-[#09090B]">Total Tagihan</span>
-              <span className="text-[18px] font-semibold text-[#2563EB] tabular-nums">
-                Rp 412.500
+              <span className="font-mono text-[18px] font-semibold text-[#09090B] tabular-nums">
+                {formatRp(totalAmount)}
               </span>
             </div>
           </div>
 
-          <div
-            style={WAITER_BLUE_BORDER}
-            className="flex items-center justify-between gap-3 rounded-[14px] p-4"
-          >
-            <div className="flex flex-col gap-1">
-              <span className="text-[14px] font-semibold text-[#2563EB]">
-                QRIS Dinamis Siap Scan
-              </span>
-              <span className="text-[12px] leading-snug font-normal text-[#1E40AF]">
-                Tunjukkan ke tamu Meja {tableCode} atau panggil kasir.
-              </span>
-            </div>
-            <div
-              style={{
-                background:
-                  "linear-gradient(#FFFFFF, #FFFFFF) padding-box, linear-gradient(to bottom, #2563EB 0%, rgba(37,99,235,0.10) 100%) border-box",
-                border: "1px solid transparent",
-              }}
-              className="flex size-[52px] shrink-0 items-center justify-center rounded-[10px] text-[12px] font-semibold text-[#2563EB]"
-            >
-              QRIS
-            </div>
-          </div>
+          <p className="text-[12px] leading-relaxed text-[#71717A]">
+            Konfirmasi di bawah akan menandai Meja {tableCode} masuk tahap pembayaran di kasir.
+          </p>
         </div>
 
         <button
           type="button"
           onClick={() => onSendToCashier(tableCode)}
           style={WAITER_PRIMARY_BTN_STYLE}
-          className="flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[10px] text-[13px] font-semibold text-white shadow-xs transition hover:opacity-95 active:scale-[0.99]"
+          className="flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[10px] text-[13px] font-semibold whitespace-nowrap text-white shadow-xs transition hover:opacity-95 active:scale-[0.99]"
         >
-          Kirim ke Kasir / Selesai
+          Kirim Tagihan ke Kasir
         </button>
       </div>
     </div>

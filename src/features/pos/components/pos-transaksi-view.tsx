@@ -353,6 +353,10 @@ export function PosTransaksiView() {
             tableLabel={selectedOrder.tableChannel}
             tableShort={selectedOrder.tableShort}
             cashierTimeLabel={`${selectedOrder.staffName} · ${selectedOrder.timeWib.replace(" WIB", "")}`}
+            servedItems={selectedOrder.items.map((it) => ({
+              label: it.label,
+              priceRp: it.amountRp,
+            }))}
             totalRp={selectedOrder.totalRp}
             onEditInOrderBuilder={() => {
               router.push(

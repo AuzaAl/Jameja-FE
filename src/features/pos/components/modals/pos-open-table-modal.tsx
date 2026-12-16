@@ -2,6 +2,7 @@
 
 import { useState, useEffect, type CSSProperties } from "react";
 import { X, User, ChevronDown, QrCode } from "lucide-react";
+import { useSession } from "@/features/auth/hooks";
 import { cn } from "@/lib/utils";
 
 export type OpenTableSessionType = "Dine In" | "Reservasi" | "VIP Room";
@@ -38,13 +39,6 @@ const GUEST_OPTIONS = [
 
 const SESSION_TYPES: OpenTableSessionType[] = ["Dine In", "Reservasi", "VIP Room"];
 
-const WAITER_OPTIONS = [
-  "Ana R. (Kasir / Waiter Aktif)",
-  "Dimas P. (Waiter Lantai 1)",
-  "Siti Rahma (Senior Waiter)",
-  "Budi S. (Floor Staff)",
-];
-
 const CARD_BORDER: CSSProperties = {
   background:
     "linear-gradient(#FFFFFF, #FFFFFF) padding-box, linear-gradient(to bottom, #E4E4E7 0%, rgba(228,228,231,0.10) 100%) border-box",
@@ -71,16 +65,20 @@ const BLUE_NOTICE_BORDER: CSSProperties = {
 
 export function PosOpenTableModal({
   isOpen,
-  tableCode = "T-10",
+  tableCode = "T-01",
   tableCapacity = 4,
-  zoneLabel = "Lantai 1 · Area Utama",
+  zoneLabel = "Area Utama",
   onClose,
   onOpenTableOnly,
   onOpenAndOrder,
 }: PosOpenTableModalProps) {
+  const { user } = useSession();
+  const activeStaffLabel = user?.name ? `${user.name} (Staff Aktif)` : "Staff Aktif";
+  const waiterOptions = [activeStaffLabel];
+
   const [guestCount, setGuestCount] = useState<number>(2);
-  const [customerName, setCustomerName] = useState<string>("Bpk. Dimas (Walk-in)");
-  const [waiterName, setWaiterName] = useState<string>(WAITER_OPTIONS[0]);
+  const [customerName, setCustomerName] = useState<string>("");
+  const [waiterName, setWaiterName] = useState<string>(activeStaffLabel);
   const [sessionType, setSessionType] = useState<OpenTableSessionType>("Dine In");
 
   useEffect(() => {
@@ -265,7 +263,7 @@ export function PosOpenTableModal({
                 style={CARD_BORDER}
                 className="h-[40px] w-full cursor-pointer appearance-none rounded-[10px] pr-9 pl-3 text-[12px] font-medium text-[#09090B] focus:outline-none"
               >
-                {WAITER_OPTIONS.map((w) => (
+                {waiterOptions.map((w) => (
                   <option key={w} value={w}>
                     {w}
                   </option>

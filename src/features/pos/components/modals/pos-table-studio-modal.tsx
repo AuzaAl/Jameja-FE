@@ -19,11 +19,13 @@ import {
 import { toast } from "sonner";
 import { TableVisualNode } from "../table-visual-node";
 import type { FloorTable } from "../../types";
-import { INITIAL_TABLES } from "../../mock-data";
 import { cn } from "@/lib/utils";
-import { TABLE_ORDER_META, formatStudioRp as formatRp, type StudioMode } from "./table-studio-data";
 
-export type { StudioMode };
+export type StudioMode = "edit" | "merge" | "add";
+
+function formatRp(amount: number): string {
+  return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
+}
 
 export interface PosTableStudioModalProps {
   isOpen: boolean;
@@ -41,7 +43,7 @@ export interface PosTableStudioModalProps {
 
 export function PosTableStudioModal({
   isOpen,
-  tables = INITIAL_TABLES,
+  tables = [],
   initialMode = "edit",
   onClose,
   onAddTable,
@@ -90,10 +92,7 @@ export function PosTableStudioModal({
 
   const totalSeats = selectedTables.reduce((sum, t) => sum + t.capacity, 0);
   const seatExpr = selectedTables.map((t) => t.capacity).join("+");
-  const totalBillRp = selectedTables.reduce((sum, t) => {
-    const meta = TABLE_ORDER_META[t.id];
-    return sum + (meta ? meta.billRp : 0);
-  }, 0);
+  const totalBillRp = selectedTables.reduce((sum, t) => sum + Number(t.subtotal ?? 0), 0);
 
   function toggleTableSelect(tbl: FloorTable) {
     setSelectedIds((prev) => {
@@ -493,10 +492,10 @@ export function PosTableStudioModal({
                       </div>
                     ) : (
                       selectedTables.map((tbl, idx) => {
-                        const meta = TABLE_ORDER_META[tbl.id] ?? {
-                          orderCode: `#ORD-10${80 + idx}`,
-                          menuCount: 2,
-                          billRp: 95000,
+                        const meta = {
+                          orderCode: tbl.orderCode ?? "-",
+                          menuCount: tbl.orders.reduce((s, item) => s + item.qty, 0),
+                          billRp: Number(tbl.subtotal ?? 0),
                           badgeKind: tbl.status === "RESERVED" ? "reservasi" : "terisi",
                         };
 

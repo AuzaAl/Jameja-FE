@@ -58,6 +58,9 @@ export interface OrderDto {
   status_label?: string | null;
   payment_status: string;
   payment_status_label?: string | null;
+  primary_payment_method?: string | null;
+  primary_payment_method_label?: string | null;
+  voucher_code?: string | null;
   subtotal: number;
   discount_amount: number;
   service_charge_percent: number;

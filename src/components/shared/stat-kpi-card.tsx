@@ -1,6 +1,5 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cn } from "cn";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 
 export interface StatKpiCardProps {
@@ -10,38 +9,23 @@ export interface StatKpiCardProps {
   value: ReactNode;
   /** Optional subtitle or comparison context */
   hint?: string;
-  /** Optional delta badge text (e.g. "+12.4%") */
+  /** Optional delta / context text */
   delta?: string;
-  /** Delta polarity for status specular styling */
+  /** Delta polarity */
   deltaTone?: "positive" | "negative" | "neutral";
   /** Optional leading/trailing icon */
   icon?: ReactNode;
   className?: string;
 }
 
-const DELTA_STYLES: Record<
-  NonNullable<StatKpiCardProps["deltaTone"]>,
-  { className: string; color: string }
-> = {
-  positive: {
-    className:
-      "border-specular-status bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300",
-    color: "#10B981",
-  },
-  negative: {
-    className:
-      "border-specular-status bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300",
-    color: "#F43F5E",
-  },
-  neutral: {
-    className:
-      "border-specular-neutral bg-[#F4F4F5] text-[#52525B] dark:bg-zinc-800 dark:text-zinc-300",
-    color: "",
-  },
+const DELTA_TEXT_STYLES: Record<NonNullable<StatKpiCardProps["deltaTone"]>, string> = {
+  positive: "text-[#059669] dark:text-emerald-400",
+  negative: "text-[#DC2626] dark:text-rose-400",
+  neutral: "text-[#71717A] dark:text-zinc-400",
 };
 
 /**
- * KPI metric card wrapping `@/components/ui/card` with `tabular-nums` value, optional delta badge, and icon.
+ * Clean KPI metric card with tabular-nums value, subtle text delta, and monochrome icon.
  */
 export function StatKpiCard({
   label,
@@ -52,10 +36,8 @@ export function StatKpiCard({
   icon,
   className,
 }: StatKpiCardProps) {
-  const deltaStyle = DELTA_STYLES[deltaTone];
-
   return (
-    <Card className={cn("bg-gray-1 00 py-0 inset-shadow-[0_0_24px_#FFFFFF]", className)}>
+    <Card className={cn("bg-white py-0 shadow-2xs dark:bg-zinc-900", className)}>
       <CardContent className="flex items-start justify-between gap-3 p-4">
         <div className="flex min-w-0 flex-col gap-1">
           <span className="text-[12px] font-medium text-[#71717A] dark:text-zinc-400">{label}</span>
@@ -64,27 +46,21 @@ export function StatKpiCard({
               {value}
             </span>
             {delta && (
-              <Badge
-                variant="outline"
-                style={
-                  deltaStyle.color
-                    ? ({ "--specular-color": deltaStyle.color } as CSSProperties)
-                    : undefined
-                }
+              <span
                 className={cn(
-                  "h-5 px-2 text-[10.5px] font-semibold tabular-nums",
-                  deltaStyle.className,
+                  "text-[11.5px] font-medium whitespace-nowrap tabular-nums",
+                  DELTA_TEXT_STYLES[deltaTone],
                 )}
               >
                 {delta}
-              </Badge>
+              </span>
             )}
           </div>
           {hint && <span className="text-[11.5px] text-[#71717A] dark:text-zinc-400">{hint}</span>}
         </div>
 
         {icon && (
-          <div className="border-specular-neutral flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#F8F8FA] text-[#09090B] dark:bg-zinc-800 dark:text-zinc-100">
+          <div className="flex size-9 shrink-0 items-center justify-center text-[#52525B] dark:text-zinc-400">
             {icon}
           </div>
         )}

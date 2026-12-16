@@ -558,7 +558,7 @@ export function PosOrderDetailView({ rawOrderId = "" }: PosOrderDetailViewProps)
                       toast.info(
                         res.dispatched
                           ? `Tiket ${res.stations.join(", ")} dikirim ulang ke Print Agent`
-                          : "Print Agent nonaktif (PRINT_AGENT_ENABLED=false) — pantau di KDS/BDS",
+                          : "Bridge printer thermal belum aktif — pantau di KDS/BDS",
                       );
                     } catch (err) {
                       toast.error(toApiError(err).message);
