@@ -17,6 +17,7 @@ interface KdsContextType {
   resetDemoOrders: () => void;
   activeCount: (status: KdsStatus) => number;
   overdueCount: () => number;
+  canMarkServed: boolean;
 }
 
 const KdsContext = createContext<KdsContextType | undefined>(undefined);

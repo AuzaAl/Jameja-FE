@@ -9,14 +9,15 @@ interface BdsTicketCardProps {
 }
 
 export function BdsTicketCard({ order }: BdsTicketCardProps) {
-  const { startPreparing, markReady, markServed } = useBds();
+  const { startPreparing, markReady, markServed, canMarkServed } = useBds();
+  const isServeBlocked = order.status === "ready" && !canMarkServed;
 
   const handleAction = () => {
     if (order.status === "new") {
       startPreparing(order.id);
     } else if (order.status === "preparing") {
       markReady(order.id);
-    } else if (order.status === "ready") {
+    } else if (order.status === "ready" && canMarkServed) {
       markServed(order.id);
     }
   };
@@ -26,7 +27,9 @@ export function BdsTicketCard({ order }: BdsTicketCardProps) {
       ? "Mulai Racik"
       : order.status === "preparing"
         ? "Tandai Siap"
-        : "Serahkan";
+        : isServeBlocked
+          ? "Menunggu Runner"
+          : "Serahkan";
 
   return (
     <DisplayTicketCard
@@ -37,6 +40,7 @@ export function BdsTicketCard({ order }: BdsTicketCardProps) {
       isLate={order.isLate}
       items={order.items}
       actionLabel={actionLabel}
+      actionDisabled={isServeBlocked}
       onAction={handleAction}
     />
   );

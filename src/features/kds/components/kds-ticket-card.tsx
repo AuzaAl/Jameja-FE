@@ -7,9 +7,15 @@ interface KdsTicketCardProps {
   order: KdsOrder;
   onAction: () => void;
   actionText: string;
+  actionDisabled?: boolean;
 }
 
-export function KdsTicketCard({ order, onAction, actionText }: KdsTicketCardProps) {
+export function KdsTicketCard({
+  order,
+  onAction,
+  actionText,
+  actionDisabled = false,
+}: KdsTicketCardProps) {
   return (
     <DisplayTicketCard
       orderNumber={order.orderNumber}
@@ -19,6 +25,7 @@ export function KdsTicketCard({ order, onAction, actionText }: KdsTicketCardProp
       isLate={order.isLate}
       items={order.items}
       actionLabel={actionText.replace(/\s*>>$/, "")}
+      actionDisabled={actionDisabled}
       onAction={onAction}
     />
   );

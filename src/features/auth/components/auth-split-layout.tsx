@@ -10,26 +10,24 @@ export interface AuthSplitLayoutProps {
   footerRight?: string;
 }
 
-const STATION_PILLS = ["POS Counter", "KDS Kitchen", "BDS Bar", "QR Table"];
-
 /**
- * Shared 2-column split layout for staff auth pages with live operational context and restrained motion.
+ * Shared 2-column split layout for staff auth pages with restrained editorial branding and motion.
  */
 export function AuthSplitLayout({
   children,
   footerLeft = "Terkendala? Hubungi Supervisor",
-  footerRight = "Outlet Sudirman",
+  footerRight = "JaMeja POS",
 }: AuthSplitLayoutProps) {
   const shouldReduceMotion = useReducedMotion();
 
   return (
     <div className="grid min-h-dvh w-full bg-zinc-950 lg:grid-cols-[1.15fr_1fr]">
-      {/* ── Sisi Kiri: Background Image + Operational Context ──────── */}
-      <div className="relative hidden h-full w-full overflow-hidden bg-zinc-950 lg:flex lg:flex-col lg:justify-between lg:p-10">
+      {/* ── Sisi Kiri: Atmospheric Photo + Editorial Typography ────── */}
+      <div className="relative hidden h-full w-full overflow-hidden bg-zinc-950 lg:flex lg:flex-col lg:justify-end">
         <motion.div
-          initial={shouldReduceMotion ? false : { scale: 1.05, opacity: 0.85 }}
+          initial={shouldReduceMotion ? false : { scale: 1.06, opacity: 0.8 }}
           animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
           className="absolute inset-0"
         >
           <Image
@@ -42,51 +40,26 @@ export function AuthSplitLayout({
           />
         </motion.div>
 
-        <div className="absolute inset-0 bg-black/45" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/40" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/32 to-black/10" />
 
-        {/* Top Operational Status Pill */}
+        {/* Bottom Asymmetric Editorial Band */}
         <motion.div
-          initial={shouldReduceMotion ? false : { opacity: 0, y: -8 }}
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-          className="relative z-10 flex items-center justify-between"
+          transition={{ duration: 0.55, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+          className="relative z-10 w-full px-12 pb-12 xl:px-14 xl:pb-14"
         >
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/45 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-xs">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-            </span>
-            <span>{footerRight} · Sinkronisasi Aktif</span>
-          </div>
-        </motion.div>
-
-        {/* Bottom Operational Context */}
-        <motion.div
-          initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
-          className="relative z-10 max-w-md space-y-4"
-        >
-          <div className="space-y-2">
-            <h2 className="text-2xl leading-tight font-bold tracking-tight text-white">
-              1 Meja, 1 Sesi, 1 Tagihan Terpadu
+          <div className="grid grid-cols-[1.25fr_1fr] items-end gap-10">
+            <h2 className="text-[clamp(2.35rem,3.4vw,3.35rem)] leading-[1.03] font-medium tracking-[-0.042em] text-white">
+              Satu meja,
+              <br />
+              <span className="font-light text-white/55">satu tagihan.</span>
             </h2>
-            <p className="text-[13.5px] leading-relaxed text-zinc-300">
-              Pesanan QR pelanggan, kasir counter, pelayan, hingga layar dapur &amp; bar terhubung
-              real-time dalam satu sesi operasional.
-            </p>
-          </div>
 
-          <div className="flex flex-wrap gap-2">
-            {STATION_PILLS.map((pill) => (
-              <span
-                key={pill}
-                className="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 font-mono text-[11px] font-medium text-zinc-100"
-              >
-                {pill}
-              </span>
-            ))}
+            <p className="max-w-[270px] pb-1 text-[13px] leading-[1.65] font-normal text-white/65">
+              Pesanan QR pelanggan, kasir, pelayan, dapur, dan bar bergerak selaras dalam satu sesi
+              tanpa jeda.
+            </p>
           </div>
         </motion.div>
       </div>
@@ -102,13 +75,7 @@ export function AuthSplitLayout({
             priority
             className="object-cover"
           />
-          <div className="absolute inset-0 bg-black/50" />
-          <div className="relative z-10 flex h-full items-end p-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/50 px-2.5 py-1 text-[11px] font-medium text-white">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              {footerRight}
-            </span>
-          </div>
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
         </div>
 
         <motion.div

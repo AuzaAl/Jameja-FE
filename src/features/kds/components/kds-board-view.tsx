@@ -33,7 +33,7 @@ export interface KdsBoardViewProps {
  * Shared client board view for KDS Order Baru, Preparing, and Siap Diantar screens.
  */
 export function KdsBoardView({ mode }: KdsBoardViewProps) {
-  const { orders, addNewOrder, startPreparing, markReady, markServed } = useKds();
+  const { orders, addNewOrder, startPreparing, markReady, markServed, canMarkServed } = useKds();
   const sidebarOpen = useUiStore((s) => s.sidebarOpen);
   const setSidebarOpen = useUiStore((s) => s.setSidebarOpen);
   const [selectedFulfillment, setSelectedFulfillment] = useState<"Semua" | KdsFulfillmentType>(
@@ -70,13 +70,21 @@ export function KdsBoardView({ mode }: KdsBoardViewProps) {
   const countSuffix =
     mode === "order-baru" ? "antrian" : mode === "preparing" ? "disiapkan" : "menunggu runner";
 
+  const isServeBlocked = mode === "ready" && !canMarkServed;
+
   const actionText =
-    mode === "order-baru" ? "Mulai Siapkan" : mode === "preparing" ? "Tandai Siap" : "Serahkan";
+    mode === "order-baru"
+      ? "Mulai Siapkan"
+      : mode === "preparing"
+        ? "Tandai Siap"
+        : isServeBlocked
+          ? "Menunggu Runner"
+          : "Serahkan";
 
   const handleAction = (orderId: string) => {
     if (mode === "order-baru") startPreparing(orderId);
     else if (mode === "preparing") markReady(orderId);
-    else markServed(orderId);
+    else if (canMarkServed) markServed(orderId);
   };
 
   const tabs = mode === "preparing" ? STATION_TABS : FULFILLMENT_TABS;
@@ -122,6 +130,7 @@ export function KdsBoardView({ mode }: KdsBoardViewProps) {
                 order={order}
                 onAction={() => handleAction(order.id)}
                 actionText={actionText}
+                actionDisabled={isServeBlocked}
               />
             ))}
           </main>

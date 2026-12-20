@@ -17,6 +17,7 @@ interface BdsContextType {
   resetDemoOrders: () => void;
   activeCount: (status: BdsStatus) => number;
   overdueCount: () => number;
+  canMarkServed: boolean;
 }
 
 const BdsContext = createContext<BdsContextType | undefined>(undefined);

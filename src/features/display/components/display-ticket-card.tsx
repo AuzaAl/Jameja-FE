@@ -17,6 +17,7 @@ export interface DisplayTicketCardProps {
   isLate?: boolean;
   items: DisplayOrderItem[];
   actionLabel: string;
+  actionDisabled?: boolean;
   onAction: () => void;
 }
 
@@ -65,6 +66,7 @@ export function DisplayTicketCard({
   isLate = false,
   items,
   actionLabel,
+  actionDisabled = false,
   onAction,
 }: DisplayTicketCardProps) {
   const timerStr = formatTimer(elapsedSeconds);
@@ -140,14 +142,24 @@ export function DisplayTicketCard({
       {/* 3. Action Button */}
       <button
         type="button"
-        onClick={onAction}
-        style={{
-          background: "linear-gradient(135deg, #525252 1%, #0A0A0A 58%)",
-        }}
-        className="border-specular-primary flex h-[60px] w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-[length:var(--fs-kds-cta)] font-semibold text-white shadow-[0_2px_6px_rgba(10,10,10,0.18)] transition select-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-[0.99]"
+        disabled={actionDisabled}
+        onClick={actionDisabled ? undefined : onAction}
+        style={
+          actionDisabled
+            ? undefined
+            : {
+                background: "linear-gradient(135deg, #525252 1%, #0A0A0A 58%)",
+              }
+        }
+        className={cn(
+          "flex h-[60px] w-full shrink-0 items-center justify-center gap-1.5 rounded-xl text-[length:var(--fs-kds-cta)] font-semibold transition select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          actionDisabled
+            ? "cursor-not-allowed bg-muted text-muted-foreground"
+            : "border-specular-primary cursor-pointer text-white shadow-[0_2px_6px_rgba(10,10,10,0.18)] hover:brightness-110 motion-safe:active:scale-[0.99]",
+        )}
       >
         <span>{actionLabel}</span>
-        <ChevronRight className="size-5" aria-hidden="true" />
+        {!actionDisabled && <ChevronRight className="size-5" aria-hidden="true" />}
       </button>
     </article>
   );

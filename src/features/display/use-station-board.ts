@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { useSession } from "@/features/auth/hooks";
+import { useHasPermission, useSession } from "@/features/auth/hooks";
 import {
   fetchOrders,
   updateOrderStatus,
@@ -136,6 +136,7 @@ export function useStationBoard<TStation extends string>({
 }) {
   const queryClient = useQueryClient();
   const { currentOutlet } = useSession();
+  const canMarkServed = useHasPermission("orders.edit");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -269,5 +270,6 @@ export function useStationBoard<TStation extends string>({
     resetDemoOrders: refreshBoard,
     activeCount,
     overdueCount,
+    canMarkServed,
   };
 }
