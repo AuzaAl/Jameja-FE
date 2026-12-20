@@ -1,10 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Trash2, Tag } from "lucide-react";
 import { RightOverlayDrawer } from "@/components/shared/right-overlay-drawer";
+import { clearFormDraft, readFormDraft, writeFormDraft } from "@/lib/form-draft";
 import type { BeStationCode } from "../api";
 import type { AdminMenuItem } from "../types";
+
+const NEW_CATEGORY_DRAFT_KEY = "jameja_new_category_draft_v1";
+
+interface NewCategoryDraft {
+  newCategory: string;
+  station: BeStationCode;
+}
 
 interface KelolaKategoriDrawerProps {
   isOpen: boolean;
@@ -25,9 +33,16 @@ export function KelolaKategoriDrawer({
   onDeleteCategory,
   onSelectCategoryFilter,
 }: KelolaKategoriDrawerProps) {
-  const [newCategory, setNewCategory] = useState("");
-  const [station, setStation] = useState<BeStationCode>("kitchen");
+  const [draft] = useState<Partial<NewCategoryDraft> | null>(() =>
+    readFormDraft<NewCategoryDraft>(NEW_CATEGORY_DRAFT_KEY),
+  );
+  const [newCategory, setNewCategory] = useState(draft?.newCategory ?? "");
+  const [station, setStation] = useState<BeStationCode>(draft?.station ?? "kitchen");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    writeFormDraft<NewCategoryDraft>(NEW_CATEGORY_DRAFT_KEY, { newCategory, station });
+  }, [newCategory, station]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,7 +56,9 @@ export function KelolaKategoriDrawer({
       return;
     }
     await onAddCategory(trimmed, station);
+    clearFormDraft(NEW_CATEGORY_DRAFT_KEY);
     setNewCategory("");
+    setStation("kitchen");
     setErrorMsg(null);
   };
 

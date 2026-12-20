@@ -1,9 +1,21 @@
 "use client";
 
-import { useState } from "react";
-import { UserPlus } from "lucide-react";
+import { useEffect, useState } from "react";
+import { RotateCcw, UserPlus } from "lucide-react";
 import { RightOverlayDrawer } from "@/components/shared/right-overlay-drawer";
+import { clearFormDraft, readFormDraft, writeFormDraft } from "@/lib/form-draft";
 import type { StaffItem, RoleType } from "../types";
+
+const NEW_STAFF_DRAFT_KEY = "jameja_new_staff_draft_v1";
+
+// Passwords and POS PINs are intentionally excluded from sessionStorage drafts.
+interface NewStaffDraft {
+  name: string;
+  email: string;
+  roleType: RoleType;
+  roleTitle: string;
+  isActive: boolean;
+}
 
 export interface TambahStaffSubmitMeta {
   password: string;
@@ -24,13 +36,44 @@ export function TambahStaffModal({
   staffCount,
   isSubmitting = false,
 }: TambahStaffModalProps) {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [draft] = useState<Partial<NewStaffDraft> | null>(() =>
+    readFormDraft<NewStaffDraft>(NEW_STAFF_DRAFT_KEY),
+  );
+  const [name, setName] = useState(draft?.name ?? "");
+  const [email, setEmail] = useState(draft?.email ?? "");
   const [password, setPassword] = useState("");
-  const [roleType, setRoleType] = useState<RoleType>("Kasir");
-  const [roleTitle, setRoleTitle] = useState("");
+  const [roleType, setRoleType] = useState<RoleType>(draft?.roleType ?? "Kasir");
+  const [roleTitle, setRoleTitle] = useState(draft?.roleTitle ?? "");
   const [pinCode, setPinCode] = useState("123456");
-  const [isActive, setIsActive] = useState(true);
+  const [isActive, setIsActive] = useState(draft?.isActive ?? true);
+
+  useEffect(() => {
+    writeFormDraft<NewStaffDraft>(NEW_STAFF_DRAFT_KEY, {
+      name,
+      email,
+      roleType,
+      roleTitle,
+      isActive,
+    });
+  }, [name, email, roleType, roleTitle, isActive]);
+
+  const hasUnsavedDraft =
+    name.trim() !== "" ||
+    email.trim() !== "" ||
+    roleTitle.trim() !== "" ||
+    roleType !== "Kasir" ||
+    !isActive;
+
+  const handleResetDraft = () => {
+    clearFormDraft(NEW_STAFF_DRAFT_KEY);
+    setName("");
+    setEmail("");
+    setPassword("");
+    setRoleType("Kasir");
+    setRoleTitle("");
+    setPinCode("123456");
+    setIsActive(true);
+  };
 
   const roles: RoleType[] = ["Manager", "Kasir", "Waiter", "Kitchen", "Bar"];
 
@@ -81,10 +124,13 @@ export function TambahStaffModal({
         { password },
       );
 
+      clearFormDraft(NEW_STAFF_DRAFT_KEY);
       setName("");
       setEmail("");
       setPassword("");
+      setRoleType("Kasir");
       setRoleTitle("");
+      setIsActive(true);
       onClose();
     } catch {
       // Mutation handles error toast.
@@ -217,24 +263,39 @@ export function TambahStaffModal({
         </div>
 
         {/* Footer */}
-        <div className="mt-auto flex items-center justify-end gap-2 border-t border-[#E4E4E7] pt-4">
-          <button
-            type="button"
-            onClick={onClose}
-            className="border-specular-neutral flex h-[36px] cursor-pointer items-center justify-center rounded-[10px] bg-white px-4 text-[13px] font-medium text-[#18181B] shadow-2xs transition-colors hover:bg-zinc-50"
-          >
-            Batal
-          </button>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="border-specular-primary flex h-[36px] cursor-pointer items-center justify-center rounded-[10px] px-4 text-[13px] font-medium text-white shadow-xs transition-opacity hover:opacity-95 disabled:opacity-60"
-            style={{
-              background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
-            }}
-          >
-            {isSubmitting ? "Menyimpan..." : "Simpan Staff"}
-          </button>
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#E4E4E7] pt-4">
+          <div>
+            {hasUnsavedDraft && (
+              <button
+                type="button"
+                onClick={handleResetDraft}
+                disabled={isSubmitting}
+                className="inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-[8px] px-2.5 text-[12px] font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 disabled:opacity-50"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Reset Draft</span>
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="border-specular-neutral flex h-[36px] cursor-pointer items-center justify-center rounded-[10px] bg-white px-4 text-[13px] font-medium text-[#18181B] shadow-2xs transition-colors hover:bg-zinc-50"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="border-specular-primary flex h-[36px] cursor-pointer items-center justify-center rounded-[10px] px-4 text-[13px] font-medium text-white shadow-xs transition-opacity hover:opacity-95 disabled:opacity-60"
+              style={{
+                background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
+              }}
+            >
+              {isSubmitting ? "Menyimpan..." : "Simpan Staff"}
+            </button>
+          </div>
         </div>
       </form>
     </RightOverlayDrawer>

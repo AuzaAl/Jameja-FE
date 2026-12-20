@@ -1,11 +1,24 @@
 "use client";
 
-import { useState } from "react";
-import { Plus, Armchair } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Plus, Armchair, RotateCcw } from "lucide-react";
 import { SelectField } from "@/components/shared/form-field";
 import { RightOverlayDrawer } from "@/components/shared/right-overlay-drawer";
+import { clearFormDraft, readFormDraft, writeFormDraft } from "@/lib/form-draft";
 import { inferAreaGroup, type AreaDto } from "../api";
 import type { AdminTableItem } from "../types";
+
+const NEW_TABLE_DRAFT_KEY = "jameja_new_table_draft_v1";
+
+interface NewTableDraft {
+  code: string;
+  name: string;
+  selectedAreaId: string;
+  areaGroup: "Lantai 1" | "Lantai 2" | "Terrace";
+  subArea: string;
+  capacity: number;
+  status: "QR Aktif" | "Nonaktif";
+}
 
 export interface AddTableSubmitMeta {
   areaId?: number | null;
@@ -32,15 +45,51 @@ export function AddTableModal({
   isSubmitting = false,
 }: AddTableModalProps) {
   const defaultCode = `T-${String(nextTableNumber).padStart(2, "0")}`;
-  const [code, setCode] = useState(defaultCode);
-  const [name, setName] = useState(`Meja ${defaultCode}`);
-  const [selectedAreaId, setSelectedAreaId] = useState<string>(
-    areas && areas.length > 0 ? String(areas[0].id) : "",
+  const defaultAreaId = areas && areas.length > 0 ? String(areas[0].id) : "";
+  const [draft] = useState<Partial<NewTableDraft> | null>(() =>
+    readFormDraft<NewTableDraft>(NEW_TABLE_DRAFT_KEY),
   );
-  const [areaGroup, setAreaGroup] = useState<"Lantai 1" | "Lantai 2" | "Terrace">("Lantai 1");
-  const [subArea, setSubArea] = useState("Main Hall");
-  const [capacity, setCapacity] = useState<number>(4);
-  const [status, setStatus] = useState<"QR Aktif" | "Nonaktif">("QR Aktif");
+  const [code, setCode] = useState(draft?.code ?? defaultCode);
+  const [name, setName] = useState(draft?.name ?? `Meja ${defaultCode}`);
+  const [selectedAreaId, setSelectedAreaId] = useState<string>(
+    draft?.selectedAreaId ?? defaultAreaId,
+  );
+  const [areaGroup, setAreaGroup] = useState<"Lantai 1" | "Lantai 2" | "Terrace">(
+    draft?.areaGroup ?? "Lantai 1",
+  );
+  const [subArea, setSubArea] = useState(draft?.subArea ?? "Main Hall");
+  const [capacity, setCapacity] = useState<number>(draft?.capacity ?? 4);
+  const [status, setStatus] = useState<"QR Aktif" | "Nonaktif">(draft?.status ?? "QR Aktif");
+
+  useEffect(() => {
+    writeFormDraft<NewTableDraft>(NEW_TABLE_DRAFT_KEY, {
+      code,
+      name,
+      selectedAreaId,
+      areaGroup,
+      subArea,
+      capacity,
+      status,
+    });
+  }, [code, name, selectedAreaId, areaGroup, subArea, capacity, status]);
+
+  const hasUnsavedDraft =
+    code !== defaultCode ||
+    name !== `Meja ${defaultCode}` ||
+    subArea !== "Main Hall" ||
+    capacity !== 4 ||
+    status !== "QR Aktif";
+
+  const handleResetDraft = () => {
+    clearFormDraft(NEW_TABLE_DRAFT_KEY);
+    setCode(defaultCode);
+    setName(`Meja ${defaultCode}`);
+    setSelectedAreaId(defaultAreaId);
+    setAreaGroup("Lantai 1");
+    setSubArea("Main Hall");
+    setCapacity(4);
+    setStatus("QR Aktif");
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,6 +108,11 @@ export function AddTableModal({
         },
         { areaId: matchedArea ? matchedArea.id : null },
       );
+      clearFormDraft(NEW_TABLE_DRAFT_KEY);
+      setCode(defaultCode);
+      setName(`Meja ${defaultCode}`);
+      setCapacity(4);
+      setStatus("QR Aktif");
       onClose();
     } catch {
       // Error feedback is handled by mutation onError.
@@ -209,25 +263,40 @@ export function AddTableModal({
         </div>
 
         {/* Action Buttons */}
-        <div className="mt-auto flex items-center justify-end gap-2 border-t border-[#E4E4E7] pt-4">
-          <button
-            type="button"
-            onClick={onClose}
-            className="border-specular-neutral h-[36px] cursor-pointer rounded-[10px] bg-white px-4 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-95"
-          >
-            Batal
-          </button>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-1.5 rounded-[10px] px-4 text-[13px] font-semibold text-white shadow-sm transition-all hover:opacity-95 active:scale-95 disabled:opacity-60"
-            style={{
-              background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
-            }}
-          >
-            <Plus className="h-4 w-4" />
-            <span>{isSubmitting ? "Menyimpan..." : "Simpan Meja"}</span>
-          </button>
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#E4E4E7] pt-4">
+          <div>
+            {hasUnsavedDraft && (
+              <button
+                type="button"
+                onClick={handleResetDraft}
+                disabled={isSubmitting}
+                className="inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-[8px] px-2.5 text-[12px] font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 disabled:opacity-50"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Reset Draft</span>
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="border-specular-neutral h-[36px] cursor-pointer rounded-[10px] bg-white px-4 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-95"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="border-specular-primary flex h-[36px] cursor-pointer items-center gap-1.5 rounded-[10px] px-4 text-[13px] font-semibold text-white shadow-sm transition-all hover:opacity-95 active:scale-95 disabled:opacity-60"
+              style={{
+                background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              <span>{isSubmitting ? "Menyimpan..." : "Simpan Meja"}</span>
+            </button>
+          </div>
         </div>
       </form>
     </RightOverlayDrawer>

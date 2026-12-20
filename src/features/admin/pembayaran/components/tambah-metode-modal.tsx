@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { RotateCcw } from "lucide-react";
 import { SelectField } from "@/components/shared/form-field";
 import {
   getSupportingBrandsForKind,
@@ -9,7 +10,17 @@ import {
   resolveMethodBrandKind,
 } from "@/components/shared/payment-brand-logos";
 import { RightOverlayDrawer } from "@/components/shared/right-overlay-drawer";
+import { clearFormDraft, readFormDraft, writeFormDraft } from "@/lib/form-draft";
 import type { PaymentMethodItem, PaymentIconType } from "../types";
+
+const NEW_PAYMENT_METHOD_DRAFT_KEY = "jameja_new_payment_method_draft_v1";
+
+interface NewPaymentMethodDraft {
+  name: string;
+  description: string;
+  feeBadge: string;
+  icon: PaymentIconType;
+}
 
 interface TambahMetodeModalProps {
   isOpen: boolean;
@@ -18,10 +29,33 @@ interface TambahMetodeModalProps {
 }
 
 export function TambahMetodeModal({ isOpen, onClose, onAddMethod }: TambahMetodeModalProps) {
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [feeBadge, setFeeBadge] = useState("MDR 0.7%");
-  const [icon, setIcon] = useState<PaymentIconType>("qris");
+  const [draft] = useState<Partial<NewPaymentMethodDraft> | null>(() =>
+    readFormDraft<NewPaymentMethodDraft>(NEW_PAYMENT_METHOD_DRAFT_KEY),
+  );
+  const [name, setName] = useState(draft?.name ?? "");
+  const [description, setDescription] = useState(draft?.description ?? "");
+  const [feeBadge, setFeeBadge] = useState(draft?.feeBadge ?? "MDR 0.7%");
+  const [icon, setIcon] = useState<PaymentIconType>(draft?.icon ?? "qris");
+
+  useEffect(() => {
+    writeFormDraft<NewPaymentMethodDraft>(NEW_PAYMENT_METHOD_DRAFT_KEY, {
+      name,
+      description,
+      feeBadge,
+      icon,
+    });
+  }, [name, description, feeBadge, icon]);
+
+  const hasUnsavedDraft =
+    name.trim() !== "" || description.trim() !== "" || feeBadge !== "MDR 0.7%" || icon !== "qris";
+
+  const handleResetDraft = () => {
+    clearFormDraft(NEW_PAYMENT_METHOD_DRAFT_KEY);
+    setName("");
+    setDescription("");
+    setFeeBadge("MDR 0.7%");
+    setIcon("qris");
+  };
 
   const previewKind = resolveMethodBrandKind({ icon, name });
   const previewBrands = getSupportingBrandsForKind(previewKind);
@@ -40,8 +74,10 @@ export function TambahMetodeModal({ isOpen, onClose, onAddMethod }: TambahMetode
     };
 
     onAddMethod(newMethod);
+    clearFormDraft(NEW_PAYMENT_METHOD_DRAFT_KEY);
     setName("");
     setDescription("");
+    setFeeBadge("MDR 0.7%");
     setIcon("qris");
     onClose();
   };
@@ -127,24 +163,38 @@ export function TambahMetodeModal({ isOpen, onClose, onAddMethod }: TambahMetode
         </div>
 
         {/* Footer */}
-        <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-[#E4E4E7] bg-[#FAFAFA] px-5 py-3.5">
-          <button
-            type="button"
-            onClick={onClose}
-            className="border-specular-neutral flex h-[36px] cursor-pointer items-center rounded-[10px] bg-white px-4 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98"
-          >
-            Batal
-          </button>
+        <div className="flex shrink-0 items-center justify-between gap-2.5 border-t border-[#E4E4E7] bg-[#FAFAFA] px-5 py-3.5">
+          <div>
+            {hasUnsavedDraft && (
+              <button
+                type="button"
+                onClick={handleResetDraft}
+                className="inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-[8px] px-2.5 text-[12px] font-medium text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-800"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Reset Draft</span>
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onClose}
+              className="border-specular-neutral flex h-[36px] cursor-pointer items-center rounded-[10px] bg-white px-4 text-[13px] font-medium text-[#18181B] transition-all hover:bg-zinc-50 active:scale-98"
+            >
+              Batal
+            </button>
 
-          <button
-            type="submit"
-            className="border-specular-primary flex h-[36px] cursor-pointer items-center rounded-[10px] px-4 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 active:scale-98"
-            style={{
-              background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
-            }}
-          >
-            Tambahkan
-          </button>
+            <button
+              type="submit"
+              className="border-specular-primary flex h-[36px] cursor-pointer items-center rounded-[10px] px-4 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 active:scale-98"
+              style={{
+                background: "linear-gradient(135deg, #525252 0%, #0A0A0A 100%)",
+              }}
+            >
+              Tambahkan
+            </button>
+          </div>
         </div>
       </form>
     </RightOverlayDrawer>
