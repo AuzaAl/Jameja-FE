@@ -41,7 +41,7 @@ export function RightOverlayDrawer({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex animate-in justify-end bg-black/60 backdrop-blur-[5px] duration-150 select-none fade-in"
+      className="fixed inset-0 z-50 flex animate-in justify-end bg-black/60 backdrop-blur-[5px] duration-150 fade-in"
       role="dialog"
       aria-modal="true"
       aria-label={title}
