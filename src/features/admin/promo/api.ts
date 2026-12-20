@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api-client";
+import { apiClient, apiDelete, apiGet, apiPost, apiPut } from "@/lib/api-client";
 
 export interface PromoBannerDto {
   id: number;
@@ -6,6 +6,7 @@ export interface PromoBannerDto {
   title: string;
   subtitle?: string | null;
   badge_text?: string | null;
+  image_path?: string | null;
   image_url?: string | null;
   target_menu_id?: number | null;
   target_menu_name?: string | null;
@@ -75,6 +76,15 @@ export async function updatePromoBanner(
   payload: Partial<PromoBannerPayload>,
 ): Promise<PromoBannerDto> {
   return apiPut<PromoBannerDto>(`/promos/${id}`, payload);
+}
+
+export async function uploadPromoBannerImage(id: number, file: File): Promise<PromoBannerDto> {
+  const formData = new FormData();
+  formData.append("image", file);
+  const response = await apiClient.post<{ data: PromoBannerDto }>(`/promos/${id}/image`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return response.data.data;
 }
 
 export async function deletePromoBanner(id: number): Promise<void> {

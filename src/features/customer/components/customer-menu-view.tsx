@@ -101,7 +101,7 @@ export function CustomerMenuView({ tableId }: CustomerMenuViewProps) {
     [menuQuery.data?.categories],
   );
   const promos = useMemo<QrPromoBannerDto[]>(
-    () => menuQuery.data?.promos ?? [],
+    () => (menuQuery.data?.promos ?? []).filter((promo) => Boolean(promo.image_url)),
     [menuQuery.data?.promos],
   );
 
@@ -188,59 +188,46 @@ export function CustomerMenuView({ tableId }: CustomerMenuViewProps) {
       />
 
       <main className="flex-1 space-y-4 px-4 pt-4">
-        {/* Dynamic Promo Carousel from Backend CMS — hidden completely when no active promos */}
+        {/* Full-Image Graphic Promo Carousel from Backend CMS — hides banners without images */}
         {promos.length > 0 && (
           <section className="relative w-full">
-            <div className="overflow-hidden rounded-[18px]">
+            <div className="overflow-hidden rounded-[18px] bg-[#F4F5F7]">
               <div
                 className="flex transition-transform duration-500 ease-out"
                 style={{ transform: `translateX(-${(promoIndex % promos.length) * 100}%)` }}
               >
-                {promos.map((promo) => (
-                  <div
-                    key={promo.id}
-                    className="relative flex min-h-[126px] w-full shrink-0 items-center justify-between gap-3 overflow-hidden bg-[#18181B] px-4 py-4 text-white"
-                  >
-                    <div className="relative z-10 flex min-w-0 flex-1 flex-col items-start">
-                      {promo.badge_text && (
-                        <span className="text-[10.5px] font-medium tracking-wider text-amber-400 uppercase">
-                          {promo.badge_text}
-                        </span>
-                      )}
-                      <h2 className="mt-0.5 line-clamp-1 text-[16px] font-semibold tracking-tight text-white">
-                        {promo.title}
-                      </h2>
-                      {promo.subtitle && (
-                        <p className="mt-0.5 line-clamp-2 text-[12px] text-zinc-300">
-                          {promo.subtitle}
-                        </p>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => handlePromoAction(promo)}
-                        className="mt-2.5 inline-flex h-[30px] items-center justify-center rounded-lg bg-[#F59E0B] px-3.5 text-[11.5px] font-semibold whitespace-nowrap text-white transition hover:brightness-105 active:scale-95"
-                      >
-                        {promo.target_menu_id
-                          ? "Lihat Menu"
-                          : promo.voucher_code
-                            ? `Salin ${promo.voucher_code}`
-                            : "Lihat Promo"}
-                      </button>
-                    </div>
+                {promos.map((promo) => {
+                  const isInteractive = Boolean(promo.target_menu_id || promo.voucher_code);
+                  const imageContent = (
+                    <Image
+                      src={promo.image_url as string}
+                      alt={promo.title}
+                      fill
+                      unoptimized
+                      sizes="(max-width: 480px) 100vw, 480px"
+                      className="object-cover"
+                    />
+                  );
 
-                    {promo.image_url && (
-                      <div className="relative size-[82px] shrink-0 overflow-hidden rounded-xl border border-white/15 bg-zinc-800">
-                        <Image
-                          src={promo.image_url}
-                          alt={promo.title}
-                          fill
-                          sizes="82px"
-                          className="object-cover"
-                        />
-                      </div>
-                    )}
-                  </div>
-                ))}
+                  return isInteractive ? (
+                    <button
+                      key={promo.id}
+                      type="button"
+                      onClick={() => handlePromoAction(promo)}
+                      aria-label={promo.title}
+                      className="relative aspect-[12/5] w-full shrink-0 cursor-pointer overflow-hidden focus-visible:ring-2 focus-visible:ring-[#09090B]/30 focus-visible:outline-none active:opacity-95"
+                    >
+                      {imageContent}
+                    </button>
+                  ) : (
+                    <div
+                      key={promo.id}
+                      className="relative aspect-[12/5] w-full shrink-0 overflow-hidden"
+                    >
+                      {imageContent}
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
