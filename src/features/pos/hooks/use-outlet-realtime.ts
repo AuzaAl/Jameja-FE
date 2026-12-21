@@ -5,6 +5,16 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { channels, events, getEcho } from "@/lib/echo";
 import { queryKeys } from "@/lib/query-keys";
+import { useUiStore } from "@/stores/ui-store";
+import { playSoftAlertChime, type OperationalAlertDto } from "./use-operational-alerts";
+
+interface OperationalAlertPayload {
+  alert?: OperationalAlertDto;
+}
+
+interface MessagePayload {
+  message?: string;
+}
 
 export interface UseOutletRealtimeOptions {
   outletId?: number | string | null;
@@ -42,11 +52,13 @@ export function useOutletRealtime({
     const invalidateTables = () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.tables.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.customerRequests.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all });
     };
 
     const invalidateOrders = () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.tables.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all });
     };
 
     const invalidateCashier = () => {
@@ -54,6 +66,21 @@ export function useOutletRealtime({
       void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.tables.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.customerRequests.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all });
+    };
+
+    const notifyAlert = (payload: unknown, soundEnabled: boolean) => {
+      invalidateTables();
+      const alert = (payload as OperationalAlertPayload | null)?.alert;
+      if (!alert) return;
+      if (soundEnabled) {
+        playSoftAlertChime();
+      }
+      if (alert.severity === "critical" || alert.severity === "warning") {
+        toast.warning(alert.title, { description: alert.message });
+      } else {
+        toast.info(alert.title, { description: alert.message });
+      }
     };
 
     if (listenTables) {
@@ -81,10 +108,27 @@ export function useOutletRealtime({
       joinedChannels.push(ch);
       echo
         .private(ch)
-        .listen(events.cashierPaymentReceived, invalidateCashier)
+        .listen(events.cashierPaymentReceived, (payload: unknown) => {
+          invalidateCashier();
+          const msg = (payload as MessagePayload | null)?.message;
+          if (useUiStore.getState().cashierSoundEnabled) {
+            playSoftAlertChime();
+          }
+          toast.success(msg || "Pembayaran QRIS berhasil diterima.");
+        })
         .listen(events.paymentStatusChanged, invalidateCashier)
-        .listen(events.serviceRequested, invalidateCashier)
-        .listen(events.serviceRequestUpdated, invalidateCashier);
+        .listen(events.serviceRequested, (payload: unknown) => {
+          invalidateCashier();
+          const msg = (payload as MessagePayload | null)?.message;
+          if (useUiStore.getState().cashierSoundEnabled) {
+            playSoftAlertChime();
+          }
+          toast.info(msg || "Ada permintaan bill baru dari meja.");
+        })
+        .listen(events.serviceRequestUpdated, invalidateCashier)
+        .listen(events.operationalAlert, (payload: unknown) => {
+          notifyAlert(payload, useUiStore.getState().cashierSoundEnabled);
+        });
     }
 
     if (listenKdsStation) {
@@ -107,13 +151,24 @@ export function useOutletRealtime({
         .listen(events.waiterOrderReady, (payload: unknown) => {
           invalidateOrders();
           onWaiterOrderReady?.(payload);
-          toast.info("Pesanan siap diantar ke meja.");
+          const msg = (payload as MessagePayload | null)?.message;
+          if (useUiStore.getState().waiterSoundEnabled) {
+            playSoftAlertChime();
+          }
+          toast.info(msg || "Pesanan siap diantar ke meja.");
         })
-        .listen(events.serviceRequested, () => {
+        .listen(events.serviceRequested, (payload: unknown) => {
           invalidateTables();
-          toast.info("Ada panggilan baru dari meja tamu.");
+          const msg = (payload as MessagePayload | null)?.message;
+          if (useUiStore.getState().waiterSoundEnabled) {
+            playSoftAlertChime();
+          }
+          toast.info(msg || "Ada panggilan baru dari meja tamu.");
         })
-        .listen(events.serviceRequestUpdated, invalidateTables);
+        .listen(events.serviceRequestUpdated, invalidateTables)
+        .listen(events.operationalAlert, (payload: unknown) => {
+          notifyAlert(payload, useUiStore.getState().waiterSoundEnabled);
+        });
     }
 
     return () => {

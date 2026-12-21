@@ -33,6 +33,12 @@ export type UiStore = {
   /** Kitchen/Bar display: play a sound when a new order arrives. */
   kitchenSoundEnabled: boolean;
   setKitchenSoundEnabled: (enabled: boolean) => void;
+  /** Waiter terminal: play a gentle chime for calls, ready orders, and SLA alerts. */
+  waiterSoundEnabled: boolean;
+  setWaiterSoundEnabled: (enabled: boolean) => void;
+  /** Cashier POS: play a gentle chime for bill requests, QRIS paid, and SLA alerts. */
+  cashierSoundEnabled: boolean;
+  setCashierSoundEnabled: (enabled: boolean) => void;
 
   /** Density for the desktop POS grid. */
   compactTables: boolean;
@@ -57,6 +63,12 @@ export const useUiStore = create<UiStore>()(
       kitchenSoundEnabled: true,
       setKitchenSoundEnabled: (enabled) => set({ kitchenSoundEnabled: enabled }),
 
+      waiterSoundEnabled: true,
+      setWaiterSoundEnabled: (enabled) => set({ waiterSoundEnabled: enabled }),
+
+      cashierSoundEnabled: true,
+      setCashierSoundEnabled: (enabled) => set({ cashierSoundEnabled: enabled }),
+
       compactTables: false,
       setCompactTables: (compact) => set({ compactTables: compact }),
     }),
@@ -67,6 +79,8 @@ export const useUiStore = create<UiStore>()(
       partialize: (state) => ({
         sidebarOpen: state.sidebarOpen,
         kitchenSoundEnabled: state.kitchenSoundEnabled,
+        waiterSoundEnabled: state.waiterSoundEnabled,
+        cashierSoundEnabled: state.cashierSoundEnabled,
         compactTables: state.compactTables,
       }),
     },

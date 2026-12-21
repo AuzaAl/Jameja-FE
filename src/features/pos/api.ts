@@ -1,6 +1,7 @@
 import { FALLBACK_MENU_IMAGE, type MenuDto } from "@/features/admin/menu/api";
 import type { DiningTableDto } from "@/features/admin/meja/api";
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut, withIdempotency } from "@/lib/api-client";
+import { formatElapsedLabel, type OperationalAlertDto } from "./hooks/use-operational-alerts";
 import type {
   CatalogDish,
   FloorTable,
@@ -56,6 +57,8 @@ export interface OrderDto {
   code: string;
   status: string;
   status_label?: string | null;
+  status_changed_at?: string | null;
+  status_elapsed_minutes?: number;
   payment_status: string;
   payment_status_label?: string | null;
   primary_payment_method?: string | null;
@@ -115,6 +118,7 @@ export interface ServiceRequestDto {
     payment_status: string;
     total_amount: number;
   } | null;
+  requested_at?: string | null;
   created_at?: string | null;
 }
 
@@ -172,26 +176,35 @@ export function mapBeTableStatusToFloorTableStatus(
     hasCall?: boolean;
     hasBillRequest?: boolean;
     activeOrderStatus?: string | null;
+    paymentStatus?: string | null;
   },
 ): { status: TableStatus; statusTag?: string } {
   if (options?.isActive === false || beStatus.toLowerCase() === "inactive") {
     return { status: "BLOCKED", statusTag: "Blocked" };
   }
+  const normalizedTableStatus = beStatus.toLowerCase();
+  const normalizedPaymentStatus = options?.paymentStatus?.toLowerCase();
+  const activeOrder = options?.activeOrderStatus?.toLowerCase();
+  const hasLiveUnpaidOrder =
+    Boolean(activeOrder) &&
+    activeOrder !== "paid" &&
+    activeOrder !== "cancelled" &&
+    normalizedPaymentStatus !== "paid";
+
+  // Paid / awaiting-clearing ALWAYS takes precedence over stale request_bill flags.
+  if (normalizedTableStatus === "paid" || normalizedPaymentStatus === "paid") {
+    return { status: "DIRTY", statusTag: "Lunas" };
+  }
   if (options?.hasCall) {
     return { status: "CALLING", statusTag: "Calling" };
   }
-  const activeOrder = options?.activeOrderStatus?.toLowerCase();
-  const hasLiveUnpaidOrder =
-    Boolean(activeOrder) && activeOrder !== "paid" && activeOrder !== "cancelled";
   if (
-    (options?.hasBillRequest && (beStatus.toLowerCase() !== "available" || hasLiveUnpaidOrder)) ||
-    beStatus.toLowerCase() === "payment"
+    (options?.hasBillRequest && (normalizedTableStatus !== "available" || hasLiveUnpaidOrder)) ||
+    normalizedTableStatus === "payment"
   ) {
     return { status: "BILLED", statusTag: "Billed" };
   }
-  switch (beStatus.toLowerCase()) {
-    case "paid":
-      return { status: "DIRTY", statusTag: "Dirty" };
+  switch (normalizedTableStatus) {
     case "reserved":
       return { status: "RESERVED", statusTag: "Reserved" };
     case "available":
@@ -228,6 +241,7 @@ export function mapDiningTableToFloorTable(
     hasCall,
     hasBillRequest,
     activeOrderStatus: order?.status,
+    paymentStatus: order?.payment_status,
   });
 
   const zone = mapBeFloorZone(dto.area?.name);
@@ -285,15 +299,18 @@ export function mapDiningTableToFloorTable(
 export function mapServiceRequestsToInbox(
   requests: ServiceRequestDto[],
   tablesById: Map<number, FloorZone>,
+  nowMs?: number,
 ): InboxNotification[] {
   return requests
     .filter((req) => req.status === "pending")
     .map((req) => {
       const tableId = req.table?.id ?? 0;
       const isBill = req.type === "request_bill";
+      const occurredAt = req.requested_at ?? req.created_at ?? null;
       return {
         id: `sr-${req.id}`,
         serviceRequestId: req.id,
+        tableId: tableId || null,
         tableNumber: req.table?.code ?? "-",
         zone: tablesById.get(tableId) ?? "1st Floor",
         type: isBill ? "bill" : "call",
@@ -303,11 +320,41 @@ export function mapServiceRequestsToInbox(
           (isBill
             ? `Meja ${req.table?.code ?? ""} meminta tagihan kasir.`
             : `Tamu di meja ${req.table?.code ?? ""} memanggil pelayan.`),
-        timeAgo: "Aktif",
+        timeAgo: formatElapsedLabel(occurredAt, nowMs),
+        occurredAt,
         primaryActionLabel: isBill ? "Proses Kasir" : "Selesaikan",
         total: req.session?.total_amount,
       };
     });
+}
+
+export function mapOperationalAlertsToInbox(
+  alerts: OperationalAlertDto[],
+  tablesById: Map<number, FloorZone>,
+  nowMs?: number,
+): InboxNotification[] {
+  return (
+    alerts
+      // Overdue service requests are already shown in the live request cards with elapsed duration.
+      .filter((alert) => alert.rule !== "service_request.overdue")
+      .map((alert) => {
+        const isPaidOverdue = alert.rule === "table.paid_overdue";
+        return {
+          id: `alert-${alert.id}`,
+          alertRule: alert.rule,
+          alertSeverity: alert.severity,
+          tableId: alert.table_id,
+          tableNumber: alert.table_code ?? "-",
+          zone: alert.table_id ? (tablesById.get(alert.table_id) ?? "1st Floor") : "1st Floor",
+          type: "alert",
+          title: alert.title,
+          description: alert.message,
+          timeAgo: formatElapsedLabel(alert.occurred_at, nowMs),
+          occurredAt: alert.occurred_at,
+          primaryActionLabel: isPaidOverdue ? "Tutup & Bersihkan" : "Buka Meja",
+        };
+      })
+  );
 }
 
 export function mapMenuDtosToCatalogDishes(menus: MenuDto[]): CatalogDish[] {

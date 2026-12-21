@@ -18,14 +18,30 @@ import { SettingsPageShell } from "./settings-page-shell";
 
 interface NotificationFormState extends NotificationPreferences {
   kdsSound: boolean;
+  waiterSound: boolean;
+  cashierSound: boolean;
+  paidUnclosedMinutes: number;
+  readyOverdueMinutes: number;
+  serviceRequestOverdueMinutes: number;
+  prepOverdueKitchenMinutes: number;
+  prepOverdueBarMinutes: number;
+  idleOccupiedMinutes: number;
+  paymentOverdueMinutes: number;
 }
 
-const DEFAULT_OUTLET_PREFS: NotificationPreferences = {
+const DEFAULT_OUTLET_PREFS: Required<NotificationPreferences> = {
   lowStock: true,
   lowStockThreshold: 5,
   voidAlert: true,
   dailyDigest: false,
   digestChannel: "in-app",
+  paidUnclosedMinutes: 5,
+  readyOverdueMinutes: 3,
+  serviceRequestOverdueMinutes: 2,
+  prepOverdueKitchenMinutes: 15,
+  prepOverdueBarMinutes: 8,
+  idleOccupiedMinutes: 10,
+  paymentOverdueMinutes: 15,
 };
 
 const emptySubscribe = () => () => {};
@@ -69,6 +85,10 @@ export function NotifikasiSettingsView() {
   const canManageOutlets = user?.role === "admin";
   const kitchenSoundEnabled = useUiStore((s) => s.kitchenSoundEnabled);
   const setKitchenSoundEnabled = useUiStore((s) => s.setKitchenSoundEnabled);
+  const waiterSoundEnabled = useUiStore((s) => s.waiterSoundEnabled);
+  const setWaiterSoundEnabled = useUiStore((s) => s.setWaiterSoundEnabled);
+  const cashierSoundEnabled = useUiStore((s) => s.cashierSoundEnabled);
+  const setCashierSoundEnabled = useUiStore((s) => s.setCashierSoundEnabled);
 
   const isHydrated = useSyncExternalStore(
     emptySubscribe,
@@ -89,10 +109,36 @@ export function NotifikasiSettingsView() {
       lowStockThreshold: serverPrefs?.lowStockThreshold ?? DEFAULT_OUTLET_PREFS.lowStockThreshold,
       voidAlert: serverPrefs?.voidAlert ?? DEFAULT_OUTLET_PREFS.voidAlert,
       dailyDigest: serverPrefs?.dailyDigest ?? DEFAULT_OUTLET_PREFS.dailyDigest,
-      digestChannel: serverPrefs?.digestChannel === "in-app-email" ? "in-app-email" : "in-app",
+      digestChannel:
+        serverPrefs?.digestChannel === "email" || serverPrefs?.digestChannel === "in-app-email"
+          ? "in-app-email"
+          : "in-app",
+      paidUnclosedMinutes:
+        serverPrefs?.paidUnclosedMinutes ?? DEFAULT_OUTLET_PREFS.paidUnclosedMinutes,
+      readyOverdueMinutes:
+        serverPrefs?.readyOverdueMinutes ?? DEFAULT_OUTLET_PREFS.readyOverdueMinutes,
+      serviceRequestOverdueMinutes:
+        serverPrefs?.serviceRequestOverdueMinutes ??
+        DEFAULT_OUTLET_PREFS.serviceRequestOverdueMinutes,
+      prepOverdueKitchenMinutes:
+        serverPrefs?.prepOverdueKitchenMinutes ?? DEFAULT_OUTLET_PREFS.prepOverdueKitchenMinutes,
+      prepOverdueBarMinutes:
+        serverPrefs?.prepOverdueBarMinutes ?? DEFAULT_OUTLET_PREFS.prepOverdueBarMinutes,
+      idleOccupiedMinutes:
+        serverPrefs?.idleOccupiedMinutes ?? DEFAULT_OUTLET_PREFS.idleOccupiedMinutes,
+      paymentOverdueMinutes:
+        serverPrefs?.paymentOverdueMinutes ?? DEFAULT_OUTLET_PREFS.paymentOverdueMinutes,
       kdsSound: isHydrated ? kitchenSoundEnabled : true,
+      waiterSound: isHydrated ? waiterSoundEnabled : true,
+      cashierSound: isHydrated ? cashierSoundEnabled : true,
     };
-  }, [operationalQuery.data?.notification_preferences, isHydrated, kitchenSoundEnabled]);
+  }, [
+    operationalQuery.data?.notification_preferences,
+    isHydrated,
+    kitchenSoundEnabled,
+    waiterSoundEnabled,
+    cashierSoundEnabled,
+  ]);
 
   const [pendingDraft, setPendingDraft] = useState<NotificationFormState | null>(null);
   const [lastSavedLabel, setLastSavedLabel] = useState<string | null>(null);
@@ -108,17 +154,28 @@ export function NotifikasiSettingsView() {
   const isDirty = useMemo(
     () =>
       draft.kdsSound !== savedState.kdsSound ||
+      draft.waiterSound !== savedState.waiterSound ||
+      draft.cashierSound !== savedState.cashierSound ||
       draft.lowStock !== savedState.lowStock ||
       draft.lowStockThreshold !== savedState.lowStockThreshold ||
       draft.voidAlert !== savedState.voidAlert ||
       draft.dailyDigest !== savedState.dailyDigest ||
-      draft.digestChannel !== savedState.digestChannel,
+      draft.digestChannel !== savedState.digestChannel ||
+      draft.paidUnclosedMinutes !== savedState.paidUnclosedMinutes ||
+      draft.readyOverdueMinutes !== savedState.readyOverdueMinutes ||
+      draft.serviceRequestOverdueMinutes !== savedState.serviceRequestOverdueMinutes ||
+      draft.prepOverdueKitchenMinutes !== savedState.prepOverdueKitchenMinutes ||
+      draft.prepOverdueBarMinutes !== savedState.prepOverdueBarMinutes ||
+      draft.idleOccupiedMinutes !== savedState.idleOccupiedMinutes ||
+      draft.paymentOverdueMinutes !== savedState.paymentOverdueMinutes,
     [draft, savedState],
   );
 
   const saveMutation = useMutation({
     mutationFn: async (nextState: NotificationFormState) => {
       setKitchenSoundEnabled(nextState.kdsSound);
+      setWaiterSoundEnabled(nextState.waiterSound);
+      setCashierSoundEnabled(nextState.cashierSound);
       if (canManageOutlets) {
         await updateOperationalSettings({
           notification_preferences: {
@@ -126,7 +183,14 @@ export function NotifikasiSettingsView() {
             lowStockThreshold: nextState.lowStockThreshold,
             voidAlert: nextState.voidAlert,
             dailyDigest: nextState.dailyDigest,
-            digestChannel: nextState.digestChannel,
+            digestChannel: nextState.digestChannel === "in-app-email" ? "email" : "in-app",
+            paidUnclosedMinutes: nextState.paidUnclosedMinutes,
+            readyOverdueMinutes: nextState.readyOverdueMinutes,
+            serviceRequestOverdueMinutes: nextState.serviceRequestOverdueMinutes,
+            prepOverdueKitchenMinutes: nextState.prepOverdueKitchenMinutes,
+            prepOverdueBarMinutes: nextState.prepOverdueBarMinutes,
+            idleOccupiedMinutes: nextState.idleOccupiedMinutes,
+            paymentOverdueMinutes: nextState.paymentOverdueMinutes,
           },
         });
       }
@@ -153,6 +217,8 @@ export function NotifikasiSettingsView() {
     saveMutation.mutate({
       ...DEFAULT_OUTLET_PREFS,
       kdsSound: true,
+      waiterSound: true,
+      cashierSound: true,
     });
   };
 
@@ -284,6 +350,154 @@ export function NotifikasiSettingsView() {
             onCheckedChange={(checked) => setDraft((prev) => ({ ...prev, kdsSound: checked }))}
             aria-describedby="pref-kds-sound-desc"
           />
+        </div>
+
+        <div className="h-[1px] w-full bg-[#F4F4F5]" />
+
+        <div className="flex min-h-[72px] items-center justify-between gap-4 px-5 py-4">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <label
+              htmlFor="pref-waiter-sound"
+              className="cursor-pointer text-[13.5px] font-semibold text-[#09090B]"
+            >
+              Suara Peringatan Waiter
+            </label>
+            <p className="text-[12px] leading-relaxed text-[#52525B] select-text">
+              Putar nada lembut di perangkat ini saat panggilan tamu, pesanan siap, atau meja lunas
+              melewati ambang waktu.
+            </p>
+          </div>
+          <Switch
+            id="pref-waiter-sound"
+            checked={draft.waiterSound}
+            onCheckedChange={(checked) => setDraft((prev) => ({ ...prev, waiterSound: checked }))}
+          />
+        </div>
+
+        <div className="h-[1px] w-full bg-[#F4F4F5]" />
+
+        <div className="flex min-h-[72px] items-center justify-between gap-4 px-5 py-4">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <label
+              htmlFor="pref-cashier-sound"
+              className="cursor-pointer text-[13.5px] font-semibold text-[#09090B]"
+            >
+              Suara Peringatan Kasir
+            </label>
+            <p className="text-[12px] leading-relaxed text-[#52525B] select-text">
+              Putar nada lembut saat permintaan bill, QRIS lunas, atau meja lunas belum ditutup.
+            </p>
+          </div>
+          <Switch
+            id="pref-cashier-sound"
+            checked={draft.cashierSound}
+            onCheckedChange={(checked) => setDraft((prev) => ({ ...prev, cashierSound: checked }))}
+          />
+        </div>
+      </section>
+
+      <section className="border-specular-neutral flex w-full shrink-0 flex-col overflow-hidden rounded-[16px] bg-white shadow-2xs">
+        <div className="flex min-h-[71px] flex-col justify-center px-5 py-4">
+          <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[#09090B]">
+            Ambang Waktu Peringatan Meja &amp; Dapur
+          </h2>
+          <p className="mt-0.5 text-[12px] text-[#52525B] select-text">
+            Notifikasi otomatis dikirim ke Waiter dan Kasir saat durasi melewati batas berikut.
+          </p>
+        </div>
+
+        <div className="h-[1px] w-full bg-[#E4E4E7]" />
+
+        <div className="flex flex-col divide-y divide-[#F4F4F5]">
+          {(
+            [
+              {
+                key: "paidUnclosedMinutes",
+                label: "Meja lunas belum ditutup",
+                desc: "Pengingat ke Kasir dan Waiter untuk menutup dan membersihkan meja.",
+                max: 60,
+              },
+              {
+                key: "readyOverdueMinutes",
+                label: "Pesanan siap belum diantar",
+                desc: "Pengingat ke Waiter agar hidangan tidak dingin di pass.",
+                max: 30,
+              },
+              {
+                key: "serviceRequestOverdueMinutes",
+                label: "Panggilan tamu atau minta bill",
+                desc: "Pengingat saat permintaan meja belum direspon.",
+                max: 30,
+              },
+              {
+                key: "prepOverdueKitchenMinutes",
+                label: "Waktu masak Dapur",
+                desc: "Peringatan saat pesanan dapur belum siap melewati SLA.",
+                max: 120,
+              },
+              {
+                key: "prepOverdueBarMinutes",
+                label: "Waktu racik Bar",
+                desc: "Peringatan saat pesanan minuman belum siap melewati SLA.",
+                max: 60,
+              },
+              {
+                key: "idleOccupiedMinutes",
+                label: "Meja terbuka belum memesan",
+                desc: "Pengingat ke Waiter untuk menawarkan bantuan menu.",
+                max: 60,
+              },
+              {
+                key: "paymentOverdueMinutes",
+                label: "Meja menunggu pembayaran lama",
+                desc: "Pengingat ke Kasir saat tagihan belum dilunasi.",
+                max: 180,
+              },
+            ] as const
+          ).map((row) => (
+            <div
+              key={row.key}
+              className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="text-[13.5px] font-semibold text-[#09090B]">{row.label}</p>
+                <p className="text-[12px] text-[#52525B]">{row.desc}</p>
+              </div>
+              <div className="border-specular-neutral inline-flex h-[32px] shrink-0 items-center gap-1 rounded-full bg-[#F4F4F6] p-0.5 select-none">
+                <button
+                  type="button"
+                  disabled={!canManageOutlets}
+                  onClick={() =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      [row.key]: Math.max(1, prev[row.key] - 1),
+                    }))
+                  }
+                  aria-label={`Kurangi batas ${row.label}`}
+                  className="flex size-6 cursor-pointer items-center justify-center rounded-full text-[#52525B] transition-colors hover:bg-white hover:text-[#09090B] focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none disabled:opacity-40"
+                >
+                  <Minus className="size-3" />
+                </button>
+                <span className="min-w-[64px] text-center text-[12px] font-semibold whitespace-nowrap text-[#09090B] tabular-nums">
+                  {draft[row.key]} mnt
+                </span>
+                <button
+                  type="button"
+                  disabled={!canManageOutlets}
+                  onClick={() =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      [row.key]: Math.min(row.max, prev[row.key] + 1),
+                    }))
+                  }
+                  aria-label={`Tambah batas ${row.label}`}
+                  className="flex size-6 cursor-pointer items-center justify-center rounded-full text-[#52525B] transition-colors hover:bg-white hover:text-[#09090B] focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none disabled:opacity-40"
+                >
+                  <Plus className="size-3" />
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 

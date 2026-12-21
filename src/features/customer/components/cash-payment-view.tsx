@@ -30,10 +30,19 @@ export function CashPaymentView({ tableId }: CashPaymentViewProps) {
   });
 
   useEffect(() => {
-    if (sentBillNoticeRef.current || !effectiveToken) return;
+    const data = sessionQuery.data;
+    if (sentBillNoticeRef.current || !effectiveToken || !data?.session) return;
+    if (data.session.payment_status === "paid") return;
+    const hasPendingBillRequest = (data.pending_service_requests ?? []).some(
+      (req) => req.type === "request_bill" && req.status === "pending",
+    );
+    if (hasPendingBillRequest) {
+      sentBillNoticeRef.current = true;
+      return;
+    }
     sentBillNoticeRef.current = true;
     void requestQrBill(effectiveToken, "Tamu memilih Bayar Tunai di Kasir").catch(() => {});
-  }, [effectiveToken]);
+  }, [effectiveToken, sessionQuery.data]);
 
   if (isExpiredOrInvalid) {
     return (
@@ -111,7 +120,7 @@ export function CashPaymentView({ tableId }: CashPaymentViewProps) {
             <p className="mt-1 text-[12px] text-[#71717A]">
               Meja {tableLabel} · {outletName}
             </p>
-            <div className="mt-1 font-mono text-[26px] font-semibold text-[#09090B] tabular-nums">
+            <div className="mt-1 text-[26px] font-semibold text-[#09090B] tabular-nums">
               Rp {grandTotal.toLocaleString("id-ID")}
             </div>
           </div>
@@ -125,7 +134,7 @@ export function CashPaymentView({ tableId }: CashPaymentViewProps) {
           <div className="space-y-2 px-4.5 pt-2 pb-4 text-[12px]">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[#71717A]">No. Tagihan</span>
-              <span className="font-mono font-semibold text-[#09090B]">{orderCode}</span>
+              <span className="font-semibold text-[#09090B]">{orderCode}</span>
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-[#71717A]">Waktu Order</span>
@@ -135,7 +144,7 @@ export function CashPaymentView({ tableId }: CashPaymentViewProps) {
             <Separator className="my-2 bg-[#F4F4F5]" />
 
             <div className="flex flex-col items-center justify-center pt-1 text-center">
-              <span className="font-mono text-[14px] font-semibold tracking-widest text-[#09090B]">
+              <span className="text-[14px] font-semibold tracking-widest text-[#09090B] tabular-nums">
                 {orderCode}
               </span>
               <p className="mt-1.5 text-[12px] text-[#71717A]">

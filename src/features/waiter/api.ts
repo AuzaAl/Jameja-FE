@@ -8,6 +8,11 @@ import {
   type OrderDto,
   type ServiceRequestDto,
 } from "@/features/pos/api";
+import {
+  computeElapsedMinutes,
+  formatElapsedLabel,
+  useOperationalAlerts,
+} from "@/features/pos/hooks/use-operational-alerts";
 import { queryKeys } from "@/lib/query-keys";
 import type {
   WaiterActiveTableOption,
@@ -30,6 +35,7 @@ export function mapDiningTableToWaiterCard(
   options?: {
     activeOrder?: OrderDto | null;
     pendingRequests?: ServiceRequestDto[];
+    nowMs?: number;
   },
 ): WaiterTableCardData {
   const requests = (options?.pendingRequests ?? []).filter(
@@ -47,10 +53,28 @@ export function mapDiningTableToWaiterCard(
   let actionVariant: "primary" | "secondary" = "secondary";
 
   const durationMin = activeOrder
-    ? Math.max(1, Math.round((Date.now() - new Date(activeOrder.created_at).getTime()) / 60000))
+    ? Math.max(
+        1,
+        Math.round(
+          ((options?.nowMs ?? Date.now()) - new Date(activeOrder.created_at).getTime()) / 60000,
+        ),
+      )
     : undefined;
 
-  if (hasCall) {
+  const isOrderPaid =
+    rawTableStatus === "paid" || activeOrder?.payment_status.toLowerCase() === "paid";
+
+  if (isOrderPaid) {
+    status = "dirty";
+    const paidElapsed = computeElapsedMinutes(
+      dto.status_changed_at ?? dto.updated_at,
+      options?.nowMs,
+    );
+    statusLabel =
+      paidElapsed > 0 ? `Lunas ${paidElapsed} mnt, perlu bersih` : "Lunas, perlu dibersihkan";
+    actionLabel = "Tandai Bersih";
+    actionVariant = paidElapsed >= 5 ? "primary" : "secondary";
+  } else if (hasCall) {
     status = "calling";
     statusLabel = "Panggilan Tamu";
     actionLabel = "Lihat Panggilan";
@@ -65,11 +89,6 @@ export function mapDiningTableToWaiterCard(
     statusLabel = "Minta Tagihan";
     actionLabel = "Proses Bill";
     actionVariant = "primary";
-  } else if (rawTableStatus === "paid") {
-    status = "dirty";
-    statusLabel = "Selesai · Perlu Bersih";
-    actionLabel = "Tandai Bersih";
-    actionVariant = "secondary";
   } else if (rawTableStatus !== "available") {
     status = "occupied";
     statusLabel = durationMin ? `${durationMin} mnt · Occupied` : dto.status_label || "Occupied";
@@ -123,35 +142,46 @@ export function mapOrdersToWaiterReadyTickets(orders: OrderDto[]): WaiterReadyTi
     .map((ord) => {
       const items = (ord.items ?? []).filter((item) => !item.voided_at);
       const hasKitchen = items.some((i) => i.station === "kitchen");
-      const elapsedMin = Math.max(
-        1,
-        Math.round((Date.now() - new Date(ord.updated_at).getTime()) / 60000),
-      );
+      const elapsedMinutes = computeElapsedMinutes(ord.status_changed_at ?? ord.updated_at);
 
       return {
         id: String(ord.id),
         tableCode: ord.dining_table?.code ?? ord.code,
         station: hasKitchen ? "Kitchen Station" : "Bar Station",
-        elapsed: `${elapsedMin} mnt`,
+        elapsed: elapsedMinutes > 0 ? `${elapsedMinutes} mnt` : "Baru saja",
+        elapsedMinutes,
         itemsSummary:
           items.map((item) => `${item.quantity}x ${item.menu_name}`).join(", ") || ord.code,
       };
     });
 }
 
-export function mapServiceRequestsToWaiterCalls(requests: ServiceRequestDto[]): WaiterGuestCall[] {
+export function mapServiceRequestsToWaiterCalls(
+  requests: ServiceRequestDto[],
+  nowMs?: number,
+): WaiterGuestCall[] {
   return requests
     .filter((req) => req.status === "pending")
-    .map((req) => ({
-      id: String(req.id),
-      tableCode: req.table?.code ?? "-",
-      status: "waiting",
-      title:
-        req.type === "request_bill"
-          ? req.notes?.trim() || "Tamu meminta tagihan (Bill)"
-          : req.notes?.trim() || "Tamu memanggil pelayan",
-      receivedLabel: `${req.request_count ?? 1}x permintaan aktif`,
-    }));
+    .map((req) => {
+      const requestedAt = req.requested_at ?? req.created_at ?? null;
+      const count = req.request_count ?? 1;
+      const receivedLabel = requestedAt
+        ? count > 1
+          ? `Menunggu ${formatElapsedLabel(requestedAt, nowMs)}, ${count}x panggilan`
+          : `Menunggu ${formatElapsedLabel(requestedAt, nowMs)}`
+        : `${count}x permintaan aktif`;
+      return {
+        id: String(req.id),
+        tableCode: req.table?.code ?? "-",
+        status: "waiting",
+        title:
+          req.type === "request_bill"
+            ? req.notes?.trim() || "Tamu meminta tagihan (Bill)"
+            : req.notes?.trim() || "Tamu memanggil pelayan",
+        receivedLabel,
+        requestedAt,
+      };
+    });
 }
 
 export function mapTablesToActiveWaiterOptions(
@@ -179,17 +209,21 @@ export function useWaiterData() {
     queryKey: queryKeys.customerRequests.list({ status: "pending" }),
     queryFn: () => fetchServiceRequests({ status: "pending" }),
   });
+  const alertsQuery = useOperationalAlerts({ audience: "waiter" });
 
   const readyTickets = mapOrdersToWaiterReadyTickets(ordersQuery.data ?? []);
   const calls = mapServiceRequestsToWaiterCalls(requestsQuery.data ?? []);
+  const alerts = (alertsQuery.data ?? []).filter((a) => a.rule !== "service_request.overdue");
 
   return {
     tablesQuery,
     ordersQuery,
     requestsQuery,
+    alertsQuery,
+    alerts,
     readyTickets,
     calls,
     readyCount: readyTickets.length,
-    callCount: calls.length,
+    callCount: calls.length + alerts.length,
   };
 }

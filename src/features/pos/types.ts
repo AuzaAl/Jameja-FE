@@ -91,12 +91,16 @@ export interface FloorTable {
 export interface InboxNotification {
   id: string;
   serviceRequestId?: number;
+  alertRule?: string;
+  alertSeverity?: "critical" | "warning" | "info" | string;
+  tableId?: number | null;
   tableNumber: string;
   zone: FloorZone;
-  type: "panggilan" | "pesanan" | "billing" | "buka" | "call" | "bill" | "ready";
+  type: "panggilan" | "pesanan" | "billing" | "buka" | "call" | "bill" | "ready" | "alert";
   title: string;
   description: string;
   timeAgo: string;
+  occurredAt?: string | null;
   primaryActionLabel?: string;
   secondaryActionLabel?: string;
   total?: number;

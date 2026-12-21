@@ -28,6 +28,7 @@ import {
 import { fetchMenus } from "@/features/admin/menu/api";
 import { useSession } from "@/features/auth/hooks";
 import { fetchServiceRequests } from "@/features/pos/api";
+import { useOperationalAlerts } from "@/features/pos/hooks/use-operational-alerts";
 import { queryKeys } from "@/lib/query-keys";
 import { useSessionProfile } from "./use-session-profile";
 
@@ -61,9 +62,17 @@ export function AdminTopbar({ greeting, userName, userRole }: AdminTopbarProps) 
     staleTime: 30_000,
   });
 
+  const alertsQuery = useOperationalAlerts({
+    audience: "all",
+    enabled: hasOutlet && Boolean(user),
+  });
+
   const pendingRequests = pendingRequestsQuery.data ?? [];
+  const operationalAlerts = (alertsQuery.data ?? []).filter(
+    (a) => a.rule !== "service_request.overdue",
+  );
   const soldOutMenus = (menusQuery.data ?? []).filter((m) => !m.is_available || m.is_sold_out);
-  const totalAlerts = pendingRequests.length + soldOutMenus.length;
+  const totalAlerts = pendingRequests.length + soldOutMenus.length + operationalAlerts.length;
 
   return (
     <header className="flex h-[68px] w-full shrink-0 items-center justify-between gap-2 px-4 py-2.5 select-none lg:px-6">
@@ -219,6 +228,17 @@ export function AdminTopbar({ greeting, userName, userRole }: AdminTopbarProps) 
                 </div>
               ) : (
                 <div className="space-y-1 py-1">
+                  {operationalAlerts.slice(0, 4).map((alert) => (
+                    <DropdownMenuItem key={alert.id} asChild>
+                      <Link
+                        href={"/pos" as Route}
+                        className="flex cursor-pointer flex-col items-start gap-0.5 rounded-md p-2 text-xs"
+                      >
+                        <span className="font-semibold text-[#09090B]">{alert.title}</span>
+                        <span className="text-[11px] text-[#71717A]">{alert.message}</span>
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
                   {soldOutMenus.length > 0 && (
                     <DropdownMenuItem asChild>
                       <Link

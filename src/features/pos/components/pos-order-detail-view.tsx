@@ -34,7 +34,13 @@ import { queryKeys } from "@/lib/query-keys";
 import { printOrderReceipt, reprintOrderStationTicket } from "@/lib/thermal-print";
 import { toastAction } from "@/lib/toast-action";
 import { useUiStore } from "@/stores/ui-store";
-import { cancelOrder, fetchOrderDetail, fetchOrders, voidOrderItem } from "../api";
+import {
+  cancelOrder,
+  closeTableSession,
+  fetchOrderDetail,
+  fetchOrders,
+  voidOrderItem,
+} from "../api";
 import { PosWindowTitleBar } from "./pos-window-title-bar";
 
 function formatIdr(amount: number): string {
@@ -180,6 +186,24 @@ export function PosOrderDetailView({ rawOrderId = "" }: PosOrderDetailViewProps)
     order?.dining_table?.status?.toLowerCase() === "billed";
   const allDishesCompleted = visibleItems.length > 0 && kitchenProgress.pendingOrCooking === 0;
 
+  const closeTableMutation = useMutation({
+    mutationFn: async () => {
+      if (!order?.dining_table_id) throw new Error("Meja tidak ditemukan.");
+      return closeTableSession(order.dining_table_id, "Checkout selesai dari detail pesanan");
+    },
+    onSuccess: async () => {
+      await invalidateOrderAndTables();
+      toastAction("save", `Meja ${tableCode} ditutup & kembali tersedia`);
+      router.push("/pos" as Route);
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
+
+  const isOrderPaid = order?.payment_status === "paid";
+  const canClosePaidTable = Boolean(
+    order && isOrderPaid && order.status !== "paid" && order.dining_table_id,
+  );
+
   const mascotAccent = useMemo(() => {
     if (visibleItems.length === 0) {
       return {
@@ -303,7 +327,7 @@ export function PosOrderDetailView({ rawOrderId = "" }: PosOrderDetailViewProps)
                       <h1 className="text-[18px] font-semibold tracking-[-0.02em] text-[#09090B] dark:text-zinc-100">
                         Meja {tableCode}
                       </h1>
-                      <span className="rounded-[6px] bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-[#4D4D57] shadow-2xs dark:bg-zinc-800 dark:text-zinc-300">
+                      <span className="rounded-[6px] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#4D4D57] tabular-nums shadow-2xs dark:bg-zinc-800 dark:text-zinc-300">
                         {order.code}
                       </span>
                     </div>
@@ -314,13 +338,15 @@ export function PosOrderDetailView({ rawOrderId = "" }: PosOrderDetailViewProps)
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    href={`/pos/order/${order.id}/tambah-item` as Route}
-                    className="border-specular-primary inline-flex h-[36px] items-center justify-center gap-1.5 rounded-[10px] bg-gradient-to-br from-[#525252] to-[#0A0A0A] px-4 text-[13px] font-semibold text-white shadow-xs transition hover:opacity-95 active:scale-95"
-                  >
-                    <Plus className="size-3.5 stroke-[2.5]" />
-                    <span>Tambah Menu</span>
-                  </Link>
+                  {!isOrderPaid && (
+                    <Link
+                      href={`/pos/order/${order.id}/tambah-item` as Route}
+                      className="border-specular-primary inline-flex h-[36px] items-center justify-center gap-1.5 rounded-[10px] bg-gradient-to-br from-[#525252] to-[#0A0A0A] px-4 text-[13px] font-semibold text-white shadow-xs transition hover:opacity-95 active:scale-95"
+                    >
+                      <Plus className="size-3.5 stroke-[2.5]" />
+                      <span>Tambah Menu</span>
+                    </Link>
+                  )}
 
                   <Link
                     href="/pos/meja/pindah-meja"
@@ -519,14 +545,35 @@ export function PosOrderDetailView({ rawOrderId = "" }: PosOrderDetailViewProps)
                 />
               </div>
 
-              {/* Primary Payment CTA */}
-              <Link
-                href={`/pos/bayar?orderId=${order.id}` as Route}
-                className="border-specular-primary flex h-[48px] w-full items-center justify-center gap-2 rounded-[10px] bg-gradient-to-br from-[#525252] to-[#0A0A0A] px-4 text-[13px] font-semibold text-white shadow-xs transition hover:opacity-95 active:scale-[0.99]"
-              >
-                <CreditCard className="size-4" />
-                <span>Lanjut ke Pembayaran ({formatIdr(order.total_amount)})</span>
-              </Link>
+              {/* Primary Payment / Close Table CTA */}
+              {canClosePaidTable ? (
+                <button
+                  type="button"
+                  disabled={closeTableMutation.isPending}
+                  onClick={() => closeTableMutation.mutate()}
+                  className="border-specular-primary flex h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-gradient-to-br from-[#525252] to-[#0A0A0A] px-4 text-[13px] font-semibold text-white shadow-xs transition hover:opacity-95 active:scale-[0.99] disabled:opacity-60"
+                >
+                  <CheckCircle2 className="size-4" />
+                  <span>
+                    {closeTableMutation.isPending
+                      ? "Menutup Meja..."
+                      : `Tutup Meja ${tableCode} (Lunas)`}
+                  </span>
+                </button>
+              ) : isOrderPaid ? (
+                <div className="flex h-[48px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#ECFDF5] px-4 text-[13px] font-semibold text-[#065F46]">
+                  <CheckCircle2 className="size-4" />
+                  <span>Tagihan Sudah Lunas &amp; Ditutup</span>
+                </div>
+              ) : (
+                <Link
+                  href={`/pos/bayar?orderId=${order.id}` as Route}
+                  className="border-specular-primary flex h-[48px] w-full items-center justify-center gap-2 rounded-[10px] bg-gradient-to-br from-[#525252] to-[#0A0A0A] px-4 text-[13px] font-semibold text-white shadow-xs transition hover:opacity-95 active:scale-[0.99]"
+                >
+                  <CreditCard className="size-4" />
+                  <span>Lanjut ke Pembayaran ({formatIdr(order.total_amount)})</span>
+                </Link>
+              )}
 
               {/* Print Actions */}
               <div className="grid grid-cols-2 gap-2">
@@ -571,88 +618,92 @@ export function PosOrderDetailView({ rawOrderId = "" }: PosOrderDetailViewProps)
                 </button>
               </div>
 
-              {/* Collapsible Order Cancellation Disclosure */}
-              <div className="mt-auto">
-                <button
-                  type="button"
-                  aria-expanded={isCancelOpen}
-                  onClick={() => setIsCancelOpen((prev) => !prev)}
-                  className="border-specular-neutral flex h-9 w-full cursor-pointer items-center justify-between rounded-[10px] bg-white px-3.5 text-[12.5px] font-semibold text-[#BE123C] shadow-2xs transition hover:bg-rose-50/70"
-                >
-                  <span className="flex items-center gap-2">
-                    <ShieldAlert className="size-3.5" />
-                    <span>Batalkan Pesanan (PIN)</span>
-                  </span>
-                  <ChevronDown
-                    className={`size-4 transition-transform ${isCancelOpen ? "rotate-180" : ""}`}
-                  />
-                </button>
-
-                {isCancelOpen && (
-                  <div className="mt-2.5 flex flex-col gap-2.5 rounded-[14px] border border-rose-200/90 bg-rose-50/55 p-3.5 dark:border-rose-900/50 dark:bg-red-950/20">
-                    <p className="text-[11px] font-medium text-[#BE123C]">
-                      Pilih alasan pembatalan resmi untuk audit kasir:
-                    </p>
-
-                    <div className="space-y-1.5 text-[12px]">
-                      {VOID_REASONS.map((reason) => {
-                        const isSelected = selectedVoidReason === reason;
-                        return (
-                          <button
-                            key={reason}
-                            type="button"
-                            onClick={() => setSelectedVoidReason(reason)}
-                            className="flex w-full cursor-pointer items-center gap-2 rounded-md py-0.5 text-left transition hover:bg-rose-100/50"
-                          >
-                            <div
-                              className={`flex size-3.5 shrink-0 items-center justify-center rounded-full border-[1.5px] ${
-                                isSelected ? "border-[#DC2626]" : "border-rose-300"
-                              }`}
-                            >
-                              {isSelected && <div className="size-1.5 rounded-full bg-[#DC2626]" />}
-                            </div>
-                            <span className="text-[#881337]">{reason}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <input
-                      type="text"
-                      value={voidNote}
-                      onChange={(e) => setVoidNote(e.target.value)}
-                      placeholder="Catatan pembatalan..."
-                      className="h-9 w-full rounded-[8px] border border-rose-200 bg-white px-3 text-xs text-[#881337] shadow-2xs outline-hidden placeholder:text-rose-400 focus:border-[#F43F5E]"
+              {/* Collapsible Order Cancellation Disclosure (hidden once paid) */}
+              {!isOrderPaid && (
+                <div className="mt-auto">
+                  <button
+                    type="button"
+                    aria-expanded={isCancelOpen}
+                    onClick={() => setIsCancelOpen((prev) => !prev)}
+                    className="border-specular-neutral flex h-9 w-full cursor-pointer items-center justify-between rounded-[10px] bg-white px-3.5 text-[12.5px] font-semibold text-[#BE123C] shadow-2xs transition hover:bg-rose-50/70"
+                  >
+                    <span className="flex items-center gap-2">
+                      <ShieldAlert className="size-3.5" />
+                      <span>Batalkan Pesanan (PIN)</span>
+                    </span>
+                    <ChevronDown
+                      className={`size-4 transition-transform ${isCancelOpen ? "rotate-180" : ""}`}
                     />
+                  </button>
 
-                    {!isSupervisorOrAdmin && (
+                  {isCancelOpen && (
+                    <div className="mt-2.5 flex flex-col gap-2.5 rounded-[14px] border border-rose-200/90 bg-rose-50/55 p-3.5 dark:border-rose-900/50 dark:bg-red-950/20">
+                      <p className="text-[11px] font-medium text-[#BE123C]">
+                        Pilih alasan pembatalan resmi untuk audit kasir:
+                      </p>
+
+                      <div className="space-y-1.5 text-[12px]">
+                        {VOID_REASONS.map((reason) => {
+                          const isSelected = selectedVoidReason === reason;
+                          return (
+                            <button
+                              key={reason}
+                              type="button"
+                              onClick={() => setSelectedVoidReason(reason)}
+                              className="flex w-full cursor-pointer items-center gap-2 rounded-md py-0.5 text-left transition hover:bg-rose-100/50"
+                            >
+                              <div
+                                className={`flex size-3.5 shrink-0 items-center justify-center rounded-full border-[1.5px] ${
+                                  isSelected ? "border-[#DC2626]" : "border-rose-300"
+                                }`}
+                              >
+                                {isSelected && (
+                                  <div className="size-1.5 rounded-full bg-[#DC2626]" />
+                                )}
+                              </div>
+                              <span className="text-[#881337]">{reason}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
                       <input
-                        type="password"
-                        inputMode="numeric"
-                        maxLength={8}
-                        value={supervisorPin}
-                        onChange={(e) => setSupervisorPin(e.target.value.replace(/\D/g, ""))}
-                        placeholder="PIN Otorisasi Supervisor/Admin (4–8 digit)"
-                        className="h-9 w-full rounded-[8px] border border-rose-200 bg-white px-3 font-mono text-xs tracking-widest text-[#881337] shadow-2xs outline-hidden placeholder:tracking-normal placeholder:text-rose-400 focus:border-[#F43F5E]"
+                        type="text"
+                        value={voidNote}
+                        onChange={(e) => setVoidNote(e.target.value)}
+                        placeholder="Catatan pembatalan..."
+                        className="h-9 w-full rounded-[8px] border border-rose-200 bg-white px-3 text-xs text-[#881337] shadow-2xs outline-hidden placeholder:text-rose-400 focus:border-[#F43F5E]"
                       />
-                    )}
 
-                    <button
-                      type="button"
-                      onClick={() => cancelOrderMutation.mutate()}
-                      disabled={
-                        cancelOrderMutation.isPending ||
-                        (!isSupervisorOrAdmin && !/^\d{4,8}$/.test(supervisorPin))
-                      }
-                      className="flex h-[38px] w-full cursor-pointer items-center justify-center rounded-[10px] bg-[#DC2626] text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#B91C1C] active:scale-[0.99] disabled:opacity-50"
-                    >
-                      {cancelOrderMutation.isPending
-                        ? "Membatalkan..."
-                        : "Konfirmasi Batal Pesanan"}
-                    </button>
-                  </div>
-                )}
-              </div>
+                      {!isSupervisorOrAdmin && (
+                        <input
+                          type="password"
+                          inputMode="numeric"
+                          maxLength={8}
+                          value={supervisorPin}
+                          onChange={(e) => setSupervisorPin(e.target.value.replace(/\D/g, ""))}
+                          placeholder="PIN Otorisasi Supervisor/Admin (4–8 digit)"
+                          className="h-9 w-full rounded-[8px] border border-rose-200 bg-white px-3 text-xs tracking-widest text-[#881337] tabular-nums shadow-2xs outline-hidden placeholder:tracking-normal placeholder:text-rose-400 focus:border-[#F43F5E]"
+                        />
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => cancelOrderMutation.mutate()}
+                        disabled={
+                          cancelOrderMutation.isPending ||
+                          (!isSupervisorOrAdmin && !/^\d{4,8}$/.test(supervisorPin))
+                        }
+                        className="flex h-[38px] w-full cursor-pointer items-center justify-center rounded-[10px] bg-[#DC2626] text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#B91C1C] active:scale-[0.99] disabled:opacity-50"
+                      >
+                        {cancelOrderMutation.isPending
+                          ? "Membatalkan..."
+                          : "Konfirmasi Batal Pesanan"}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </aside>
           </div>
         )}

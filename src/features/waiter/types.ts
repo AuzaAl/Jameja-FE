@@ -43,6 +43,7 @@ export interface WaiterReadyTicket {
   tableCode: string;
   station: "Kitchen Station" | "Bar Station";
   elapsed: string;
+  elapsedMinutes: number;
   itemsSummary: string;
 }
 
@@ -52,4 +53,5 @@ export interface WaiterGuestCall {
   status: "waiting" | "handling";
   title: string;
   receivedLabel: string;
+  requestedAt?: string | null;
 }

@@ -88,8 +88,15 @@ export function EwalletPaymentView({ tableId }: EwalletPaymentViewProps) {
     EWALLET_PROVIDERS.find((w) => w.id === selectedWalletId) || EWALLET_PROVIDERS[0];
 
   const ewalletMutation = useMutation({
-    mutationFn: () =>
-      requestQrBill(qrRoute.token, `Tamu memilih pembayaran E-Wallet (${selectedWallet.name})`),
+    mutationFn: () => {
+      if (isPaid) {
+        return Promise.reject(new Error("Tagihan meja ini sudah lunas."));
+      }
+      return requestQrBill(
+        qrRoute.token,
+        `Tamu memilih pembayaran E-Wallet (${selectedWallet.name})`,
+      );
+    },
     onSuccess: () => {
       toast.success(`Permintaan bayar ${selectedWallet.name} dikirim ke kasir!`, {
         description: `Kasir akan memproses pembayaran ${selectedWallet.name} untuk Meja ${tableCode}.`,
@@ -188,13 +195,13 @@ export function EwalletPaymentView({ tableId }: EwalletPaymentViewProps) {
           <div className="space-y-2 text-[12.5px]">
             <div className="flex items-center justify-between">
               <span className="text-[#71717A]">Total Item ({itemCount} Menu)</span>
-              <span className="font-mono text-[#09090B] tabular-nums">
+              <span className="text-[#09090B] tabular-nums">
                 Rp {grandTotal.toLocaleString("id-ID")}
               </span>
             </div>
             <div className="flex items-center justify-between pt-1 text-[13px]">
               <span className="font-semibold text-[#09090B]">Total Pembayaran</span>
-              <span className="font-mono font-semibold text-[#09090B] tabular-nums">
+              <span className="font-semibold text-[#09090B] tabular-nums">
                 Rp {grandTotal.toLocaleString("id-ID")}
               </span>
             </div>
@@ -206,7 +213,7 @@ export function EwalletPaymentView({ tableId }: EwalletPaymentViewProps) {
         <div className="border-specular-neutral pointer-events-auto flex min-h-[62px] w-full items-center justify-between gap-2 rounded-[16px] bg-white px-4 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
           <div className="flex min-w-0 flex-col">
             <span className="text-[11px] text-[#71717A]">Total Tagihan</span>
-            <span className="truncate font-mono text-[17px] font-semibold text-[#09090B] tabular-nums">
+            <span className="truncate text-[17px] font-semibold text-[#09090B] tabular-nums">
               Rp {grandTotal.toLocaleString("id-ID")}
             </span>
           </div>

@@ -118,6 +118,12 @@ export const queryKeys = {
       [...queryKeys.customerRequests.all, "list", params ?? {}] as const,
   },
 
+  alerts: {
+    all: ["operational-alerts"] as const,
+    list: (audience?: "all" | "cashier" | "waiter" | "supervisor") =>
+      [...queryKeys.alerts.all, "list", audience ?? "default"] as const,
+  },
+
   // --- Settings -----------------------------------------------------------
   settings: {
     all: ["settings"] as const,

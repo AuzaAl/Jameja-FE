@@ -79,7 +79,7 @@ export function CardEdcPaymentView({ tableId }: CardEdcPaymentViewProps) {
   });
 
   const handleRequestEdc = () => {
-    if (edcMutation.isPending) return;
+    if (edcMutation.isPending || isPaid) return;
     edcMutation.mutate();
   };
 
@@ -124,12 +124,12 @@ export function CardEdcPaymentView({ tableId }: CardEdcPaymentViewProps) {
             </div>
             <div className="flex items-center justify-between">
               <span className="text-[#71717A]">Biaya Tambahan EDC</span>
-              <span className="font-mono font-medium text-[#09090B]">Rp 0</span>
+              <span className="font-medium text-[#09090B] tabular-nums">Rp 0</span>
             </div>
             <Separator className="my-1 bg-[#F4F4F5]" />
             <div className="flex items-center justify-between pt-0.5">
               <span className="text-[13px] font-semibold text-[#09090B]">Total Tagihan</span>
-              <span className="font-mono text-[15px] font-semibold text-[#09090B] tabular-nums">
+              <span className="text-[15px] font-semibold text-[#09090B] tabular-nums">
                 Rp {grandTotal.toLocaleString("id-ID")}
               </span>
             </div>
@@ -187,7 +187,7 @@ export function CardEdcPaymentView({ tableId }: CardEdcPaymentViewProps) {
             <span className="truncate text-[10.5px] font-semibold text-[#71717A]">
               Total Pembayaran
             </span>
-            <span className="truncate font-mono text-[16px] font-semibold text-[#09090B] tabular-nums">
+            <span className="truncate text-[16px] font-semibold text-[#09090B] tabular-nums">
               Rp {grandTotal.toLocaleString("id-ID")}
             </span>
           </div>

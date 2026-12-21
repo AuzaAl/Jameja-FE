@@ -25,6 +25,7 @@ import {
   fetchTableGroups,
   mapBeFloorZone,
   mapDiningTableToFloorTable,
+  mapOperationalAlertsToInbox,
   mapServiceRequestsToInbox,
   mapUiPaymentMethodToBe,
   moveTableSession,
@@ -35,6 +36,7 @@ import {
   type OrderDto,
 } from "../api";
 import { useOutletRealtime } from "../hooks/use-outlet-realtime";
+import { useNowTicker, useOperationalAlerts } from "../hooks/use-operational-alerts";
 import { FloorWindowHeader } from "./floor-window-header";
 import { FloorToolbar } from "./floor-toolbar";
 import { FloorLegend } from "./floor-legend";
@@ -157,13 +159,21 @@ function PosTablesWorkspaceInner({
     });
   }, [tablesQuery.data, ordersQuery.data, requestsQuery.data, groupsQuery.data]);
 
+  const alertsQuery = useOperationalAlerts({
+    audience: "cashier",
+    enabled: Boolean(currentOutlet?.id),
+  });
+  const nowMs = useNowTicker(30_000);
+
   const notifications = useMemo(() => {
     const zoneByTableId = new Map<number, FloorZone>();
     for (const tbl of tablesQuery.data ?? []) {
       zoneByTableId.set(tbl.id, mapBeFloorZone(tbl.area?.name));
     }
-    return mapServiceRequestsToInbox(requestsQuery.data ?? [], zoneByTableId);
-  }, [requestsQuery.data, tablesQuery.data]);
+    const alertItems = mapOperationalAlertsToInbox(alertsQuery.data ?? [], zoneByTableId, nowMs);
+    const requestItems = mapServiceRequestsToInbox(requestsQuery.data ?? [], zoneByTableId, nowMs);
+    return [...alertItems, ...requestItems];
+  }, [alertsQuery.data, requestsQuery.data, tablesQuery.data, nowMs]);
 
   const selectedTable = useMemo(() => {
     return tables.find((t) => t.id === selectedTableId) || null;
@@ -225,6 +235,8 @@ function PosTablesWorkspaceInner({
       queryClient.invalidateQueries({ queryKey: queryKeys.tables.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.customerRequests.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.payments.all }),
     ]);
   };
 
@@ -375,6 +387,10 @@ function PosTablesWorkspaceInner({
 
   function handleDismissNotification(id: string) {
     const target = notifications.find((n) => n.id === id);
+    if (target?.alertRule === "table.paid_overdue" && target.tableId) {
+      closeTableMutation.mutate(String(target.tableId));
+      return;
+    }
     if (target?.serviceRequestId) {
       resolveRequestMutation.mutate(target.serviceRequestId);
     }
@@ -732,6 +748,9 @@ function PosTablesWorkspaceInner({
                 ? () => printOrderReceipt(String(selectedTable.activeOrderId))
                 : undefined
             }
+            onCloseTable={async () => {
+              await closeTableMutation.mutateAsync(selectedTable.id);
+            }}
             onConfirmPaid={async ({ method, totalPaidRp, reference, notes }) => {
               if (!selectedTable.activeOrderId) return false;
               try {

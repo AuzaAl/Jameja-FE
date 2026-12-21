@@ -40,6 +40,7 @@ export interface PosPaymentModalProps {
   totalDueRp?: number;
   onOpenSplitBill?: () => void;
   onPrintReceipt?: () => void | Promise<unknown>;
+  onCloseTable?: () => void | Promise<unknown>;
   onConfirmPaid: (payload: {
     method: PosPaymentTab;
     totalPaidRp: number;
@@ -95,6 +96,7 @@ export function PosPaymentModal({
   totalDueRp,
   onOpenSplitBill,
   onPrintReceipt,
+  onCloseTable,
   onConfirmPaid,
 }: PosPaymentModalProps) {
   const discountAmount =
@@ -133,6 +135,7 @@ export function PosPaymentModal({
     totalPaidRp: number;
     changeRp: number;
   } | null>(null);
+  const [closingTable, setClosingTable] = useState(false);
   const [autoClosePaused, setAutoClosePaused] = useState(false);
   const onCloseRef = useRef(onClose);
   const prefersReducedMotion = useReducedMotion();
@@ -187,12 +190,14 @@ export function PosPaymentModal({
   }, [onClose]);
 
   useEffect(() => {
-    if (!isOpen || phase !== "success" || autoClosePaused) return;
+    // When onCloseTable is provided (Opsi A), keep the success screen open until the cashier chooses
+    // between "Tutup Meja Sekarang" and "Biarkan Lunas" so paid tables are never missed.
+    if (!isOpen || phase !== "success" || autoClosePaused || onCloseTable) return;
     const timer = window.setTimeout(() => {
       onCloseRef.current();
     }, 1600);
     return () => window.clearTimeout(timer);
-  }, [isOpen, phase, autoClosePaused]);
+  }, [isOpen, phase, autoClosePaused, onCloseTable]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -362,6 +367,25 @@ export function PosPaymentModal({
               transition={{ duration: 0.3, delay: 0.42 }}
               className="mt-7 flex flex-wrap items-center justify-center gap-2.5"
             >
+              {onCloseTable && (
+                <button
+                  type="button"
+                  disabled={closingTable}
+                  onClick={async () => {
+                    if (closingTable) return;
+                    setClosingTable(true);
+                    try {
+                      await onCloseTable();
+                      onClose();
+                    } catch {
+                      setClosingTable(false);
+                    }
+                  }}
+                  className="flex h-10 cursor-pointer items-center justify-center rounded-[10px] bg-[#09090B] px-5 text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-[#27272A] active:scale-95 disabled:opacity-60"
+                >
+                  {closingTable ? "Menutup Meja..." : "Tutup Meja Sekarang"}
+                </button>
+              )}
               {onPrintReceipt && (
                 <button
                   type="button"
@@ -377,10 +401,15 @@ export function PosPaymentModal({
               )}
               <button
                 type="button"
+                disabled={closingTable}
                 onClick={onClose}
-                className="flex h-10 cursor-pointer items-center justify-center rounded-[10px] bg-[#09090B] px-5 text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-[#27272A] active:scale-95"
+                className={
+                  onCloseTable
+                    ? "border-specular-neutral flex h-10 cursor-pointer items-center justify-center rounded-[10px] bg-white px-5 text-[13px] font-semibold whitespace-nowrap text-[#52525B] transition hover:bg-zinc-50 hover:text-[#09090B] active:scale-95 disabled:opacity-60"
+                    : "flex h-10 cursor-pointer items-center justify-center rounded-[10px] bg-[#09090B] px-5 text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-[#27272A] active:scale-95"
+                }
               >
-                Tutup
+                {onCloseTable ? "Biarkan Lunas" : "Tutup"}
               </button>
             </motion.div>
           </motion.div>
@@ -419,7 +448,7 @@ export function PosPaymentModal({
                 </div>
                 <div className="flex flex-col gap-0.5">
                   <span className="text-[11.5px] text-[#71717A]">Kode Pesanan</span>
-                  <span className="font-mono font-semibold text-[#09090B]">{orderCode}</span>
+                  <span className="font-semibold text-[#09090B]">{orderCode}</span>
                 </div>
                 <div className="flex flex-col gap-0.5">
                   <span className="text-[11.5px] text-[#71717A]">Tamu</span>
@@ -850,7 +879,7 @@ export function PosPaymentModal({
                           value={edcRef}
                           onChange={(e) => setEdcRef(e.target.value)}
                           placeholder="Masukkan kode approval EDC..."
-                          className="border-specular-neutral h-10 rounded-[10px] bg-white px-3 font-mono text-[13px] font-medium text-[#09090B] outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/25"
+                          className="border-specular-neutral h-10 rounded-[10px] bg-white px-3 text-[13px] font-medium text-[#09090B] tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/25"
                         />
                       </div>
                     </div>

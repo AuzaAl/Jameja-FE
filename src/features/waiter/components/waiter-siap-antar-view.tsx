@@ -43,6 +43,7 @@ export function WaiterSiapAntarView({ empty = false }: WaiterSiapAntarViewProps)
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
         queryClient.invalidateQueries({ queryKey: queryKeys.tables.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all }),
       ]);
       toastAction("save", `Pesanan ${ticket.tableCode} ditandai sudah disajikan`);
     },
@@ -78,7 +79,13 @@ export function WaiterSiapAntarView({ empty = false }: WaiterSiapAntarViewProps)
                   <span className="text-[12px] font-medium text-[#64748B]">{ticket.station}</span>
                 </div>
 
-                <span className="text-[14px] font-semibold text-[#2563EB] tabular-nums">
+                <span
+                  className={
+                    ticket.elapsedMinutes >= 3
+                      ? "text-[14px] font-semibold text-[#B91C1C] tabular-nums"
+                      : "text-[14px] font-semibold text-[#2563EB] tabular-nums"
+                  }
+                >
                   {ticket.elapsed}
                 </span>
               </div>

@@ -13,6 +13,7 @@ import {
   type OrderDto,
 } from "@/features/pos/api";
 import { useOutletRealtime } from "@/features/pos/hooks/use-outlet-realtime";
+import { useNowTicker } from "@/features/pos/hooks/use-operational-alerts";
 import { toApiError } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "cn";
@@ -57,6 +58,7 @@ export function WaiterMejaView() {
   });
 
   const { tablesQuery, ordersQuery, requestsQuery, readyCount, callCount } = useWaiterData();
+  const nowMs = useNowTicker(30_000);
 
   const tables: WaiterTableCardData[] = useMemo(() => {
     const rawTables = tablesQuery.data ?? [];
@@ -72,9 +74,10 @@ export function WaiterMejaView() {
       mapDiningTableToWaiterCard(dto, {
         activeOrder: orderByTableId.get(dto.id) ?? null,
         pendingRequests,
+        nowMs,
       }),
     );
-  }, [tablesQuery.data, ordersQuery.data, requestsQuery.data]);
+  }, [tablesQuery.data, ordersQuery.data, requestsQuery.data, nowMs]);
 
   const [activeFilter, setActiveFilter] = useState<WaiterFloorFilter>("Semua");
   const [openTableCode, setOpenTableCode] = useState<string | null>(null);
@@ -98,6 +101,7 @@ export function WaiterMejaView() {
       queryClient.invalidateQueries({ queryKey: queryKeys.tables.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.customerRequests.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.alerts.all }),
     ]);
   };
 

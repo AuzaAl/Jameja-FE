@@ -94,6 +94,11 @@ export function TableDetailPanel({
   const hasOrders = table.orders.length > 0;
   const isAvailable = table.status === "AVAILABLE";
   const isDirty = table.status === "DIRTY";
+  const isOrderPaid =
+    isDirty ||
+    (typeof table.remainingAmount === "number" &&
+      (table.paidAmount ?? 0) > 0 &&
+      table.remainingAmount === 0);
   const isReserved = table.status === "RESERVED";
   const isBlocked = table.status === "BLOCKED";
   const isCalling = table.status === "CALLING";
@@ -155,7 +160,11 @@ export function TableDetailPanel({
               Table {table.number}
             </h3>
 
-            {table.status === "OCCUPIED" || table.status === "BILLED" ? (
+            {isOrderPaid ? (
+              <span className="inline-flex h-[21px] items-center rounded-full bg-[#ECFDF5] px-2 text-[11px] font-semibold text-[#065F46]">
+                Lunas · Belum Ditutup
+              </span>
+            ) : table.status === "OCCUPIED" || table.status === "BILLED" ? (
               <span className="inline-flex h-[21px] items-center rounded-full bg-[#EAEDFB] px-2 text-[11px] font-semibold text-[#1E40AF]">
                 {table.status === "BILLED" ? "Billed · Unpaid" : "Unpaid"}
               </span>
@@ -166,10 +175,6 @@ export function TableDetailPanel({
             ) : isCalling ? (
               <span className="inline-flex h-[21px] items-center rounded-full bg-[#FFE4E6] px-2 text-[11px] font-semibold text-[#9F1239]">
                 Calling
-              </span>
-            ) : isDirty ? (
-              <span className="inline-flex h-[21px] items-center rounded-full bg-[#EFEBE9] px-2 text-[11px] font-semibold text-[#4E342E]">
-                Dirty
               </span>
             ) : isBlocked ? (
               <span className="inline-flex h-[21px] items-center rounded-full bg-[#E4E4E7] px-2 text-[11px] font-semibold text-[#18181B]">
@@ -344,8 +349,8 @@ export function TableDetailPanel({
                   >
                     {isCalling
                       ? "Tamu memanggil pelayan di meja ini"
-                      : isDirty
-                        ? "Meja selesai · Perlu dibersihkan"
+                      : isOrderPaid
+                        ? "Tagihan sudah lunas, siap ditutup"
                         : isReserved
                           ? "Meja dicadangkan untuk tamu reservasi"
                           : isBlocked
@@ -401,7 +406,7 @@ export function TableDetailPanel({
           type="button"
           variant="outline"
           size="micro"
-          disabled={isBlocked || isDirty}
+          disabled={isBlocked || isOrderPaid}
           onClick={() =>
             isAvailable && onOpenStartSessionModal
               ? onOpenStartSessionModal()
@@ -796,7 +801,7 @@ export function TableDetailPanel({
             <div className="mt-3 grid grid-cols-3 gap-[7px]">
               <button
                 type="button"
-                disabled={!hasOrders}
+                disabled={!hasOrders || isOrderPaid}
                 onClick={() => (onOpenHoldModal ? onOpenHoldModal() : onOpenActivityModal(table))}
                 className="border-specular-neutral flex h-[32px] cursor-pointer items-center justify-center gap-[5px] rounded-[8px] bg-[#F1F5F9] text-xs font-semibold text-[#0F172A] transition hover:bg-[#E2E8F0]/80 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-zinc-900 dark:text-zinc-200"
               >
@@ -806,7 +811,7 @@ export function TableDetailPanel({
 
               <button
                 type="button"
-                disabled={!hasOrders}
+                disabled={!hasOrders || isOrderPaid}
                 onClick={() =>
                   onOpenSplitModal ? onOpenSplitModal() : toast.info("Pisah tagihan meja aktif.")
                 }
@@ -818,7 +823,7 @@ export function TableDetailPanel({
 
               <button
                 type="button"
-                disabled={!hasOrders}
+                disabled={!hasOrders || isOrderPaid}
                 onClick={() =>
                   onOpenDiscountModal ? onOpenDiscountModal() : toast.info("Tambah diskon manual.")
                 }
@@ -843,7 +848,7 @@ export function TableDetailPanel({
               <Plus className="size-4 text-white" />
               <span>Buka Sesi Meja ({table.number})</span>
             </button>
-          ) : isDirty && onMarkTableClean ? (
+          ) : isOrderPaid && onMarkTableClean ? (
             <button
               type="button"
               onClick={() => onMarkTableClean(table.id)}
@@ -853,7 +858,7 @@ export function TableDetailPanel({
               className="border-specular-primary mt-3 flex h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-[12px] text-sm font-semibold tracking-[-0.01em] text-white shadow-[0_4px_12px_-1px_rgba(13,40,24,0.22)] transition hover:opacity-95 active:scale-[0.99]"
             >
               <Check className="size-4 text-white" />
-              <span>Tandai Meja Bersih</span>
+              <span>Tutup Meja &amp; Tandai Bersih</span>
             </button>
           ) : isBlocked ? (
             <button

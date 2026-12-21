@@ -118,4 +118,43 @@ describe("PosPaymentModal", () => {
     expect(screen.queryByText(/Service Charge/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/PB1 Restoran/i)).not.toBeInTheDocument();
   });
+
+  it("keeps success screen open and runs onCloseTable on explicit click (Opsi A)", async () => {
+    const onClose = vi.fn();
+    const onCloseTable = vi.fn().mockResolvedValue(undefined);
+    const onConfirmPaid = vi.fn().mockResolvedValue(true);
+
+    render(
+      <MotionConfig reducedMotion="always">
+        <PosPaymentModal
+          isOpen
+          onClose={onClose}
+          subtotalRp={80000}
+          totalDueRp={80000}
+          onCloseTable={onCloseTable}
+          onConfirmPaid={onConfirmPaid}
+        />
+      </MotionConfig>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Uang Pas/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Lanjut Verifikasi/i }));
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: /Uang fisik sudah dihitung dan sesuai/i }),
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Konfirmasi Lunas/i }));
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(onClose).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Tutup Meja Sekarang/i }));
+    });
+    expect(onCloseTable).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

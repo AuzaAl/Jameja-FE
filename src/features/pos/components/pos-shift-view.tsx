@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { useUiStore } from "@/stores/ui-store";
 import { authService } from "@/features/auth/api";
 import { useSession } from "@/features/auth/hooks";
+import { fetchPosTables } from "@/features/pos/api";
 import { PosWindowTitleBar } from "@/features/pos/components/pos-window-title-bar";
 import { shiftService } from "@/features/shifts/api";
 import { toApiError } from "@/lib/api-client";
@@ -65,6 +66,25 @@ export function PosShiftView() {
     queryFn: () => shiftService.report(activeShift!.id),
     enabled: Boolean(activeShift?.id),
   });
+
+  const tablesQuery = useQuery({
+    queryKey: queryKeys.tables.list(),
+    queryFn: fetchPosTables,
+    enabled: Boolean(currentOutlet?.id),
+  });
+
+  const openTables = useMemo(
+    () =>
+      (tablesQuery.data ?? []).filter(
+        (t) =>
+          t.is_active && !["available", "reserved", "inactive"].includes(t.status.toLowerCase()),
+      ),
+    [tablesQuery.data],
+  );
+  const paidUnclosedTables = useMemo(
+    () => openTables.filter((t) => t.status.toLowerCase() === "paid"),
+    [openTables],
+  );
 
   const summary = reportQuery.data?.summary ?? null;
   const shift = reportQuery.data?.shift ?? activeShift;
@@ -452,7 +472,7 @@ export function PosShiftView() {
                           if (e.key === "Escape") setShowPinInput(false);
                         }}
                         placeholder="PIN Supervisor (4–8 digit)"
-                        className="w-full bg-transparent font-mono text-[13px] text-[#09090B] focus:outline-none"
+                        className="w-full bg-transparent text-[13px] text-[#09090B] tabular-nums focus:outline-none"
                         autoFocus
                       />
                       <button
@@ -499,6 +519,25 @@ export function PosShiftView() {
                     </button>
                   )}
                 </div>
+
+                {/* Open / Paid-unclosed tables warning before closing shift */}
+                {openTables.length > 0 && (
+                  <div className="rounded-[12px] bg-[#FAFAFA] px-3.5 py-2.5 text-[12px] text-[#52525B]">
+                    <p className="font-semibold text-[#09090B]">
+                      {openTables.length} meja masih terbuka
+                      {paidUnclosedTables.length > 0
+                        ? ` (${paidUnclosedTables.length} sudah lunas belum ditutup)`
+                        : ""}
+                    </p>
+                    <p className="mt-0.5 leading-relaxed">
+                      Meja: {openTables.map((t) => t.code).join(", ")}. Pastikan sudah ditutup di{" "}
+                      <Link href={"/pos" as Route} className="font-medium text-[#09090B] underline">
+                        Denah Meja
+                      </Link>{" "}
+                      bila operasional selesai.
+                    </p>
+                  </div>
+                )}
 
                 {/* Primary CTA: Tutup Shift & Cetak Z-Report */}
                 <button

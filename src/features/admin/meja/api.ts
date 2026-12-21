@@ -27,6 +27,9 @@ export interface DiningTableDto {
   pos_y?: number | null;
   status: string;
   status_label?: string | null;
+  status_changed_at?: string | null;
+  status_elapsed_minutes?: number;
+  updated_at?: string | null;
   is_active: boolean;
   qr_token?: string | null;
   qr_payload?: string | null;

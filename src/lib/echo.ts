@@ -61,6 +61,7 @@ export const events = {
   serviceRequestUpdated: ".service.request.updated",
   tableStatusChanged: ".table.status.changed",
   menuAvailabilityChanged: ".menu.availability.changed",
+  operationalAlert: ".operational.alert",
 } as const;
 
 function createEcho(): Echo<"reverb"> {

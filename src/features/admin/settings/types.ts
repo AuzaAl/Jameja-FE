@@ -31,7 +31,14 @@ export interface NotificationPreferences {
   lowStockThreshold: number;
   voidAlert: boolean;
   dailyDigest: boolean;
-  digestChannel: "in-app" | "in-app-email";
+  digestChannel: "in-app" | "email" | "in-app-email";
+  paidUnclosedMinutes?: number;
+  readyOverdueMinutes?: number;
+  serviceRequestOverdueMinutes?: number;
+  prepOverdueKitchenMinutes?: number;
+  prepOverdueBarMinutes?: number;
+  idleOccupiedMinutes?: number;
+  paymentOverdueMinutes?: number;
 }
 
 export interface AdminSettingsData {

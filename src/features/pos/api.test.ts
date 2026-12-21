@@ -23,7 +23,20 @@ describe("pos api mappers", () => {
     });
     expect(mapBeTableStatusToFloorTableStatus("paid")).toEqual({
       status: "DIRTY",
-      statusTag: "Dirty",
+      statusTag: "Lunas",
+    });
+    expect(mapBeTableStatusToFloorTableStatus("paid", { hasBillRequest: true })).toEqual({
+      status: "DIRTY",
+      statusTag: "Lunas",
+    });
+    expect(
+      mapBeTableStatusToFloorTableStatus("payment", {
+        hasBillRequest: true,
+        paymentStatus: "paid",
+      }),
+    ).toEqual({
+      status: "DIRTY",
+      statusTag: "Lunas",
     });
     expect(mapBeTableStatusToFloorTableStatus("available", { isActive: false })).toEqual({
       status: "BLOCKED",
