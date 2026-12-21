@@ -2,7 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Image as ImageIcon, Pencil, Plus, RotateCcw, TicketPercent, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Image as ImageIcon,
+  Pencil,
+  Plus,
+  RotateCcw,
+  TicketPercent,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { DateTimeField } from "@/components/shared/date-time-field";
@@ -189,7 +198,11 @@ export function AdminPromoView() {
     enabled: Boolean(currentOutlet?.id),
   });
 
-  const banners = bannersQuery.data ?? [];
+  const banners = useMemo(() => bannersQuery.data ?? [], [bannersQuery.data]);
+  const activeBannerCount = useMemo(
+    () => banners.filter((banner) => banner.is_active && Boolean(banner.image_url)).length,
+    [banners],
+  );
   const vouchers = useMemo(() => vouchersQuery.data ?? [], [vouchersQuery.data]);
   const menus = menusQuery.data ?? [];
 
@@ -340,6 +353,33 @@ export function AdminPromoView() {
     mutationFn: (id: number) => deletePromoBanner(id),
     onSuccess: () => {
       toast.success("Banner promo dihapus");
+      void queryClient.invalidateQueries({ queryKey: ["admin", "promo-banners"] });
+    },
+    onError: (err) => toast.error(toApiError(err).message),
+  });
+
+  const reorderBannerMutation = useMutation({
+    mutationFn: async ({ index, direction }: { index: number; direction: -1 | 1 }) => {
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= banners.length) return;
+
+      const reordered = [...banners];
+      const [moved] = reordered.splice(index, 1);
+      if (!moved) return;
+      reordered.splice(targetIndex, 0, moved);
+
+      // Update only rows whose 1-based order changes so duplicate legacy sort_order values self-heal.
+      const updates = reordered
+        .map((banner, idx) => ({ banner, nextOrder: idx + 1 }))
+        .filter(({ banner, nextOrder }) => banner.sort_order !== nextOrder);
+
+      await Promise.all(
+        updates.map(({ banner, nextOrder }) =>
+          updatePromoBanner(banner.id, { sort_order: nextOrder }),
+        ),
+      );
+    },
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["admin", "promo-banners"] });
     },
     onError: (err) => toast.error(toApiError(err).message),
@@ -519,6 +559,11 @@ export function AdminPromoView() {
                   <p className="mt-0.5 text-[12.5px] text-[#71717A]">
                     Banner aktif tampil langsung di halaman menu pelanggan untuk outlet{" "}
                     {currentOutlet?.name ?? "aktif"}.
+                    {activeBannerCount > 5 && (
+                      <span className="ml-1.5 text-[#52525B]">
+                        · {activeBannerCount} banner aktif (disarankan maks. 5 agar efektif di QR)
+                      </span>
+                    )}
                   </p>
                 </div>
 
@@ -547,8 +592,10 @@ export function AdminPromoView() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-black/[0.04] text-[13px]">
-                        {banners.map((banner) => {
+                        {banners.map((banner, index) => {
                           const scheduleHint = formatScheduleHint(banner.starts_at, banner.ends_at);
+                          const isFirst = index === 0;
+                          const isLast = index === banners.length - 1;
                           return (
                             <tr key={banner.id} className="transition hover:bg-[#FAFAFA]">
                               <td className="px-5 py-3.5">
@@ -598,6 +645,32 @@ export function AdminPromoView() {
                               </td>
                               <td className="px-5 py-3.5 text-right">
                                 <div className="inline-flex items-center gap-1">
+                                  {banners.length > 1 && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        disabled={isFirst || reorderBannerMutation.isPending}
+                                        onClick={() =>
+                                          reorderBannerMutation.mutate({ index, direction: -1 })
+                                        }
+                                        className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-[#52525B] transition hover:bg-[#F4F5F7] hover:text-[#09090B] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+                                        aria-label={`Naikkan urutan ${banner.title}`}
+                                      >
+                                        <ArrowUp className="size-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={isLast || reorderBannerMutation.isPending}
+                                        onClick={() =>
+                                          reorderBannerMutation.mutate({ index, direction: 1 })
+                                        }
+                                        className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-[#52525B] transition hover:bg-[#F4F5F7] hover:text-[#09090B] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+                                        aria-label={`Turunkan urutan ${banner.title}`}
+                                      >
+                                        <ArrowDown className="size-3.5" />
+                                      </button>
+                                    </>
+                                  )}
                                   <button
                                     type="button"
                                     onClick={() => openEditBanner(banner)}

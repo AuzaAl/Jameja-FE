@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
+import { useMemo } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
@@ -34,6 +33,7 @@ import {
 import { DishMenuCard } from "@/features/customer/components/dish-menu-card";
 import { FloatingCartDock } from "@/features/customer/components/floating-cart-dock";
 import { HeaderDarkCard } from "@/features/customer/components/header-dark-card";
+import { PromoCarousel } from "@/features/customer/components/promo-carousel";
 import { useQrRoute } from "@/features/customer/qr-context";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 import type { CustomerMenuItem } from "@/features/customer/types";
@@ -74,8 +74,6 @@ export function CustomerMenuView({ tableId }: CustomerMenuViewProps) {
   const { searchQuery, setSearchQuery, selectedCategory, setSelectedCategory, addToCart, cart } =
     useCustomerStore();
 
-  const [promoIndex, setPromoIndex] = useState(0);
-
   const { sessionQuery, isExpiredOrInvalid, effectiveToken } = useQrSessionGuard(tableId, {
     refetchInterval: 20_000,
   });
@@ -109,14 +107,6 @@ export function CustomerMenuView({ tableId }: CustomerMenuViewProps) {
     () => mapQrCategoriesToCustomerMenu(backendCategories),
     [backendCategories],
   );
-
-  useEffect(() => {
-    if (promos.length <= 1) return;
-    const interval = setInterval(() => {
-      setPromoIndex((prev) => (prev + 1) % promos.length);
-    }, 5500);
-    return () => clearInterval(interval);
-  }, [promos.length]);
 
   const formattedTable =
     menuQuery.data?.table.code ?? sessionQuery.data?.table.code ?? qrRoute.tableCode;
@@ -189,65 +179,7 @@ export function CustomerMenuView({ tableId }: CustomerMenuViewProps) {
 
       <main className="flex-1 space-y-4 px-4 pt-4">
         {/* Full-Image Graphic Promo Carousel from Backend CMS — hides banners without images */}
-        {promos.length > 0 && (
-          <section className="relative w-full">
-            <div className="overflow-hidden rounded-[18px] bg-[#F4F5F7]">
-              <div
-                className="flex transition-transform duration-500 ease-out"
-                style={{ transform: `translateX(-${(promoIndex % promos.length) * 100}%)` }}
-              >
-                {promos.map((promo) => {
-                  const isInteractive = Boolean(promo.target_menu_id || promo.voucher_code);
-                  const imageContent = (
-                    <Image
-                      src={promo.image_url as string}
-                      alt={promo.title}
-                      fill
-                      unoptimized
-                      sizes="(max-width: 480px) 100vw, 480px"
-                      className="object-cover"
-                    />
-                  );
-
-                  return isInteractive ? (
-                    <button
-                      key={promo.id}
-                      type="button"
-                      onClick={() => handlePromoAction(promo)}
-                      aria-label={promo.title}
-                      className="relative aspect-[12/5] w-full shrink-0 cursor-pointer overflow-hidden focus-visible:ring-2 focus-visible:ring-[#09090B]/30 focus-visible:outline-none active:opacity-95"
-                    >
-                      {imageContent}
-                    </button>
-                  ) : (
-                    <div
-                      key={promo.id}
-                      className="relative aspect-[12/5] w-full shrink-0 overflow-hidden"
-                    >
-                      {imageContent}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {promos.length > 1 && (
-              <div className="mt-2 flex items-center justify-center gap-1.5">
-                {promos.map((p, idx) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setPromoIndex(idx)}
-                    className={`h-1.5 rounded-full transition-all duration-300 ${
-                      idx === promoIndex % promos.length ? "w-4 bg-[#18181B]" : "w-1.5 bg-zinc-300"
-                    }`}
-                    aria-label={`Promo ${idx + 1}`}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-        )}
+        <PromoCarousel promos={promos} onSelect={handlePromoAction} />
 
         {/* Quick Table Actions (Single Clean Row) */}
         <section className="grid grid-cols-2 gap-2">
