@@ -244,7 +244,7 @@ export function DisplayHistoryView({
 
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2.5">
-                          <span className="font-mono text-[length:var(--fs-kds-order)] font-bold tracking-[-0.02em] text-foreground tabular-nums">
+                          <span className="text-[length:var(--fs-kds-order)] font-bold tracking-[-0.02em] text-foreground tabular-nums">
                             {order.orderNumber}
                           </span>
                           <span className="rounded-lg bg-muted px-2.5 py-0.5 text-[length:var(--fs-kds-meta)] font-semibold text-foreground">
@@ -277,7 +277,7 @@ export function DisplayHistoryView({
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-3">
-                      <div className="flex min-h-[38px] items-center gap-1.5 rounded-lg bg-muted px-3 font-mono text-[length:var(--fs-kds-timer)] font-bold text-foreground tabular-nums">
+                      <div className="flex min-h-[38px] items-center gap-1.5 rounded-lg bg-muted px-3 text-[length:var(--fs-kds-timer)] font-bold text-foreground tabular-nums">
                         <Clock className="size-4 text-muted-foreground" aria-hidden="true" />
                         <span>{formatCompletedTime(order)}</span>
                       </div>

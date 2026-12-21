@@ -73,6 +73,7 @@ export function AuthSplitLayout({
             alt="Suasana restoran JaMeja"
             fill
             priority
+            sizes="100vw"
             className="object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />

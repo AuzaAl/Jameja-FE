@@ -129,7 +129,7 @@ export function OrderCartDock({
             type="button"
             onClick={() => onOpenModal("quick-view")}
             title="Lihat Quick-View Order Drawer"
-            className="cursor-pointer rounded-full bg-[#F4F4F6] px-2.5 py-0.5 font-mono text-[length:var(--fs-pos-2xs)] font-bold text-[#09090B] transition hover:bg-[#EFF6FF] hover:text-[#2563EB] dark:bg-zinc-800 dark:text-zinc-300"
+            className="cursor-pointer rounded-full bg-[#F4F4F6] px-2.5 py-0.5 text-[length:var(--fs-pos-2xs)] font-bold text-[#09090B] transition hover:bg-[#EFF6FF] hover:text-[#2563EB] dark:bg-zinc-800 dark:text-zinc-300"
           >
             {currentOrderCode}
           </button>

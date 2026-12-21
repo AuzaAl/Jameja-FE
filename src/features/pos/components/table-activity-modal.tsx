@@ -90,7 +90,7 @@ export function TableActivityModal({ table, isOpen, onClose }: TableActivityModa
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-xs font-semibold text-foreground">{act.title}</h4>
-                  <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                  <span className="text-[11px] text-muted-foreground tabular-nums">
                     {act.timestamp}
                   </span>
                 </div>

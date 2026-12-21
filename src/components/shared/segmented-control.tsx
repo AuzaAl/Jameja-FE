@@ -60,7 +60,7 @@ export function SegmentedControl({
             {option.icon}
             <span>{option.label}</span>
             {typeof option.count === "number" ? (
-              <span className="py-0.2 rounded-full bg-muted px-1.5 font-mono text-[10px] font-semibold text-muted-foreground tabular-nums">
+              <span className="py-0.2 rounded-full bg-muted px-1.5 text-[10px] font-semibold text-muted-foreground tabular-nums">
                 {option.count}
               </span>
             ) : null}

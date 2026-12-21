@@ -233,7 +233,7 @@ export function PosMintaBillView() {
                       <p className="mt-1 text-xs font-semibold text-foreground">{item.title}</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">{item.description}</p>
                       {typeof item.total === "number" && (
-                        <p className="mt-1 font-mono text-xs font-bold text-foreground tabular-nums">
+                        <p className="mt-1 text-xs font-bold text-foreground tabular-nums">
                           Tagihan: Rp {item.total.toLocaleString("id-ID")}
                         </p>
                       )}

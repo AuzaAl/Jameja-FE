@@ -105,7 +105,7 @@ export function QrisWaitingView({ tableId = "" }: QrisWaitingViewProps) {
             Menunggu Konfirmasi Pembayaran
           </h2>
           {formattedTimer && (
-            <p className="font-mono text-[13px] font-semibold text-[#52525B] tabular-nums">
+            <p className="text-[13px] font-semibold text-[#52525B] tabular-nums">
               Batas waktu: {formattedTimer}
             </p>
           )}

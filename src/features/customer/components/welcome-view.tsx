@@ -82,7 +82,7 @@ export function WelcomeView({ tableId }: WelcomeViewProps) {
                 <Users className="size-4 text-[#71717A]" />
                 Jumlah Tamu di Meja
               </span>
-              <span className="font-mono text-xs font-semibold text-[#18181B] tabular-nums">
+              <span className="text-xs font-semibold text-[#18181B] tabular-nums">
                 {guestCount === 5 ? "5+ tamu" : `${guestCount} tamu`}
               </span>
             </div>

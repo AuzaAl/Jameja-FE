@@ -68,6 +68,7 @@ export function PosWindowTitleBar({
           src={avatarUrl}
           alt={avatarAlt}
           fill
+          sizes="26px"
           unoptimized={avatarUrl.startsWith("http")}
           className="object-cover"
         />

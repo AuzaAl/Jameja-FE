@@ -83,7 +83,7 @@ export function DishMenuCard({ tableId, item, onQuickAdd }: DishMenuCardProps) {
             <p className="mt-0.5 line-clamp-1 text-[12px] text-[#71717A]">{item.description}</p>
           )}
           <div className="mt-1.5 flex items-center gap-2">
-            <span className="font-mono text-[13.5px] font-semibold text-[#09090B] tabular-nums">
+            <span className="text-[13.5px] font-semibold text-[#09090B] tabular-nums">
               Rp {item.price.toLocaleString("id-ID")}
             </span>
             {soldOut && <span className="text-[11px] font-medium text-[#DC2626]">Habis</span>}
@@ -106,7 +106,7 @@ export function DishMenuCard({ tableId, item, onQuickAdd }: DishMenuCardProps) {
             >
               <Minus className="size-3.5 text-[#18181B]" />
             </button>
-            <span className="min-w-[16px] text-center font-mono text-[13px] font-semibold text-[#09090B] tabular-nums">
+            <span className="min-w-[16px] text-center text-[13px] font-semibold text-[#09090B] tabular-nums">
               {inCartQty}
             </span>
             <button

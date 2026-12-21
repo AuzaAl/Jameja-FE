@@ -289,7 +289,7 @@ export function DateTimeField({
                 aria-label="Jam"
                 value={pad2(parsed?.hour ?? defaultHour)}
                 onChange={(e) => updateTime("hour", e.target.value)}
-                className="h-8 w-12 rounded-[8px] bg-[#F4F5F7] text-center font-mono text-[12.5px] text-[#09090B] tabular-nums outline-none focus:bg-white focus:ring-2 focus:ring-[#09090B]/10"
+                className="h-8 w-12 rounded-[8px] bg-[#F4F5F7] text-center text-[12.5px] text-[#09090B] tabular-nums outline-none focus:bg-white focus:ring-2 focus:ring-[#09090B]/10"
               />
               <span className="text-[12px] font-semibold text-[#71717A]">:</span>
               <input
@@ -299,7 +299,7 @@ export function DateTimeField({
                 aria-label="Menit"
                 value={pad2(parsed?.minute ?? defaultMinute)}
                 onChange={(e) => updateTime("minute", e.target.value)}
-                className="h-8 w-12 rounded-[8px] bg-[#F4F5F7] text-center font-mono text-[12.5px] text-[#09090B] tabular-nums outline-none focus:bg-white focus:ring-2 focus:ring-[#09090B]/10"
+                className="h-8 w-12 rounded-[8px] bg-[#F4F5F7] text-center text-[12.5px] text-[#09090B] tabular-nums outline-none focus:bg-white focus:ring-2 focus:ring-[#09090B]/10"
               />
             </div>
           </div>

@@ -122,7 +122,7 @@ export function PinPad({
             whileTap={{ scale: 0.94 }}
             disabled={disabled || value.length >= length}
             onClick={() => handleDigit(digit)}
-            className="flex h-12 cursor-pointer items-center justify-center rounded-xl border border-[#E4E4E7] bg-white font-mono text-lg font-semibold text-[#09090B] tabular-nums shadow-2xs transition-colors hover:border-[#D4D4D8] hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-[#09090B]/20 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+            className="flex h-12 cursor-pointer items-center justify-center rounded-xl border border-[#E4E4E7] bg-white text-lg font-semibold text-[#09090B] tabular-nums shadow-2xs transition-colors hover:border-[#D4D4D8] hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-[#09090B]/20 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
           >
             {digit}
           </motion.button>
@@ -144,7 +144,7 @@ export function PinPad({
           whileTap={{ scale: 0.94 }}
           disabled={disabled || value.length >= length}
           onClick={() => handleDigit("0")}
-          className="flex h-12 cursor-pointer items-center justify-center rounded-xl border border-[#E4E4E7] bg-white font-mono text-lg font-semibold text-[#09090B] tabular-nums shadow-2xs transition-colors hover:border-[#D4D4D8] hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-[#09090B]/20 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+          className="flex h-12 cursor-pointer items-center justify-center rounded-xl border border-[#E4E4E7] bg-white text-lg font-semibold text-[#09090B] tabular-nums shadow-2xs transition-colors hover:border-[#D4D4D8] hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-[#09090B]/20 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
         >
           0
         </motion.button>

@@ -214,7 +214,7 @@ export function BillView({ tableId }: BillViewProps) {
               <h2 className="text-[19px] font-semibold tracking-tight text-[#09090B]">
                 Meja {tableCode}
               </h2>
-              <span className="shrink-0 font-mono text-[11px] text-[#71717A]">
+              <span className="shrink-0 text-[11px] text-[#71717A] tabular-nums">
                 {serverSession?.code ?? "DRAFT"}
               </span>
             </div>
@@ -243,7 +243,7 @@ export function BillView({ tableId }: BillViewProps) {
             {orderedItems.map((item) => (
               <div key={item.id} className="flex items-center justify-between gap-3 text-[13.5px]">
                 <span className="min-w-0 truncate font-normal text-[#18181B]">{item.name}</span>
-                <span className="shrink-0 font-mono text-[14px] font-semibold text-[#09090B] tabular-nums">
+                <span className="shrink-0 text-[14px] font-semibold text-[#09090B] tabular-nums">
                   Rp {item.totalPrice.toLocaleString("id-ID")}
                 </span>
               </div>
@@ -259,7 +259,7 @@ export function BillView({ tableId }: BillViewProps) {
           <div className="space-y-2 p-4 pt-3 pb-4">
             <div className="flex items-center justify-between text-[13px]">
               <span className="text-[#71717A]">Subtotal ({orderedItems.length} Item)</span>
-              <span className="font-mono text-[13px] font-medium text-[#27272A] tabular-nums">
+              <span className="text-[13px] font-medium text-[#27272A] tabular-nums">
                 Rp {subtotal.toLocaleString("id-ID")}
               </span>
             </div>
@@ -269,7 +269,7 @@ export function BillView({ tableId }: BillViewProps) {
                 <span className="text-[#71717A]">
                   Diskon{serverSession?.voucher_code ? ` (${serverSession.voucher_code})` : ""}
                 </span>
-                <span className="font-mono text-[13px] font-semibold text-[#059669] tabular-nums">
+                <span className="text-[13px] font-semibold text-[#059669] tabular-nums">
                   -Rp {discountAmount.toLocaleString("id-ID")}
                 </span>
               </div>
@@ -278,7 +278,7 @@ export function BillView({ tableId }: BillViewProps) {
             {(pb1 > 0 || taxPercent > 0) && (
               <div className="flex items-center justify-between text-[13px]">
                 <span className="text-[#71717A]">PB1 Pajak Resto ({taxPercent}%)</span>
-                <span className="font-mono text-[13px] font-medium text-[#27272A] tabular-nums">
+                <span className="text-[13px] font-medium text-[#27272A] tabular-nums">
                   Rp {pb1.toLocaleString("id-ID")}
                 </span>
               </div>
@@ -287,7 +287,7 @@ export function BillView({ tableId }: BillViewProps) {
             {(service > 0 || servicePercent > 0) && (
               <div className="flex items-center justify-between text-[13px]">
                 <span className="text-[#71717A]">Service Charge ({servicePercent}%)</span>
-                <span className="font-mono text-[13px] font-medium text-[#27272A] tabular-nums">
+                <span className="text-[13px] font-medium text-[#27272A] tabular-nums">
                   Rp {service.toLocaleString("id-ID")}
                 </span>
               </div>
@@ -296,7 +296,7 @@ export function BillView({ tableId }: BillViewProps) {
             {rounding !== 0 && (
               <div className="flex items-center justify-between text-[13px]">
                 <span className="text-[#71717A]">Pembulatan</span>
-                <span className="font-mono text-[13px] font-medium text-[#27272A] tabular-nums">
+                <span className="text-[13px] font-medium text-[#27272A] tabular-nums">
                   Rp {rounding.toLocaleString("id-ID")}
                 </span>
               </div>
@@ -310,7 +310,7 @@ export function BillView({ tableId }: BillViewProps) {
                   ? "SISA TAGIHAN"
                   : "TOTAL TAGIHAN"}
               </span>
-              <span className="font-mono text-[22px] font-semibold text-[#09090B] tabular-nums">
+              <span className="text-[22px] font-semibold text-[#09090B] tabular-nums">
                 Rp {finalBillTotal.toLocaleString("id-ID")}
               </span>
             </div>
@@ -347,7 +347,7 @@ export function BillView({ tableId }: BillViewProps) {
         <div className="border-specular-neutral pointer-events-auto flex min-h-[62px] w-full items-center justify-between gap-3 rounded-[16px] bg-white px-4 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
           <div className="flex min-w-0 flex-col">
             <span className="text-[11px] font-medium text-[#71717A]">Total Pembayaran</span>
-            <span className="truncate font-mono text-[20px] font-semibold text-[#09090B] tabular-nums">
+            <span className="truncate text-[20px] font-semibold text-[#09090B] tabular-nums">
               Rp {finalBillTotal.toLocaleString("id-ID")}
             </span>
           </div>

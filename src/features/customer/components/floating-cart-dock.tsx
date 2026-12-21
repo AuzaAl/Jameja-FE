@@ -36,7 +36,7 @@ export function FloatingCartDock({ tableId, displayTableCode }: FloatingCartDock
             <span className="truncate text-[13px] font-semibold text-[#09090B]">
               {count} Item di Keranjang
             </span>
-            <span className="truncate font-mono text-[11.5px] font-medium text-[#71717A] tabular-nums">
+            <span className="truncate text-[11.5px] font-medium text-[#71717A] tabular-nums">
               Rp {subtotal.toLocaleString("id-ID")} · Meja {formattedTable}
             </span>
           </div>

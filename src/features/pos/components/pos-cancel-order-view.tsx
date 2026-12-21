@@ -259,7 +259,7 @@ export function PosCancelOrderView({ orderId }: PosCancelOrderViewProps) {
                     className="flex items-center justify-between gap-3 px-5 py-3 text-sm"
                   >
                     <div className="flex items-center gap-3">
-                      <span className="flex size-7 items-center justify-center rounded-md bg-[#F4F4F5] font-mono text-xs font-bold text-[#09090B] tabular-nums">
+                      <span className="flex size-7 items-center justify-center rounded-md bg-[#F4F4F5] text-xs font-bold text-[#09090B] tabular-nums">
                         {item.quantity}x
                       </span>
                       <div>
@@ -300,9 +300,7 @@ export function PosCancelOrderView({ orderId }: PosCancelOrderViewProps) {
               <dl className="mt-4 divide-y divide-[#E4E4E7] text-sm">
                 <div className="flex items-center justify-between py-2.5">
                   <dt className="text-[#71717A]">Nomor Order</dt>
-                  <dd className="font-mono font-semibold text-[#09090B]">
-                    {order?.code ?? `#${orderId}`}
-                  </dd>
+                  <dd className="font-semibold text-[#09090B]">{order?.code ?? `#${orderId}`}</dd>
                 </div>
                 <div className="flex items-center justify-between py-2.5">
                   <dt className="text-[#71717A]">Meja</dt>
@@ -337,7 +335,7 @@ export function PosCancelOrderView({ orderId }: PosCancelOrderViewProps) {
                     setErrorMsg(null);
                   }}
                   placeholder="••••••"
-                  className="mt-2 h-11 w-full rounded-lg border border-[#E4E4E7] bg-white px-3 text-center font-mono text-base tracking-[0.35em] text-[#09090B] focus:border-[#2563EB] focus:outline-none"
+                  className="mt-2 h-11 w-full rounded-lg border border-[#E4E4E7] bg-white px-3 text-center text-base tracking-[0.35em] text-[#09090B] tabular-nums focus:border-[#2563EB] focus:outline-none"
                 />
                 {errorMsg && (
                   <p role="alert" className="mt-2 text-xs font-medium text-[#9F1239]">

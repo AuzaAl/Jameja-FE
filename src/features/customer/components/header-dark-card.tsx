@@ -59,7 +59,7 @@ export function HeaderDarkCard({
             >
               <ShoppingCart className="size-5" />
               {cartCount > 0 && (
-                <span className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-[#F59E0B] font-mono text-[9.5px] font-semibold text-white ring-2 ring-[#09090B]">
+                <span className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-[#F59E0B] text-[9.5px] font-semibold text-white ring-2 ring-[#09090B]">
                   {cartCount}
                 </span>
               )}

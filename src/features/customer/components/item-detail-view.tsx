@@ -173,7 +173,7 @@ export function ItemDetailView({ tableId, itemSlug }: ItemDetailViewProps) {
         <div className="border-specular-neutral pointer-events-auto flex min-h-[62px] w-full items-center justify-between gap-2.5 rounded-[16px] bg-white px-4 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.1)]">
           <div className="flex min-w-0 flex-col">
             <span className="truncate text-[11px] font-medium text-[#71717A]">Subtotal</span>
-            <span className="truncate font-mono text-[18px] font-semibold text-[#09090B] tabular-nums">
+            <span className="truncate text-[18px] font-semibold text-[#09090B] tabular-nums">
               Rp {totalPrice.toLocaleString("id-ID")}
             </span>
           </div>

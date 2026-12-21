@@ -627,7 +627,7 @@ export function PosBayarView({ tableParam, orderIdParam, billSplitIdParam }: Pos
                     className="justify-center"
                   />
                   {latestPayment.qr_string && (
-                    <p className="w-full truncate font-mono text-[10px] text-zinc-500">
+                    <p className="w-full truncate text-[10px] text-zinc-500 tabular-nums">
                       {latestPayment.qr_string}
                     </p>
                   )}

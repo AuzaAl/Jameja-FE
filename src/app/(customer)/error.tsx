@@ -26,9 +26,7 @@ export default function CustomerError({
         description="Terjadi kendala saat memuat pesanan Anda. Silakan coba lagi."
         meta={
           error.digest ? (
-            <p className="font-mono text-xs text-muted-foreground tabular-nums">
-              Kode: {error.digest}
-            </p>
+            <p className="text-xs text-muted-foreground tabular-nums">Kode: {error.digest}</p>
           ) : null
         }
         actions={

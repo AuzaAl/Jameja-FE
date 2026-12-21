@@ -137,7 +137,7 @@ export function OrderStatusView({ tableId }: OrderStatusViewProps) {
                 <h2 className="text-[15px] font-semibold text-[#09090B]">
                   Progres Dapur &amp; Bar
                 </h2>
-                <span className="font-mono text-[11.5px] font-medium text-[#71717A]">
+                <span className="text-[11.5px] font-medium text-[#71717A]">
                   {serverSession.code}
                 </span>
               </div>

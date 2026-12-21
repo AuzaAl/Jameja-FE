@@ -113,7 +113,7 @@ export function PosQuickViewOrderDrawer({
                   className="flex items-center justify-between gap-2 text-[12.5px]"
                 >
                   <span className="truncate text-[#52525B]">{item.label}</span>
-                  <span className="shrink-0 font-mono font-medium text-[#09090B] tabular-nums">
+                  <span className="shrink-0 font-medium text-[#09090B] tabular-nums">
                     {formatRp(item.priceRp)}
                   </span>
                 </div>
@@ -136,7 +136,7 @@ export function PosQuickViewOrderDrawer({
                   className="flex items-center justify-between gap-2 text-[12.5px]"
                 >
                   <span className="truncate text-[#52525B]">{item.label}</span>
-                  <span className="shrink-0 font-mono font-medium text-[#09090B] tabular-nums">
+                  <span className="shrink-0 font-medium text-[#09090B] tabular-nums">
                     {formatRp(item.priceRp)}
                   </span>
                 </div>
@@ -156,7 +156,7 @@ export function PosQuickViewOrderDrawer({
 
           <div className="flex items-center justify-between">
             <span className="text-[13px] font-medium text-[#64748B]">Total Tagihan</span>
-            <span className="font-mono text-[20px] font-semibold text-[#09090B] tabular-nums">
+            <span className="text-[20px] font-semibold text-[#09090B] tabular-nums">
               {formatRp(totalRp)}
             </span>
           </div>

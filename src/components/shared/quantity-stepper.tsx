@@ -58,7 +58,7 @@ export function QuantityStepper({
 
       <span
         className={cn(
-          "min-w-4 text-center font-mono font-semibold text-foreground tabular-nums select-none",
+          "min-w-4 text-center font-semibold text-foreground tabular-nums select-none",
           size === "sm" ? "text-xs" : "text-[13px]",
         )}
       >

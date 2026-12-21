@@ -189,7 +189,7 @@ export function CartView({ tableId }: CartViewProps) {
                     {noteLine && (
                       <span className="mt-0.5 truncate text-[12px] text-[#71717A]">{noteLine}</span>
                     )}
-                    <span className="mt-1 font-mono text-[13.5px] font-semibold text-[#09090B] tabular-nums">
+                    <span className="mt-1 text-[13.5px] font-semibold text-[#09090B] tabular-nums">
                       Rp {item.totalItemPrice.toLocaleString("id-ID")}
                     </span>
                   </div>
@@ -218,7 +218,7 @@ export function CartView({ tableId }: CartViewProps) {
           {activeVoucher ? (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2.5">
               <div className="min-w-0 flex-1">
-                <span className="block font-mono text-[13px] font-semibold text-[#09090B]">
+                <span className="block text-[13px] font-semibold text-[#09090B] tabular-nums">
                   {activeVoucher.code}
                 </span>
                 <span className="block truncate text-[11.5px] text-[#059669]">
@@ -264,7 +264,7 @@ export function CartView({ tableId }: CartViewProps) {
           <div className="space-y-2 text-[13px]">
             <div className="flex items-center justify-between">
               <span className="text-[#71717A]">Subtotal ({itemCount} Item)</span>
-              <span className="font-mono font-semibold text-[#18181B] tabular-nums">
+              <span className="font-semibold text-[#18181B] tabular-nums">
                 Rp {totals.subtotal.toLocaleString("id-ID")}
               </span>
             </div>
@@ -274,7 +274,7 @@ export function CartView({ tableId }: CartViewProps) {
                 <span className="text-[#71717A]">
                   Diskon{activeVoucher?.code ? ` (${activeVoucher.code})` : ""}
                 </span>
-                <span className="font-mono font-semibold text-[#059669] tabular-nums">
+                <span className="font-semibold text-[#059669] tabular-nums">
                   -Rp {totals.discountAmount.toLocaleString("id-ID")}
                 </span>
               </div>
@@ -283,7 +283,7 @@ export function CartView({ tableId }: CartViewProps) {
             {totals.service > 0 && (
               <div className="flex items-center justify-between">
                 <span className="text-[#71717A]">Service Charge ({totals.servicePercent}%)</span>
-                <span className="font-mono font-medium text-[#27272A] tabular-nums">
+                <span className="font-medium text-[#27272A] tabular-nums">
                   Rp {totals.service.toLocaleString("id-ID")}
                 </span>
               </div>
@@ -292,7 +292,7 @@ export function CartView({ tableId }: CartViewProps) {
             {totals.pb1 > 0 && (
               <div className="flex items-center justify-between">
                 <span className="text-[#71717A]">PB1 Resto ({totals.taxPercent}%)</span>
-                <span className="font-mono font-medium text-[#27272A] tabular-nums">
+                <span className="font-medium text-[#27272A] tabular-nums">
                   Rp {totals.pb1.toLocaleString("id-ID")}
                 </span>
               </div>
@@ -301,7 +301,7 @@ export function CartView({ tableId }: CartViewProps) {
             {totals.rounding !== 0 && (
               <div className="flex items-center justify-between">
                 <span className="text-[#71717A]">Pembulatan</span>
-                <span className="font-mono font-medium text-[#27272A] tabular-nums">
+                <span className="font-medium text-[#27272A] tabular-nums">
                   Rp {totals.rounding.toLocaleString("id-ID")}
                 </span>
               </div>
@@ -314,7 +314,7 @@ export function CartView({ tableId }: CartViewProps) {
         <div className="border-specular-neutral pointer-events-auto flex min-h-[62px] w-full items-center justify-between gap-2.5 rounded-[16px] bg-white px-4 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
           <div className="flex min-w-0 flex-col">
             <span className="truncate text-[11px] font-medium text-[#71717A]">Total Pesanan</span>
-            <span className="truncate font-mono text-[18px] font-semibold text-[#09090B] tabular-nums">
+            <span className="truncate text-[18px] font-semibold text-[#09090B] tabular-nums">
               Rp {totals.grandTotal.toLocaleString("id-ID")}
             </span>
           </div>

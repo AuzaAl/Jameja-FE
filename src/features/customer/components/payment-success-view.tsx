@@ -10,7 +10,6 @@ import { motion } from "motion/react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { PaymentSuccessMark } from "@/components/shared/payment-success-mark";
 import { Separator } from "@/components/ui/separator";
 import { sendQrEmailReceipt } from "@/features/customer/api";
 import { useQrRoute } from "@/features/customer/qr-context";
@@ -133,9 +132,6 @@ export function PaymentSuccessView({ tableId }: PaymentSuccessViewProps) {
               className="object-contain"
             />
           </div>
-          <div className="-mt-6">
-            <PaymentSuccessMark size="md" />
-          </div>
         </div>
 
         <motion.div
@@ -151,7 +147,7 @@ export function PaymentSuccessView({ tableId }: PaymentSuccessViewProps) {
             <p className="mt-1 text-[12px] text-[#71717A]">
               Meja {tableCode} · {outletName}
             </p>
-            <div className="mt-1 font-mono text-[26px] font-semibold text-[#09090B] tabular-nums">
+            <div className="mt-1 text-[26px] font-semibold text-[#09090B] tabular-nums">
               Rp {paidTotal.toLocaleString("id-ID")}
             </div>
           </div>
@@ -165,7 +161,7 @@ export function PaymentSuccessView({ tableId }: PaymentSuccessViewProps) {
           <div className="space-y-2 px-4.5 pt-2 pb-4 text-[12px]">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[#71717A]">No. Transaksi</span>
-              <span className="font-mono font-semibold text-[#09090B]">{orderCode}</span>
+              <span className="font-semibold text-[#09090B]">{orderCode}</span>
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-[#71717A]">Waktu Bayar</span>
