@@ -23,6 +23,13 @@ export interface PosOrderRecord {
   itemCount: number;
   discountPercent: number;
   discountRp: number;
+  serviceChargePercent?: number;
+  serviceChargeAmountRp?: number;
+  taxPercent?: number;
+  taxAmountRp?: number;
+  roundingIncrement?: number;
+  roundingAmountRp?: number;
+  remainingRp?: number;
   serviceAndTaxRp: number;
   status: "lunas" | "void" | "open-bill";
   items: ReceiptItemLine[];

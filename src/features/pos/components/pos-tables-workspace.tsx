@@ -46,6 +46,7 @@ import { AddTableDialog } from "./add-table-dialog";
 import { PosHoldOrderModal } from "./modals/pos-hold-order-modal";
 import { PosSplitBillModal } from "./modals/pos-split-bill-modal";
 import { PosDiscountPinModal } from "./modals/pos-discount-pin-modal";
+import { printOrderReceipt } from "@/lib/thermal-print";
 import { PosPaymentModal } from "./modals/pos-payment-modal";
 import { PosTransferMergeModal } from "./modals/pos-transfer-merge-modal";
 import { PosOpenTableModal } from "./modals/pos-open-table-modal";
@@ -706,43 +707,56 @@ function PosTablesWorkspaceInner({
           }}
         />
 
-        <PosPaymentModal
-          key={`payment-${selectedTable?.id ?? "none"}-${selectedTableSubtotalRp}-${selectedTableDiscountPct}`}
-          isOpen={activeTableModal === "payment"}
-          onClose={() => setActiveTableModal(null)}
-          orderCode={selectedTable?.orderCode ?? "#JM-ACTIVE"}
-          tableLabel={selectedTable ? `Meja ${selectedTable.number} · Dine In` : "Meja · Dine In"}
-          guestInfo={`${selectedTable?.guestName ?? "Walk-in Guest"} · ${selectedTable?.guestCount ?? 2} Tamu`}
-          itemCount={selectedTable?.orders.length || 0}
-          subtotalRp={selectedTableSubtotalRp}
-          discountPercent={selectedTableDiscountPct}
-          onOpenSplitBill={() => setActiveTableModal("split")}
-          onConfirmPaid={async ({ method, totalPaidRp, reference, notes }) => {
-            setActiveTableModal(null);
-            if (!selectedTable?.activeOrderId) return;
-            try {
-              const mapped = mapUiPaymentMethodToBe(method);
-              if (mapped.kind === "qris") {
-                await createQrisPayment(selectedTable.activeOrderId);
-                await invalidateAllPos();
-                router.push(`/pos/bayar?orderId=${selectedTable.activeOrderId}` as `/pos/bayar`);
-                return;
-              }
-              await recordManualPayment(selectedTable.activeOrderId, {
-                amount: totalPaidRp,
-                method: mapped.manualMethod,
-                reference: reference ?? null,
-                notes: notes ?? null,
-              });
-              await invalidateAllPos();
-              toast.success(
-                `Pembayaran Rp ${totalPaidRp.toLocaleString("id-ID")} (${method.toUpperCase()}) tercatat lunas.`,
-              );
-            } catch (err) {
-              toast.error(toApiError(err).message);
+        {activeTableModal === "payment" && selectedTable && (
+          <PosPaymentModal
+            key={`payment-${selectedTable.id}-${selectedTable.activeOrderId ?? "none"}`}
+            isOpen
+            onClose={() => setActiveTableModal(null)}
+            orderCode={selectedTable.orderCode ?? "#JM-ACTIVE"}
+            tableLabel={`Meja ${selectedTable.number} · Dine In`}
+            guestInfo={`${selectedTable.guestName ?? "Walk-in Guest"} · ${selectedTable.guestCount ?? 2} Tamu`}
+            itemCount={selectedTable.orders.length || 0}
+            subtotalRp={selectedTableSubtotalRp}
+            discountPercent={selectedTableDiscountPct}
+            discountAmountRp={selectedTable.discountAmount}
+            serviceChargePercent={selectedTable.serviceChargePercent ?? 0}
+            serviceChargeAmountRp={selectedTable.serviceChargeAmount}
+            taxPercent={selectedTable.taxPercent ?? 0}
+            taxAmountRp={selectedTable.taxAmount}
+            roundingIncrement={selectedTable.roundingIncrement ?? 0}
+            roundingAmountRp={selectedTable.roundingAmount}
+            totalDueRp={selectedTable.remainingAmount ?? selectedTable.totalAmount}
+            onOpenSplitBill={() => setActiveTableModal("split")}
+            onPrintReceipt={
+              selectedTable.activeOrderId
+                ? () => printOrderReceipt(String(selectedTable.activeOrderId))
+                : undefined
             }
-          }}
-        />
+            onConfirmPaid={async ({ method, totalPaidRp, reference, notes }) => {
+              if (!selectedTable.activeOrderId) return false;
+              try {
+                const mapped = mapUiPaymentMethodToBe(method);
+                if (mapped.kind === "qris") {
+                  await createQrisPayment(selectedTable.activeOrderId);
+                  await invalidateAllPos();
+                  router.push(`/pos/bayar?orderId=${selectedTable.activeOrderId}` as `/pos/bayar`);
+                  return false;
+                }
+                await recordManualPayment(selectedTable.activeOrderId, {
+                  amount: totalPaidRp,
+                  method: mapped.manualMethod,
+                  reference: reference ?? null,
+                  notes: notes ?? null,
+                });
+                void invalidateAllPos();
+                return true;
+              } catch (err) {
+                toast.error(toApiError(err).message);
+                throw err;
+              }
+            }}
+          />
+        )}
       </div>
     </MotionConfig>
   );

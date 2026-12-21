@@ -432,6 +432,9 @@ export function OrderBuilderView({
             itemCount={orderItems.reduce((s, i) => s + i.qty, 0)}
             subtotalRp={splitPaymentOverride ? splitPaymentOverride.subtotalRp : totals.subtotal}
             discountPercent={splitPaymentOverride ? 0 : discountPercent}
+            serviceChargePercent={operationalQuery.data?.service_charge_percent ?? 0}
+            taxPercent={operationalQuery.data?.tax_percent ?? 0}
+            roundingIncrement={operationalQuery.data?.rounding_increment ?? 0}
             onOpenSplitBill={() => setActiveModal("split")}
             onConfirmPaid={() => {
               setActiveModal(null);

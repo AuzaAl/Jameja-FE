@@ -83,10 +83,6 @@ export function PosTransaksiView() {
       setActiveTab("history");
       setActiveFilter("all");
       setSelectedId(vars.orderId);
-      setIsPaymentModalOpen(false);
-      toast.success(
-        `Pembayaran ${vars.method.toUpperCase()} ${formatRp(vars.totalPaidRp)} diproses.`,
-      );
     },
     onError: (error) => toast.error(toApiError(error).message),
   });
@@ -391,6 +387,7 @@ export function PosTransaksiView() {
         {/* Modal · Pembayaran */}
         {selectedOrder && isPaymentModalOpen && (
           <PosPaymentModal
+            key={`tx-payment-${selectedOrder.id}`}
             isOpen
             onClose={() => setIsPaymentModalOpen(false)}
             orderCode={selectedOrder.orderCode}
@@ -403,14 +400,25 @@ export function PosTransaksiView() {
             itemCount={selectedOrder.itemCount}
             subtotalRp={selectedOrder.subtotalRp}
             discountPercent={selectedOrder.discountPercent}
-            onConfirmPaid={({ method, totalPaidRp, reference, notes }) => {
-              payMutation.mutate({
+            discountAmountRp={selectedOrder.discountRp}
+            serviceChargePercent={selectedOrder.serviceChargePercent ?? 0}
+            serviceChargeAmountRp={selectedOrder.serviceChargeAmountRp}
+            taxPercent={selectedOrder.taxPercent ?? 0}
+            taxAmountRp={selectedOrder.taxAmountRp}
+            roundingIncrement={selectedOrder.roundingIncrement ?? 0}
+            roundingAmountRp={selectedOrder.roundingAmountRp}
+            totalDueRp={selectedOrder.remainingRp ?? selectedOrder.totalRp}
+            onPrintReceipt={() => printOrderReceipt(selectedOrder.id)}
+            onConfirmPaid={async ({ method, totalPaidRp, reference, notes }) => {
+              const mapped = mapUiPaymentMethodToBe(method);
+              await payMutation.mutateAsync({
                 orderId: selectedOrder.id,
                 method,
                 totalPaidRp,
                 reference,
                 notes,
               });
+              return mapped.kind !== "qris";
             }}
           />
         )}

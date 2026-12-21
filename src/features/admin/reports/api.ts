@@ -541,6 +541,13 @@ export function mapOrdersToPosRecords(
       discountPercent:
         subtotalRp > 0 && discountRp > 0 ? Math.round((discountRp / subtotalRp) * 100) : 0,
       discountRp,
+      serviceChargePercent: Number(order.service_charge_percent ?? 0),
+      serviceChargeAmountRp: Number(order.service_charge_amount ?? 0),
+      taxPercent: Number(order.tax_percent ?? 0),
+      taxAmountRp: Number(order.tax_amount ?? 0),
+      roundingIncrement: Number(order.rounding_increment ?? 0),
+      roundingAmountRp: Number(order.rounding_amount ?? 0),
+      remainingRp: Number(order.remaining_amount ?? order.total_amount ?? 0),
       serviceAndTaxRp: Number(order.service_charge_amount ?? 0) + Number(order.tax_amount ?? 0),
       status,
       items: items.map((item) => ({
