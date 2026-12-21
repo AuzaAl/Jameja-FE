@@ -145,13 +145,6 @@ export function FloorOccupancyMapCard({ tables = [] }: FloorOccupancyMapCardProp
           <span className="border-specular-status inline-flex h-[24px] items-center rounded-full bg-[#FEF3C7] px-2.5 text-[11.5px] font-medium text-[#92400E] tabular-nums [--specular-color:#F59E0B]">
             {occupiedCount} dari {filteredTables.length} Terisi ({occupancyPct}%)
           </span>
-          <div className="flex items-center gap-1.5">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-            </span>
-            <span className="text-[11.5px] font-medium text-[#71717A]">Live Sync</span>
-          </div>
         </div>
 
         {/* Right Area Filter Pills + Link to /admin/meja */}

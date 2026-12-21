@@ -836,9 +836,6 @@ export function SupervisorDashboardView() {
                             Bar Station (BDS)
                           </span>
                         </div>
-                        <span className="rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#065F46]">
-                          Live Sync
-                        </span>
                       </div>
                       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                         <div className="rounded-md bg-[#F4F4F5] py-2">
