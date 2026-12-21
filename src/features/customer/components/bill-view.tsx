@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
@@ -9,6 +9,7 @@ import { ChevronLeft, ChevronRight, ReceiptText } from "lucide-react";
 import { PaymentMethodBrandBadge } from "@/components/shared/payment-brand-logos";
 import { Separator } from "@/components/ui/separator";
 import { PAYMENT_CHANNELS, PaymentDrawer } from "@/features/customer/components/payment-drawer";
+import { QrPaidTransitionOverlay } from "@/features/customer/components/qr-paid-transition-overlay";
 import { useQrRoute } from "@/features/customer/qr-context";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 import { useQrSessionGuard } from "@/features/customer/use-qr-session-guard";
@@ -24,12 +25,28 @@ export function BillView({ tableId }: BillViewProps) {
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedChannelId, setSelectedChannelId] = useState("channel-qris");
+  const [showPaidTransition, setShowPaidTransition] = useState(false);
+  const wasUnpaidRef = useRef(false);
 
   const { cart, batches, activeVoucher, getConsolidatedItems } = useCustomerStore();
 
-  const { sessionQuery, isExpiredOrInvalid } = useQrSessionGuard(qrRoute.token);
+  const { sessionQuery, isExpiredOrInvalid } = useQrSessionGuard(qrRoute.token, {
+    refetchInterval: 8_000,
+  });
 
   const serverSession = sessionQuery.data?.session ?? null;
+  const isPaid = serverSession?.payment_status === "paid";
+
+  useEffect(() => {
+    if (!serverSession) return;
+    if (!isPaid) {
+      wasUnpaidRef.current = true;
+    } else if (wasUnpaidRef.current) {
+      wasUnpaidRef.current = false;
+      setShowPaidTransition(true);
+    }
+  }, [isPaid, serverSession]);
+
   const settings = sessionQuery.data?.settings ?? qrRoute.settings ?? null;
   const outletName = sessionQuery.data?.outlet?.name ?? qrRoute.outlet?.name ?? "JaMeja";
   const tableCode = sessionQuery.data?.table.code ?? qrRoute.tableCode;
@@ -138,7 +155,6 @@ export function BillView({ tableId }: BillViewProps) {
       : serverSession.total_amount
     : fallbackTotals.grandTotal;
 
-  const isPaid = serverSession?.payment_status === "paid";
   const paymentStatusLabel =
     serverSession?.payment_status_label ??
     (isPaid
@@ -354,6 +370,12 @@ export function BillView({ tableId }: BillViewProps) {
         onClose={() => setIsDrawerOpen(false)}
         selectedChannelId={activeChannel.id}
         onSelectChannel={setSelectedChannelId}
+      />
+
+      <QrPaidTransitionOverlay
+        isVisible={showPaidTransition}
+        amountRp={serverSession?.total_amount ?? finalBillTotal}
+        redirectHref={qrRoute.buildPath("bayar/success")}
       />
     </div>
   );

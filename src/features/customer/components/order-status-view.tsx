@@ -23,7 +23,7 @@ export interface OrderStatusViewProps {
 export function OrderStatusView({ tableId }: OrderStatusViewProps) {
   const qrRoute = useQrRoute(tableId);
   const { sessionQuery, isExpiredOrInvalid } = useQrSessionGuard(tableId, {
-    refetchInterval: 15_000,
+    refetchInterval: 10_000,
   });
 
   if (isExpiredOrInvalid) {
@@ -37,10 +37,33 @@ export function OrderStatusView({ tableId }: OrderStatusViewProps) {
   const serverSession = sessionQuery.data?.session ?? null;
   const tableCode = sessionQuery.data?.table.code ?? qrRoute.tableCode;
   const orderStatus = (serverSession?.status ?? "new").toLowerCase();
+  const isPaid = serverSession?.payment_status === "paid" || orderStatus === "paid";
 
+  const isNew = orderStatus === "new";
   const isPreparing = orderStatus === "preparing";
   const isReadyOrServed =
     orderStatus === "ready" || orderStatus === "served" || orderStatus === "paid";
+
+  const step1State: "active" | "done" = isNew ? "active" : "done";
+  const step2State: "pending" | "active" | "done" = isPreparing
+    ? "active"
+    : isReadyOrServed
+      ? "done"
+      : "pending";
+  const step3State: "pending" | "active" = isReadyOrServed ? "active" : "pending";
+
+  const stepTitleClass = (state: "pending" | "active" | "done") =>
+    state === "active"
+      ? "text-[13.5px] font-semibold text-[#09090B]"
+      : "text-[13.5px] font-medium text-[#A1A1AA]";
+  const stepSubClass = (state: "pending" | "active" | "done") =>
+    state === "active" ? "mt-0.5 text-[12px] text-[#71717A]" : "mt-0.5 text-[12px] text-[#A1A1AA]";
+  const stepIconClass = (state: "pending" | "active" | "done") =>
+    state === "active"
+      ? "mt-0.5 size-5 shrink-0 text-[#09090B]"
+      : state === "done"
+        ? "mt-0.5 size-5 shrink-0 text-[#A1A1AA]"
+        : "mt-0.5 size-5 shrink-0 text-zinc-300";
 
   const createdTime = serverSession?.created_at
     ? new Date(serverSession.created_at).toLocaleTimeString("id-ID", {
@@ -121,32 +144,20 @@ export function OrderStatusView({ tableId }: OrderStatusViewProps) {
 
               <div className="mt-3.5 space-y-3">
                 <div className="flex items-start gap-3">
-                  <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-[#09090B]" />
+                  <CheckCircle2 className={stepIconClass(step1State)} />
                   <div className="flex min-w-0 flex-col">
-                    <span className="text-[13.5px] font-semibold text-[#09090B]">
-                      Pesanan Diterima
-                    </span>
-                    <span className="mt-0.5 text-[12px] text-[#71717A]">
+                    <span className={stepTitleClass(step1State)}>Pesanan Diterima</span>
+                    <span className={stepSubClass(step1State)}>
                       {createdTime ? `Pukul ${createdTime} WIB · ` : ""}Meja {tableCode}
                     </span>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <ChefHat
-                    className={`mt-0.5 size-5 shrink-0 ${
-                      isPreparing || isReadyOrServed ? "text-[#09090B]" : "text-zinc-300"
-                    }`}
-                  />
+                  <ChefHat className={stepIconClass(step2State)} />
                   <div className="flex min-w-0 flex-col">
-                    <span
-                      className={`text-[13.5px] font-semibold ${
-                        isPreparing || isReadyOrServed ? "text-[#09090B]" : "text-[#71717A]"
-                      }`}
-                    >
-                      Disiapkan di Dapur &amp; Bar
-                    </span>
-                    <span className="mt-0.5 text-[12px] text-[#71717A]">
+                    <span className={stepTitleClass(step2State)}>Disiapkan di Dapur &amp; Bar</span>
+                    <span className={stepSubClass(step2State)}>
                       {isReadyOrServed
                         ? "Hidangan telah selesai disiapkan"
                         : isPreparing
@@ -157,22 +168,14 @@ export function OrderStatusView({ tableId }: OrderStatusViewProps) {
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <Clock
-                    className={`mt-0.5 size-5 shrink-0 ${
-                      isReadyOrServed ? "text-[#09090B]" : "text-zinc-300"
-                    }`}
-                  />
+                  <Clock className={stepIconClass(step3State)} />
                   <div className="flex min-w-0 flex-col">
-                    <span
-                      className={`text-[13.5px] font-semibold ${
-                        isReadyOrServed ? "text-[#09090B]" : "text-[#71717A]"
-                      }`}
-                    >
+                    <span className={stepTitleClass(step3State)}>
                       {orderStatus === "served" || orderStatus === "paid"
                         ? `Disajikan ke Meja ${tableCode}`
                         : `Siap Diantar ke Meja ${tableCode}`}
                     </span>
-                    <span className="mt-0.5 text-[12px] text-[#71717A]">
+                    <span className={stepSubClass(step3State)}>
                       {orderStatus === "served" || orderStatus === "paid"
                         ? "Selamat menikmati hidangan Anda"
                         : orderStatus === "ready"
@@ -215,22 +218,27 @@ export function OrderStatusView({ tableId }: OrderStatusViewProps) {
                 ))}
               </div>
 
-              {/* Clean Plain-White Bill Action Row — no mint-green circle behind icon */}
+              {/* Clean Plain-White Bill Action Row — flips to receipt state when paid */}
               <Link
-                href={qrRoute.buildPath("bill") as Route}
+                href={qrRoute.buildPath(isPaid ? "bayar/success" : "bill") as Route}
                 className="border-specular-neutral mt-3 flex items-center justify-between rounded-[14px] bg-white p-3.5 shadow-2xs transition-colors hover:bg-zinc-50 active:scale-98"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="border-specular-neutral flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#18181B]">
-                    <Receipt className="size-4.5" />
+                    {isPaid ? (
+                      <CheckCircle2 className="size-4.5 text-[#059669]" />
+                    ) : (
+                      <Receipt className="size-4.5" />
+                    )}
                   </div>
                   <div className="min-w-0 text-left">
                     <span className="block truncate text-[13.5px] font-semibold text-[#09090B]">
-                      Lihat Tagihan Meja
+                      {isPaid ? "Tagihan sudah lunas" : "Lihat Tagihan Meja"}
                     </span>
                     <p className="truncate text-[11.5px] text-[#71717A]">
-                      Total Rp {serverSession.total_amount.toLocaleString("id-ID")} · Pilih
-                      pembayaran
+                      {isPaid
+                        ? "Lihat tanda terima pembayaran"
+                        : `Total Rp ${serverSession.total_amount.toLocaleString("id-ID")} untuk pembayaran`}
                     </p>
                   </div>
                 </div>
@@ -251,13 +259,23 @@ export function OrderStatusView({ tableId }: OrderStatusViewProps) {
             <span>Panggil Pelayan</span>
           </Link>
 
-          <Link
-            href={qrRoute.buildPath("menu") as Route}
-            className="border-specular-status flex h-[44px] flex-1 items-center justify-center gap-1.5 rounded-[12px] bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] px-3 text-[13px] font-semibold whitespace-nowrap text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(245,158,11,0.25)] transition-all [--specular-color:#F59E0B] hover:brightness-105 active:scale-95"
-          >
-            <Plus className="size-4 shrink-0 text-white" />
-            <span>Tambah Menu</span>
-          </Link>
+          {isPaid ? (
+            <Link
+              href={qrRoute.buildPath("bayar/success") as Route}
+              className="flex h-[44px] flex-1 items-center justify-center gap-1.5 rounded-[12px] bg-[#18181B] px-3 text-[13px] font-semibold whitespace-nowrap text-white transition-all hover:bg-[#27272A] active:scale-95"
+            >
+              <Receipt className="size-4 shrink-0 text-white" />
+              <span>Lihat Struk</span>
+            </Link>
+          ) : (
+            <Link
+              href={qrRoute.buildPath("menu") as Route}
+              className="border-specular-status flex h-[44px] flex-1 items-center justify-center gap-1.5 rounded-[12px] bg-gradient-to-b from-[#F59E0B] to-[#F58B0B] px-3 text-[13px] font-semibold whitespace-nowrap text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_8px_rgba(245,158,11,0.25)] transition-all [--specular-color:#F59E0B] hover:brightness-105 active:scale-95"
+            >
+              <Plus className="size-4 shrink-0 text-white" />
+              <span>Tambah Menu</span>
+            </Link>
+          )}
         </div>
       </div>
     </div>

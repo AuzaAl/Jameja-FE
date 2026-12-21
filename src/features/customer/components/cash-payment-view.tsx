@@ -9,6 +9,7 @@ import { ArrowRight, ChevronLeft } from "lucide-react";
 
 import { Separator } from "@/components/ui/separator";
 import { requestQrBill } from "@/features/customer/api";
+import { QrPaidTransitionOverlay } from "@/features/customer/components/qr-paid-transition-overlay";
 import { useQrRoute } from "@/features/customer/qr-context";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 import { useQrSessionGuard } from "@/features/customer/use-qr-session-guard";
@@ -24,7 +25,9 @@ export function CashPaymentView({ tableId }: CashPaymentViewProps) {
   const { cart, batches, activeVoucher } = useCustomerStore();
   const sentBillNoticeRef = useRef(false);
 
-  const { sessionQuery, isExpiredOrInvalid, effectiveToken } = useQrSessionGuard(tableId);
+  const { sessionQuery, isExpiredOrInvalid, effectiveToken } = useQrSessionGuard(tableId, {
+    refetchInterval: 4_000,
+  });
 
   useEffect(() => {
     if (sentBillNoticeRef.current || !effectiveToken) return;
@@ -56,6 +59,8 @@ export function CashPaymentView({ tableId }: CashPaymentViewProps) {
       ? serverSession.remaining_amount
       : serverSession.total_amount
     : fallbackTotal;
+
+  const isPaid = serverSession?.payment_status === "paid";
 
   const orderCode = serverSession?.code ?? `MEJA-${tableLabel}`;
   const orderTime = serverSession?.created_at
@@ -150,6 +155,12 @@ export function CashPaymentView({ tableId }: CashPaymentViewProps) {
           <ArrowRight className="size-3 text-[#71717A]" />
         </Link>
       </footer>
+
+      <QrPaidTransitionOverlay
+        isVisible={isPaid}
+        amountRp={serverSession?.total_amount ?? grandTotal}
+        redirectHref={qrRoute.buildPath("bayar/success")}
+      />
     </div>
   );
 }

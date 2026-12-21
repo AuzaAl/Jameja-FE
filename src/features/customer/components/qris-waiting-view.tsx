@@ -7,9 +7,9 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ChevronLeft, RefreshCw } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
 
 import { fetchQrPaymentStatus } from "@/features/customer/api";
+import { QrPaidTransitionOverlay } from "@/features/customer/components/qr-paid-transition-overlay";
 import { useQrRoute } from "@/features/customer/qr-context";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 import { useQrSessionGuard } from "@/features/customer/use-qr-session-guard";
@@ -22,8 +22,10 @@ export interface QrisWaitingViewProps {
 export function QrisWaitingView({ tableId = "" }: QrisWaitingViewProps) {
   const router = useRouter();
   const qrRoute = useQrRoute(tableId);
-  const { activePaymentId, setActivePaymentId, markAsPaid } = useCustomerStore();
-  const { sessionQuery, effectiveToken } = useQrSessionGuard(tableId);
+  const { activePaymentId, setActivePaymentId } = useCustomerStore();
+  const { sessionQuery, effectiveToken } = useQrSessionGuard(tableId, {
+    refetchInterval: 4_000,
+  });
 
   const tableCode = sessionQuery.data?.table.code ?? qrRoute.tableCode;
   const resolvedPaymentId = activePaymentId ?? sessionQuery.data?.latest_payment?.id ?? null;
@@ -32,7 +34,7 @@ export function QrisWaitingView({ tableId = "" }: QrisWaitingViewProps) {
     queryKey: [...queryKeys.payments.detail(resolvedPaymentId ?? "none"), effectiveToken],
     queryFn: () => fetchQrPaymentStatus(effectiveToken, resolvedPaymentId!),
     enabled: Boolean(effectiveToken) && resolvedPaymentId !== null,
-    refetchInterval: 8000,
+    refetchInterval: 4_000,
     retry: false,
   });
 
@@ -54,20 +56,14 @@ export function QrisWaitingView({ tableId = "" }: QrisWaitingViewProps) {
     : null;
 
   const paymentStatus = statusQuery.data?.payment.status;
+  const isPaid = paymentStatus === "paid" || sessionQuery.data?.session?.payment_status === "paid";
 
   useEffect(() => {
-    if (paymentStatus === "paid") {
-      markAsPaid();
-      setActivePaymentId(null);
-      toast.success("Pembayaran QRIS terverifikasi!", {
-        description: `Transaksi Meja ${tableCode} lunas.`,
-      });
-      router.replace(qrRoute.buildPath("bayar/success") as Route);
-    } else if (paymentStatus === "failed" || paymentStatus === "expired") {
+    if (paymentStatus === "failed" || paymentStatus === "expired") {
       setActivePaymentId(null);
       router.replace(qrRoute.buildPath("bayar/failed") as Route);
     }
-  }, [paymentStatus, markAsPaid, setActivePaymentId, router, qrRoute, tableCode]);
+  }, [paymentStatus, setActivePaymentId, router, qrRoute]);
 
   const formattedTimer =
     secondsLeft !== null
@@ -139,6 +135,12 @@ export function QrisWaitingView({ tableId = "" }: QrisWaitingViewProps) {
           <ArrowRight className="size-3 text-[#71717A]" />
         </Link>
       </footer>
+
+      <QrPaidTransitionOverlay
+        isVisible={isPaid}
+        amountRp={statusQuery.data?.payment.amount ?? sessionQuery.data?.session?.total_amount ?? 0}
+        redirectHref={qrRoute.buildPath("bayar/success")}
+      />
     </div>
   );
 }

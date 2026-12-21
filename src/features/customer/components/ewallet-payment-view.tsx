@@ -10,6 +10,7 @@ import { toast } from "sonner";
 
 import { Separator } from "@/components/ui/separator";
 import { requestQrBill } from "@/features/customer/api";
+import { QrPaidTransitionOverlay } from "@/features/customer/components/qr-paid-transition-overlay";
 import { useQrRoute } from "@/features/customer/qr-context";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 import { useQrSessionGuard } from "@/features/customer/use-qr-session-guard";
@@ -61,9 +62,12 @@ export function EwalletPaymentView({ tableId }: EwalletPaymentViewProps) {
 
   const [selectedWalletId, setSelectedWalletId] = useState<string>("gopay");
 
-  const { sessionQuery } = useQrSessionGuard(qrRoute.token);
+  const { sessionQuery } = useQrSessionGuard(qrRoute.token, {
+    refetchInterval: 4_000,
+  });
 
   const serverSession = sessionQuery.data?.session ?? null;
+  const isPaid = serverSession?.payment_status === "paid";
   const settings = sessionQuery.data?.settings ?? qrRoute.settings ?? null;
   const tableCode = sessionQuery.data?.table.code ?? qrRoute.tableCode;
 
@@ -218,6 +222,12 @@ export function EwalletPaymentView({ tableId }: EwalletPaymentViewProps) {
           </button>
         </div>
       </div>
+
+      <QrPaidTransitionOverlay
+        isVisible={isPaid}
+        amountRp={serverSession?.total_amount ?? grandTotal}
+        redirectHref={qrRoute.buildPath("bayar/success")}
+      />
     </div>
   );
 }

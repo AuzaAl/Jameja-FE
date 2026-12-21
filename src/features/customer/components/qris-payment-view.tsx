@@ -10,6 +10,7 @@ import { toast } from "sonner";
 
 import { PaymentBrandStrip, QRIS_SUPPORT_BRANDS } from "@/components/shared/payment-brand-logos";
 import { createQrPaymentQris } from "@/features/customer/api";
+import { QrPaidTransitionOverlay } from "@/features/customer/components/qr-paid-transition-overlay";
 import { useQrRoute } from "@/features/customer/qr-context";
 import { useCustomerStore } from "@/features/customer/store/customer-store";
 import { useQrSessionGuard } from "@/features/customer/use-qr-session-guard";
@@ -25,9 +26,12 @@ export function QrisPaymentView({ tableId }: QrisPaymentViewProps) {
   const qrRoute = useQrRoute(tableId);
   const { cart, batches, activeVoucher, setActivePaymentId } = useCustomerStore();
 
-  const { sessionQuery } = useQrSessionGuard(qrRoute.token);
+  const { sessionQuery } = useQrSessionGuard(qrRoute.token, {
+    refetchInterval: 4_000,
+  });
 
   const serverSession = sessionQuery.data?.session ?? null;
+  const isPaid = serverSession?.payment_status === "paid";
   const existingPayment = sessionQuery.data?.latest_payment ?? null;
   const settings = sessionQuery.data?.settings ?? qrRoute.settings ?? null;
   const outletName = sessionQuery.data?.outlet?.name ?? qrRoute.outlet?.name ?? "JaMeja";
@@ -163,6 +167,12 @@ export function QrisPaymentView({ tableId }: QrisPaymentViewProps) {
           </button>
         </div>
       </div>
+
+      <QrPaidTransitionOverlay
+        isVisible={isPaid}
+        amountRp={serverSession?.total_amount ?? totalAmount}
+        redirectHref={qrRoute.buildPath("bayar/success")}
+      />
     </div>
   );
 }

@@ -5,10 +5,12 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { ArrowDownToLine, CheckCircle2, ChevronLeft, Mail } from "lucide-react";
+import { ArrowDownToLine, CheckCircle2, ChevronLeft, Mail, Star } from "lucide-react";
+import { motion } from "motion/react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { PaymentSuccessMark } from "@/components/shared/payment-success-mark";
 import { Separator } from "@/components/ui/separator";
 import { sendQrEmailReceipt } from "@/features/customer/api";
 import { useQrRoute } from "@/features/customer/qr-context";
@@ -27,6 +29,10 @@ export function PaymentSuccessView({ tableId }: PaymentSuccessViewProps) {
   const { cart, batches, activeVoucher, markAsPaid } = useCustomerStore();
   const { sessionQuery, effectiveToken } = useQrSessionGuard(tableId);
   const [emailInput, setEmailInput] = useState("");
+  const [showRating, setShowRating] = useState(false);
+  const [rating, setRating] = useState(0);
+  const [ratingNote, setRatingNote] = useState("");
+  const [ratingSubmitted, setRatingSubmitted] = useState(false);
 
   useEffect(() => {
     markAsPaid();
@@ -116,20 +122,28 @@ export function PaymentSuccessView({ tableId }: PaymentSuccessViewProps) {
       </header>
 
       <main className="flex flex-1 flex-col items-center justify-center gap-3 px-6 pt-4 pb-6">
-        <div className="relative flex size-[144px] shrink-0 items-center justify-center select-none">
-          <div className="relative size-[164px] shrink-0">
+        <div className="relative flex flex-col items-center justify-center select-none">
+          <div className="relative size-[148px] shrink-0">
             <Image
               src="/images/cat-chef-success.png"
               alt="Transaksi Berhasil"
               fill
-              sizes="164px"
+              sizes="148px"
               priority
               className="object-contain"
             />
           </div>
+          <div className="-mt-6">
+            <PaymentSuccessMark size="md" />
+          </div>
         </div>
 
-        <div className="border-specular-neutral relative w-full max-w-[342px] overflow-hidden rounded-[16px] bg-white shadow-2xs">
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.38, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+          className="border-specular-neutral relative w-full max-w-[342px] overflow-hidden rounded-[16px] bg-white shadow-2xs"
+        >
           <div className="px-4.5 pt-4 pb-3 text-center">
             <span className="block text-[11px] font-semibold tracking-wider text-[#059669] uppercase">
               TRANSAKSI BERHASIL
@@ -195,16 +209,80 @@ export function PaymentSuccessView({ tableId }: PaymentSuccessViewProps) {
               </button>
             </form>
           </div>
-        </div>
+        </motion.div>
 
-        <div className="mt-2 flex w-full justify-center">
-          <Link
-            href={qrRoute.buildPath("status") as Route}
-            className="border-specular-neutral inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-white px-4.5 text-[13px] font-semibold whitespace-nowrap text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-98"
-          >
-            <CheckCircle2 className="size-3.5 text-[#059669]" />
-            <span>Lihat Status Pesanan</span>
-          </Link>
+        <div className="mt-2 flex w-full max-w-[342px] flex-col gap-2">
+          <div className="flex items-center justify-center gap-2">
+            <Link
+              href={qrRoute.buildPath("status") as Route}
+              className="border-specular-neutral inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-3.5 text-[13px] font-semibold whitespace-nowrap text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-98"
+            >
+              <CheckCircle2 className="size-3.5 shrink-0 text-[#059669]" />
+              <span>Status Pesanan</span>
+            </Link>
+
+            {!ratingSubmitted && (
+              <button
+                type="button"
+                onClick={() => setShowRating((prev) => !prev)}
+                className="border-specular-neutral inline-flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-white px-3.5 text-[13px] font-semibold whitespace-nowrap text-[#18181B] shadow-2xs transition-all hover:bg-zinc-50 active:scale-98"
+              >
+                <Star className="size-3.5 shrink-0 text-[#F59E0B]" />
+                <span>Beri Penilaian</span>
+              </button>
+            )}
+          </div>
+
+          {ratingSubmitted ? (
+            <p className="py-1 text-center text-[12.5px] font-medium text-[#059669]">
+              Terima kasih atas penilaian Anda untuk {outletName}.
+            </p>
+          ) : (
+            showRating && (
+              <div className="border-specular-neutral rounded-[14px] bg-white p-3.5 shadow-2xs">
+                <p className="text-center text-[12.5px] font-medium text-[#09090B]">
+                  Bagaimana pengalaman Anda hari ini?
+                </p>
+                <div className="mt-2.5 flex items-center justify-center gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setRating(star)}
+                      aria-label={`Beri ${star} bintang`}
+                      className="cursor-pointer p-1 transition-transform active:scale-90"
+                    >
+                      <Star
+                        className={`size-6 ${
+                          star <= rating ? "fill-[#F59E0B] text-[#F59E0B]" : "text-zinc-300"
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+                <input
+                  type="text"
+                  value={ratingNote}
+                  onChange={(e) => setRatingNote(e.target.value)}
+                  placeholder="Catatan singkat (opsional)"
+                  className="mt-2.5 h-9 w-full rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-3 text-[12px] text-[#09090B] outline-none placeholder:text-[#A1A1AA] focus:border-[#09090B] focus:bg-white"
+                />
+                <button
+                  type="button"
+                  disabled={rating === 0}
+                  onClick={() => {
+                    // shortcut: client-only thank-you until a backend reviews endpoint is added.
+                    setRatingSubmitted(true);
+                    setShowRating(false);
+                    toast.success("Terima kasih atas penilaian Anda!");
+                  }}
+                  className="mt-2.5 flex h-9 w-full cursor-pointer items-center justify-center rounded-lg bg-[#18181B] text-[12.5px] font-semibold text-white transition hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Kirim Penilaian
+                </button>
+              </div>
+            )
+          )}
         </div>
       </main>
 
