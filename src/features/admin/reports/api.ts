@@ -386,7 +386,7 @@ function mapSourceToChannel(order: OrderDto): AdminTransaction["channel"] {
   return "Kasir POS";
 }
 
-function inferPaymentLabel(order: OrderDto): PaymentMethodType {
+export function inferPaymentLabel(order: OrderDto): PaymentMethodType {
   if ((order.payment_status ?? "").toLowerCase() !== "paid") return "Belum Bayar";
   const method = (order.primary_payment_method ?? "").toLowerCase();
   if (method === "cash") return "Tunai";
@@ -394,6 +394,7 @@ function inferPaymentLabel(order: OrderDto): PaymentMethodType {
     return "Kartu Debit";
   }
   if (method === "transfer") return "Transfer";
+  if (method === "ewallet") return "E-Wallet";
   if (method === "qris") return "QRIS";
   if (order.primary_payment_method_label) {
     const labelLower = order.primary_payment_method_label.toLowerCase();
@@ -406,8 +407,10 @@ function inferPaymentLabel(order: OrderDto): PaymentMethodType {
       return "Kartu Debit";
     }
     if (labelLower.includes("transfer")) return "Transfer";
+    if (labelLower.includes("e-wallet") || labelLower.includes("ewallet")) return "E-Wallet";
+    if (labelLower.includes("qris")) return "QRIS";
   }
-  return "QRIS";
+  return "Lainnya";
 }
 
 export function mapOrdersToAdminTransactions(orders: OrderDto[]): AdminTransaction[] {

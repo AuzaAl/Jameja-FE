@@ -83,14 +83,14 @@ Buka <http://localhost:3000> — halaman beranda menautkan ke tiap grup device.
 
 ## Struktur route (route group per device)
 
-| Grup         | Device            | Route                                                             |
-| ------------ | ----------------- | ----------------------------------------------------------------- |
-| `(customer)` | HP portrait       | `/qr/{meja}/menu · cart · status · bill · bayar · panggil`        |
-| `(staff)`    | Desktop + Tablet  | `/pos/*` (kasir) · `/waiter/*` (pelayan)                          |
-| `(kds)`      | Display landscape | `/kitchen · /kitchen/preparing · /kitchen/ready`                  |
-| `(auth)`     | Desktop + Tablet  | `/auth/login · pin · outlet · lupa-password · ganti-password`     |
-| `(admin)`    | Desktop           | `/admin · menu · meja · user · pembayaran · laporan · settings/*` |
-| `(system)`   | Semua             | `/error/403 · 404 · offline · qr-expired · loading`               |
+| Grup         | Device            | Route                                                                       |
+| ------------ | ----------------- | --------------------------------------------------------------------------- |
+| `(customer)` | HP portrait       | `/m/{outletSlug}/{tableCode}/menu · cart · status · bill · bayar · panggil` |
+| `(staff)`    | Desktop + Tablet  | `/pos/*` (kasir) · `/waiter/*` (pelayan)                                    |
+| `(kds)`      | Display landscape | `/kitchen · /kitchen/preparing · /kitchen/ready`                            |
+| `(auth)`     | Desktop + Tablet  | `/auth/login · pin · outlet · lupa-password · ganti-password`               |
+| `(admin)`    | Desktop           | `/admin · menu · meja · user · pembayaran · laporan · settings/*`           |
+| `(system)`   | Semua             | `/error/403 · 404 · offline · qr-expired · loading`                         |
 
 Peta lengkap: `../struktur-route.html`.
 
@@ -155,9 +155,9 @@ sampai ke browser. Variabel divalidasi saat startup oleh `src/config/env.ts`
 
 ```
 1. GET  /sanctum/csrf-cookie   → set cookie XSRF-TOKEN
-2. POST /api/login             → set cookie session (httpOnly)
-3. GET  /api/me                → user + role + outlet
-4. POST /api/logout            → hapus session
+2. POST /api/auth/login        → set cookie session (httpOnly) / token
+3. GET  /api/auth/me           → user + role + outlet
+4. POST /api/auth/logout       → hapus session
 ```
 
 - Semua request pakai `withCredentials: true` (cookie tidak menyentuh `localStorage`).
