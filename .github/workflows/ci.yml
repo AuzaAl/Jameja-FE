@@ -41,7 +41,7 @@ jobs:
         run: pnpm lint
 
       - name: TypeScript typecheck
-        run: pnpm typecheck
+        run: pnpm exec next typegen && pnpm typecheck
 
       - name: Unit tests
         run: pnpm test:run
