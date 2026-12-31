@@ -59,7 +59,7 @@ const CookingPotIcon = forwardRef<CookingPotIconHandle, CookingPotIconProps>(
           controls.start("animate");
         }
       },
-      [controls, onMouseEnter]
+      [controls, onMouseEnter],
     );
 
     const handleMouseLeave = useCallback(
@@ -70,7 +70,7 @@ const CookingPotIcon = forwardRef<CookingPotIconHandle, CookingPotIconProps>(
           controls.start("normal");
         }
       },
-      [controls, onMouseLeave]
+      [controls, onMouseLeave],
     );
 
     return (
@@ -112,7 +112,7 @@ const CookingPotIcon = forwardRef<CookingPotIconHandle, CookingPotIconProps>(
         </svg>
       </div>
     );
-  }
+  },
 );
 
 CookingPotIcon.displayName = "CookingPotIcon";

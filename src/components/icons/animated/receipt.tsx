@@ -77,7 +77,7 @@ const ReceiptIcon = forwardRef<ReceiptIconHandle, ReceiptIconProps>(
           controls.start("animate");
         }
       },
-      [controls, onMouseEnter]
+      [controls, onMouseEnter],
     );
 
     const handleMouseLeave = useCallback(
@@ -88,7 +88,7 @@ const ReceiptIcon = forwardRef<ReceiptIconHandle, ReceiptIconProps>(
           controls.start("normal");
         }
       },
-      [controls, onMouseLeave]
+      [controls, onMouseLeave],
     );
 
     return (
@@ -125,7 +125,7 @@ const ReceiptIcon = forwardRef<ReceiptIconHandle, ReceiptIconProps>(
         </motion.svg>
       </div>
     );
-  }
+  },
 );
 
 ReceiptIcon.displayName = "ReceiptIcon";
