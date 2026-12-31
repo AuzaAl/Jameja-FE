@@ -74,8 +74,8 @@ export function computeOrderTotals({
   items,
   discountPercent,
   fulfilment,
-  serviceChargePercent = 5,
-  taxPercent = 10,
+  serviceChargePercent = 0,
+  taxPercent = 0,
 }: {
   items: OrderItem[];
   discountPercent: number;

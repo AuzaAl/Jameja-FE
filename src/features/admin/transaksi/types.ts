@@ -2,7 +2,8 @@ export type TransactionStatus = "Lunas" | "Open Bill" | "Void" | "Refund";
 
 export type TransactionFilterTab = "Semua" | "Lunas" | "Open Bill" | "Void" | "Refund";
 
-export type PaymentMethodType = "QRIS" | "Tunai" | "Kartu Debit" | "Transfer" | "Belum Bayar";
+export type PaymentMethodType =
+  "QRIS" | "Tunai" | "Kartu Debit" | "Transfer" | "E-Wallet" | "Lainnya" | "Belum Bayar";
 
 export type OrderChannel = "QR Self-Order" | "Kasir POS" | "Waiter";
 
